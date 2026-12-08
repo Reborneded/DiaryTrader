@@ -1,0 +1,69 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ConfigError, loadConfig } from '../src/config/env';
+
+test('loadConfig applies defaults for optional values', () => {
+  const config = loadConfig({
+    DATABASE_URL: 'postgres://user:pass@localhost:5432/db',
+  });
+
+  assert.equal(config.nodeEnv, 'development');
+  assert.equal(config.logLevel, 'info');
+  assert.equal(config.port, 3001);
+  assert.equal(config.dbPoolMax, 10);
+  assert.equal(config.databaseUrl, 'postgres://user:pass@localhost:5432/db');
+});
+
+test('loadConfig reads and validates provided values', () => {
+  const config = loadConfig({
+    NODE_ENV: 'production',
+    LOG_LEVEL: 'warn',
+    PORT: '8080',
+    DB_POOL_MAX: '25',
+    DATABASE_URL: 'postgresql://user:pass@db:5432/diarytrader',
+  });
+
+  assert.equal(config.nodeEnv, 'production');
+  assert.equal(config.logLevel, 'warn');
+  assert.equal(config.port, 8080);
+  assert.equal(config.dbPoolMax, 25);
+});
+
+test('loadConfig throws when DATABASE_URL is missing', () => {
+  assert.throws(() => loadConfig({}), (error: unknown) => {
+    assert.ok(error instanceof ConfigError);
+    assert.match((error as Error).message, /DATABASE_URL is required/);
+    return true;
+  });
+});
+
+test('loadConfig throws on an invalid DATABASE_URL scheme', () => {
+  assert.throws(
+    () => loadConfig({ DATABASE_URL: 'mysql://localhost/db' }),
+    /DATABASE_URL must start with/,
+  );
+});
+
+test('loadConfig throws on an out-of-range PORT', () => {
+  assert.throws(
+    () => loadConfig({ DATABASE_URL: 'postgres://h/db', PORT: '70000' }),
+    /PORT must be an integer between 1 and 65535/,
+  );
+});
+
+test('loadConfig throws on an invalid NODE_ENV', () => {
+  assert.throws(
+    () => loadConfig({ DATABASE_URL: 'postgres://h/db', NODE_ENV: 'staging' }),
+    /NODE_ENV must be one of/,
+  );
+});
+
+test('loadConfig aggregates multiple problems in a single error', () => {
+  assert.throws(() => loadConfig({ NODE_ENV: 'staging', PORT: 'abc' }), (error: unknown) => {
+    const message = (error as Error).message;
+    assert.match(message, /NODE_ENV must be one of/);
+    assert.match(message, /PORT must be an integer/);
+    assert.match(message, /DATABASE_URL is required/);
+    return true;
+  });
+});

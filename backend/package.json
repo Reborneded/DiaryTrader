@@ -1,0 +1,36 @@
+{
+  "name": "diarytrader-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DiaryTrader Backend API — S0 foundation (no business logic)",
+  "license": "UNLICENSED",
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "lint": "eslint .",
+    "test": "node --import tsx --test tests/health.test.ts tests/config.test.ts tests/errors.test.ts",
+    "migrate:up": "tsx src/db/migrate.ts up",
+    "migrate:down": "tsx src/db/migrate.ts down",
+    "migrate:up:dist": "node dist/db/migrate.js up",
+    "migrate:down:dist": "node dist/db/migrate.js down"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@types/node": "^20.14.0",
+    "@types/pg": "^8.11.10",
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0",
+    "eslint": "^9.17.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.0"
+  }
+}

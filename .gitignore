@@ -1,0 +1,10 @@
+node_modules/
+.next/
+dist/
+build/
+*.log
+
+# Environment files (never commit real secrets; keep the example)
+.env
+.env.*
+!.env.example

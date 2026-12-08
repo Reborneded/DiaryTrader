@@ -1,0 +1,4 @@
+-- 0001_init (down)
+--
+-- S0 foundation migration: intentionally EMPTY.
+-- Nothing to roll back yet.

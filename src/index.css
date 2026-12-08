@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+/*
+ * Тематические токены DiaryTrader.
+ * Тема переключается атрибутом [data-theme] на <html> (см. ThemeProvider).
+ * Переменные --tg-theme-* сохранены как алиасы для совместимости
+ * с компонентами, написанными ранее.
+ */
+
+:root,
+:root[data-theme="dark"] {
+  --bg: #1a1a2e;
+  --surface: #16213e;
+  --surface-2: #1f2a44;
+  --text: #ffffff;
+  --hint: #9ca3af;
+  --border: rgba(255, 255, 255, 0.1);
+  --primary: #5e8fff;
+  --primary-contrast: #ffffff;
+  --up: #22c55e;
+  --down: #ef4444;
+  --danger: #ef4444;
+}
+
+:root[data-theme="light"] {
+  --bg: #f2f4f8;
+  --surface: #ffffff;
+  --surface-2: #e9edf3;
+  --text: #0f172a;
+  --hint: #64748b;
+  --border: rgba(15, 23, 42, 0.1);
+  --primary: #2563eb;
+  --primary-contrast: #ffffff;
+  --up: #16a34a;
+  --down: #dc2626;
+  --danger: #dc2626;
+}
+
+:root[data-theme="amoled"] {
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface-2: #121212;
+  --text: #ffffff;
+  --hint: #9ca3af;
+  --border: rgba(255, 255, 255, 0.14);
+  --primary: #5e8fff;
+  --primary-contrast: #ffffff;
+  --up: #22c55e;
+  --down: #ef4444;
+  --danger: #ef4444;
+}
+
+/* Алиасы для ранее написанных компонентов */
+:root {
+  --tg-theme-bg-color: var(--bg);
+  --tg-theme-text-color: var(--text);
+  --tg-theme-hint-color: var(--hint);
+  --tg-theme-link-color: var(--primary);
+  --tg-theme-button-color: var(--primary);
+  --tg-theme-button-text-color: var(--primary-contrast);
+  --tg-theme-secondary-bg-color: var(--surface);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Светлая тема: индикатор выбора даты/времени */
+:root[data-theme="light"] input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: none;
+  opacity: 0.6;
+}
+:root[data-theme="dark"] input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+:root[data-theme="amoled"] input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.5;
+}
+
+/* Скроллбар */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+
+/* Анимации */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.3s ease-out;
+}
+
+/* Безопасные отступы для мобильных устройств (адаптивность) */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}

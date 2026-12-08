@@ -1,0 +1,50 @@
+# Local development stack for the DiaryTrader backend.
+#
+# Self-hosted only. The credentials below are LOCAL development defaults for a
+# throwaway database started by this file; they are not production secrets and
+# must not be reused anywhere else.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: diarytrader
+      POSTGRES_PASSWORD: diarytrader_local
+      POSTGRES_DB: diarytrader
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U diarytrader -d diarytrader"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      LOG_LEVEL: info
+      DATABASE_URL: postgres://diarytrader:diarytrader_local@db:5432/diarytrader
+      DB_POOL_MAX: 10
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db_data:
