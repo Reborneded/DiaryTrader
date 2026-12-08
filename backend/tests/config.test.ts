@@ -67,3 +67,47 @@ test('loadConfig aggregates multiple problems in a single error', () => {
     return true;
   });
 });
+
+test('loadConfig accepts optional migration and admin URLs', () => {
+  const config = loadConfig({
+    DATABASE_URL: 'postgres://app_api:pw@localhost:5432/db',
+    MIGRATIONS_DATABASE_URL: 'postgres://app_owner:pw@localhost:5432/db',
+    ADMIN_DATABASE_URL: 'postgres://postgres:pw@localhost:5432/db',
+  });
+
+  assert.equal(config.migrationsDatabaseUrl, 'postgres://app_owner:pw@localhost:5432/db');
+  assert.equal(config.adminDatabaseUrl, 'postgres://postgres:pw@localhost:5432/db');
+});
+
+test('loadConfig rejects a migration URL equal to the runtime URL', () => {
+  assert.throws(
+    () =>
+      loadConfig({
+        DATABASE_URL: 'postgres://x@localhost/db',
+        MIGRATIONS_DATABASE_URL: 'postgres://x@localhost/db',
+      }),
+    /MIGRATIONS_DATABASE_URL must differ from DATABASE_URL/,
+  );
+});
+
+test('loadConfig rejects an admin URL equal to the runtime URL', () => {
+  assert.throws(
+    () =>
+      loadConfig({
+        DATABASE_URL: 'postgres://x@localhost/db',
+        ADMIN_DATABASE_URL: 'postgres://x@localhost/db',
+      }),
+    /ADMIN_DATABASE_URL must differ from DATABASE_URL/,
+  );
+});
+
+test('loadConfig rejects an invalid migration URL scheme', () => {
+  assert.throws(
+    () =>
+      loadConfig({
+        DATABASE_URL: 'postgres://x@localhost/db',
+        MIGRATIONS_DATABASE_URL: 'mysql://x@localhost/db',
+      }),
+    /MIGRATIONS_DATABASE_URL must start with/,
+  );
+});

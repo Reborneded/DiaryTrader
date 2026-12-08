@@ -1,8 +1,9 @@
 /**
  * PostgreSQL connection pool.
  *
- * S0 scope: only establishes connectivity and exposes a liveness/readiness
- * probe. No business tables, no queries against domain data.
+ * S1 scope: separates the runtime connection (app_api) from the migration
+ * connection (app_owner). This module never uses admin or migration
+ * credentials for the runtime pool.
  */
 
 import { Pool } from 'pg';
@@ -13,17 +14,26 @@ export interface Database {
   ping(): Promise<boolean>;
   /** Closes the underlying pool. */
   close(): Promise<void>;
-  /** The raw pool, for later stages (migrations, repositories). */
+  /** The raw pool, for later stages (repositories). */
   readonly pool: Pool;
 }
 
-export function createDatabase(config: AppConfig): Database {
-  const pool = new Pool({
-    connectionString: config.databaseUrl,
-    max: config.dbPoolMax,
+/** Creates a pool for an explicit connection string. */
+export function createPool(connectionString: string, max: number): Pool {
+  return new Pool({
+    connectionString,
+    max,
     connectionTimeoutMillis: 5000,
     idleTimeoutMillis: 30000,
   });
+}
+
+/**
+ * Creates the runtime database handle using the runtime connection string
+ * (app_api) from the configuration.
+ */
+export function createDatabase(config: AppConfig): Database {
+  const pool = createPool(config.databaseUrl, config.dbPoolMax);
 
   return {
     pool,

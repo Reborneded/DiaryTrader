@@ -7,6 +7,7 @@
 
 import { loadConfig } from './config/env';
 import { createDatabase } from './db/pool';
+import { assertRuntimeRoleIsRestricted } from './db/guards';
 import { createServer } from './http/server';
 import { createLogger } from './lib/logger';
 
@@ -14,6 +15,13 @@ async function main(): Promise<void> {
   const config = loadConfig();
   const logger = createLogger(config.logLevel);
   const db = createDatabase(config);
+
+  // Fail closed: the backend must NOT start unless the runtime role is
+  // verifiably restricted. Any connection, query or privilege-check error
+  // aborts startup. This check is independent of the /health and /ready
+  // endpoints and must not be conflated with them.
+  await assertRuntimeRoleIsRestricted(db);
+
   const server = createServer({ config, db, logger });
 
   await new Promise<void>((resolve, reject) => {

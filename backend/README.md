@@ -63,6 +63,88 @@ npm run migrate:up:dist
 npm run migrate:down:dist
 ```
 
+## Роли PostgreSQL и разделение подключений
+
+Модель доступа разделяет административную роль, владельца объектов БД и роль приложения.
+
+| Роль | Назначение | Полномочия |
+|---|---|---|
+| администратор (локально `diarytrader`, в prod — свой) | Первоначальная настройка и обслуживание | Суперпользователь; используется только для bootstrap |
+| `app_owner` | Владелец схемы и таблиц | `LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`; владеет схемой `app` и таблицами; `CREATE` на БД; используется **только** миграциями |
+| `app_api` | Роль backend | `LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`; не владеет таблицами; только `USAGE` на схему и DML на будущие таблицы; не может менять структуру БД |
+
+### Раздельные подключения
+
+| Переменная | Роль | Где используется |
+|---|---|---|
+| `DATABASE_URL` | `app_api` | runtime backend |
+| `MIGRATIONS_DATABASE_URL` | `app_owner` | только запуск миграций |
+| `ADMIN_DATABASE_URL` | администратор | только bootstrap |
+
+`loadConfig` требует, чтобы `MIGRATIONS_DATABASE_URL` и `ADMIN_DATABASE_URL` (если заданы) **отличались** от `DATABASE_URL`.
+
+Backend работает по принципу **fail-closed**: перед запуском HTTP-сервера он проверяет, что runtime-роль не является суперпользователем, не имеет `BYPASSRLS`/`CREATEDB`/`CREATEROLE` и не владеет таблицами. Если проверку не удаётся достоверно выполнить (ошибка подключения, запроса или проверки полномочий), процесс **не запускается**. Эта проверка независима от `/health` и `/ready`.
+
+### Первоначальная настройка ролей (bootstrap)
+
+Требуется `psql >= 15`. Пароли читаются из окружения (в файлах и Git их нет, в CLI они не передаются).
+
+```bash
+cd backend
+export APP_DB_NAME=diarytrader
+export APP_OWNER_PASSWORD=...   # задайте свои значения
+export APP_API_PASSWORD=...
+export ADMIN_DATABASE_URL=postgres://diarytrader:diarytrader_local@127.0.0.1:5432/diarytrader
+npm run db:bootstrap
+```
+
+Bootstrap идемпотентен и работает как на новой, так и на уже существующей БД. Он **не** удаляет данные, **не** пересоздаёт Docker volume и **не** меняет пароль администратора.
+
+Bootstrap выполняет три SQL-скрипта:
+1. `01_roles.sql` — роли `app_owner`/`app_api`.
+2. `02_grants.sql` — гранты уровня БД.
+3. `03_migration_tracking.sql` — служебная схема `app_meta` и перенос существующей таблицы учёта миграций (см. ниже).
+
+### Таблица учёта миграций (`app_meta.schema_migrations`)
+
+Учёт применённых миграций ведётся в служебной схеме **`app_meta`**, владельцем которой является `app_owner`. Это:
+- не требует `CREATE` в схеме `public`;
+- делает таблицу недоступной для runtime-роли `app_api` (у неё нет `USAGE` на `app_meta`);
+- используется одинаково командами `migrate:up` и `migrate:down`.
+
+**Перенос существующей таблицы.** В S0 таблица `schema_migrations` создавалась в `public` и могла остаться во владении прежней административной роли. Скрипт `03_migration_tracking.sql` (администратором, до миграций) переносит её без потери истории:
+
+- если `public.schema_migrations` есть, а `app_meta.schema_migrations` — нет:
+  `ALTER TABLE public.schema_migrations SET SCHEMA app_meta;`
+  `ALTER TABLE app_meta.schema_migrations OWNER TO app_owner;`
+  (данные, первичный ключ и индексы переносятся вместе с таблицей);
+- если существуют обе: недостающие записи копируются в `app_meta` (`ON CONFLICT (name) DO NOTHING`), а исходная таблица **остаётся нетронутой**;
+- если таблицы нет: ничего не делается (её создаст раннер миграций).
+
+Таблица **никогда не удаляется**, история миграций сохраняется. На чистой БД схему `app_meta` и таблицу создаёт сам раннер миграций.
+
+### Запуск миграций отдельно от backend
+
+```bash
+export MIGRATIONS_DATABASE_URL=postgres://app_owner:...@127.0.0.1:5432/diarytrader
+npm run migrate:up
+```
+
+Порядок: **bootstrap → миграции → запуск backend**.
+
+### Проверка отсутствия лишних привилегий
+
+```bash
+psql "$DATABASE_URL" -c "SELECT rolname, rolsuper, rolbypassrls, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname='app_api';"
+psql "$DATABASE_URL" -c "SELECT count(*) FROM pg_tables WHERE tableowner='app_api';"                       # ожидается 0
+psql "$DATABASE_URL" -c "SELECT has_database_privilege('app_api', current_database(), 'CREATE');"          # ожидается false
+psql "$DATABASE_URL" -c "SELECT has_schema_privilege('app_api', 'app', 'CREATE');"                         # ожидается false
+```
+
+### Production
+
+Те же шаги: bootstrap администратором → миграции под `app_owner` → запуск backend под `app_api`. Секреты задавайте через окружение или секрет-хранилище, не в файлах.
+
 Миграция `0001_init` намеренно пустая: бизнес-таблицы на этапе S0 не создаются.
 
 ## Endpoints
