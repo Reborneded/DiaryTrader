@@ -1,10 +1,11 @@
-# DiaryTrader Backend — S0/S1
+# DiaryTrader Backend — этап S1: разделение ролей PostgreSQL
 
 Технический каркас backend для DiaryTrader (Telegram Mini App — дневник трейдера).
+Текущий этап — **S1: разделение ролей PostgreSQL и прав доступа** (поверх каркаса S0).
 
 > **Область S0/S1.** Реализовано: HTTP-сервер, маршрутизация, централизованная
-> обработка ошибок, конфигурация, подключение к PostgreSQL, механизм миграций и
-> разделение ролей PostgreSQL (S1).
+> обработка ошибок, конфигурация, подключение к PostgreSQL, механизм миграций,
+> разделение ролей PostgreSQL и fail-closed проверка runtime-роли (S1).
 > **Не реализовано:** бизнес-логика — Telegram Auth, refresh rotation, RLS-политики,
 > CRUD сделок, бизнес-таблицы. Эти возможности появятся на последующих этапах
 > после отдельного согласования.
@@ -106,7 +107,14 @@ npm run migrate:down:dist
 
 `loadConfig` требует, чтобы `MIGRATIONS_DATABASE_URL` и `ADMIN_DATABASE_URL` (если заданы) **отличались** от `DATABASE_URL`.
 
-Backend работает по принципу **fail-closed**: перед запуском HTTP-сервера он проверяет, что runtime-роль не является суперпользователем, не имеет `BYPASSRLS`/`CREATEDB`/`CREATEROLE` и не владеет таблицами. Если проверку не удаётся достоверно выполнить (ошибка подключения, запроса или проверки полномочий), процесс **не запускается**. Эта проверка независима от `/health` и `/ready`.
+Backend работает по принципу **fail-closed**: перед запуском HTTP-сервера `assertRuntimeRoleIsRestricted` (файл `src/db/guards.ts`) проверяет по порядку:
+
+1. `current_user` действительно равен `app_api`;
+2. роль не является суперпользователем и не имеет `BYPASSRLS`/`CREATEDB`/`CREATEROLE`;
+3. роль не состоит ни в одной привилегированной/административной роли (суперпользователь, `CREATEROLE`, `CREATEDB`, `BYPASSRLS`);
+4. роль не владеет ни одной таблицей приложения.
+
+Если хотя бы одна проверка не проходит или её не удаётся достоверно выполнить (ошибка подключения, запроса или проверки полномочий), процесс **не запускается**. Эта проверка независима от `/health` и `/ready`.
 
 ### Первоначальная настройка ролей (bootstrap)
 
@@ -123,10 +131,11 @@ npm run db:bootstrap
 
 Bootstrap идемпотентен и работает как на новой, так и на уже существующей БД. Он **не** удаляет данные, **не** пересоздаёт Docker volume и **не** меняет пароль администратора.
 
-Bootstrap выполняет три SQL-скрипта:
-1. `01_roles.sql` — роли `app_owner`/`app_api`.
-2. `02_grants.sql` — гранты уровня БД.
-3. `03_migration_tracking.sql` — служебная схема `app_meta` и перенос существующей таблицы учёта миграций (см. ниже).
+Bootstrap выполняет три SQL-скрипта (каждый проверяет версию **клиента** `psql >= 15` через встроенную числовую переменную psql `VERSION_NUM`; результат сравнения сохраняется в `psql_ok` для `\if`):
+
+1. `01_roles.sql` — роли `app_owner`/`app_api`; задаёт ограниченные атрибуты и проверяет, что `app_api` не состоит в `app_owner` и ни в одной привилегированной/административной роли, а атрибуты обеих ролей — ограниченные.
+2. `02_grants.sql` — гранты уровня БД и harden схемы `public` (см. ниже).
+3. `03_migration_tracking.sql` — служебная схема `app_meta` и перенос существующей таблицы учёта миграций (см. ниже); при конфликте записей bootstrap **останавливается** с ошибкой.
 
 ### Таблица учёта миграций (`app_meta.schema_migrations`)
 
@@ -141,10 +150,13 @@ Bootstrap выполняет три SQL-скрипта:
   `ALTER TABLE public.schema_migrations SET SCHEMA app_meta;`
   `ALTER TABLE app_meta.schema_migrations OWNER TO app_owner;`
   (данные, первичный ключ и индексы переносятся вместе с таблицей);
-- если существуют обе: недостающие записи копируются в `app_meta` (`ON CONFLICT (name) DO NOTHING`), а исходная таблица **остаётся нетронутой**;
+- если существуют обе: сначала проверяется структурная совместимость (наличие колонок `name` и `applied_at` и совпадение их типов данных в обеих таблицах);
+  - при совместимой структуре проверяется конфликт — одна и та же миграция `name`, записанная с **разным** `applied_at`. При конфликте bootstrap **останавливается** с ошибкой (записи не игнорируются молча; обе таблицы остаются нетронутыми);
+  - если конфликтов нет, недостающие записи копируются в `app_meta`, а исходная таблица **остаётся нетронутой**;
+  - при несовместимой структуре слияние пропускается с предупреждением (обе таблицы остаются нетронутыми);
 - если таблицы нет: ничего не делается (её создаст раннер миграций).
 
-Таблица **никогда не удаляется**, история миграций сохраняется. На чистой БД схему `app_meta` и таблицу создаёт сам раннер миграций.
+Во всех сценариях для `app_meta.schema_migrations` гарантируется владелец `app_owner`. Таблица **никогда не удаляется**, история миграций сохраняется. На чистой БД схему `app_meta` и таблицу создаёт сам раннер миграций.
 
 ### Запуск миграций отдельно от backend
 
@@ -157,16 +169,20 @@ npm run migrate:up
 
 ### Проверка отсутствия лишних привилегий
 
+Команды ниже — **ручные** проверки (автоматически в рамках bootstrap выполняются только те проверки, что описаны в скриптах `01`–`03` и в `guards.ts`).
+
 ```bash
+psql "$DATABASE_URL" -c "SELECT current_user;"                                                            # ожидается app_api
 psql "$DATABASE_URL" -c "SELECT rolname, rolsuper, rolbypassrls, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname='app_api';"
 psql "$DATABASE_URL" -c "SELECT count(*) FROM pg_tables WHERE tableowner='app_api';"                       # ожидается 0
 psql "$DATABASE_URL" -c "SELECT has_database_privilege('app_api', current_database(), 'CREATE');"          # ожидается false
 psql "$DATABASE_URL" -c "SELECT has_schema_privilege('app_api', 'app', 'CREATE');"                         # ожидается false
 psql "$DATABASE_URL" -c "SELECT has_schema_privilege('app_api', 'public', 'CREATE');"                      # ожидается false
 psql "$DATABASE_URL" -c "SELECT pg_has_role('app_api', 'app_owner', 'MEMBER');"                            # ожидается false
+psql "$DATABASE_URL" -c "SELECT granted.rolname FROM pg_auth_members m JOIN pg_roles granted ON granted.oid=m.roleid JOIN pg_roles member ON member.oid=m.member WHERE member.rolname='app_api' AND (granted.rolsuper OR granted.rolbypassrls OR granted.rolcreatedb OR granted.rolcreaterole);"  # ожидается пусто
 ```
 
-`app_api` не состоит в `app_owner` и ни в одной суперпользовательской роли (проверяется в `01_roles.sql`).
+`01_roles.sql` проверяет, что `app_api` не состоит в `app_owner` и ни в одной привилегированной/административной роли (суперпользователь, `CREATEROLE`, `CREATEDB`, `BYPASSRLS`), а `guards.ts` повторяет эти проверки в runtime.
 
 ### Схема `public` и глобальное влияние
 
@@ -261,8 +277,9 @@ backend/
 - Тестовые маршруты не регистрируются вне `NODE_ENV=test`.
 - Разделение подключений: runtime (`app_api`), миграции (`app_owner`) и
   администрирование — три разные строки подключения.
-- Fail-closed: backend не запускается, если runtime-роль не является ограниченной
-  или проверку не удаётся достоверно выполнить.
+- Fail-closed: backend не запускается, если `current_user` не равен `app_api`,
+  если runtime-роль не является ограниченной, если она состоит в привилегированной
+  роли, или если проверку не удаётся достоверно выполнить.
 - `app_api` не владеет таблицами, не имеет административных атрибутов, не состоит
-  в `app_owner`/суперпользовательских ролях и не может создавать объекты в схемах
+  в `app_owner`/привилегированных ролях и не может создавать объекты в схемах
   `app`, `app_meta`, `public`.

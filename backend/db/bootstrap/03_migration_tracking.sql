@@ -13,13 +13,15 @@
 
 \set ECHO none
 
--- Require psql >= 15 (needed for \getenv). The comparison is evaluated in SQL
--- because psql's \if expects a boolean, not an arithmetic expression.
-SELECT (split_part(:'VERSION', '.', 1)::int >= 15) AS psql_ok \gset
+-- Require psql >= 15. This checks the CLIENT (psql) version, not the
+-- PostgreSQL server version: psql's built-in numeric variable VERSION_NUM
+-- (e.g. 160003 for psql 16.3) reflects the psql binary itself.
+-- \if expects a boolean, so the comparison result is captured into psql_ok.
+SELECT (:'VERSION_NUM'::int >= 150000) AS psql_ok \gset
 \if :psql_ok
 \else
-  \echo 'ERROR: psql >= 15 is required. Aborting.'
-  \quit 1
+    \echo 'ERROR: psql 15 or newer is required'
+    \quit 1
 \endif
 
 -- Service schema owned by the migration role.
@@ -53,30 +55,40 @@ BEGIN
     RAISE NOTICE 'Moved public.schema_migrations to app_meta (history preserved).';
 
   ELSIF has_public AND has_meta THEN
-    -- Both exist: verify structural compatibility before merging.
-    SELECT
-      EXISTS (SELECT 1 FROM information_schema.columns
-              WHERE table_schema = 'app_meta' AND table_name = 'schema_migrations'
-                AND column_name = 'name')
-      AND EXISTS (SELECT 1 FROM information_schema.columns
-              WHERE table_schema = 'app_meta' AND table_name = 'schema_migrations'
-                AND column_name = 'applied_at')
-      AND EXISTS (SELECT 1 FROM information_schema.columns
-              WHERE table_schema = 'public' AND table_name = 'schema_migrations'
-                AND column_name = 'name')
-      AND EXISTS (SELECT 1 FROM information_schema.columns
-              WHERE table_schema = 'public' AND table_name = 'schema_migrations'
-                AND column_name = 'applied_at')
-    INTO compatible;
+    -- Both exist: verify structural compatibility before merging. The tables
+    -- are compatible only when each has both `name` and `applied_at` columns
+    -- AND the corresponding data types match.
+    SELECT (count(*) = 4 AND count(DISTINCT column_name || ':' || data_type) = 2)
+      INTO compatible
+      FROM information_schema.columns
+     WHERE table_name = 'schema_migrations'
+       AND table_schema IN ('public', 'app_meta')
+       AND column_name IN ('name', 'applied_at');
 
-    IF compatible THEN
-      INSERT INTO app_meta.schema_migrations (name, applied_at)
-      SELECT name, applied_at FROM public.schema_migrations
-      ON CONFLICT (name) DO NOTHING;
-      RAISE NOTICE 'Merged records from public.schema_migrations into app_meta; legacy table left intact.';
-    ELSE
+    IF NOT compatible THEN
       RAISE WARNING
-        'Structure mismatch between public.schema_migrations and app_meta.schema_migrations; merge skipped (history left intact).';
+        'Structure mismatch between public.schema_migrations and app_meta.schema_migrations; merge skipped (both tables left intact).';
+    ELSE
+      -- Detect a real conflict: the same migration `name` recorded with a
+      -- DIFFERENT `applied_at`. This is NOT silently ignored — bootstrap stops.
+      IF EXISTS (
+        SELECT 1
+          FROM app_meta.schema_migrations m
+          JOIN public.schema_migrations  p ON p.name = m.name
+         WHERE p.applied_at <> m.applied_at
+      ) THEN
+        RAISE EXCEPTION
+          'Conflicting schema_migrations records: the same migration name is recorded with different applied_at in public and app_meta. Resolve the discrepancy manually; both tables are left intact.';
+      END IF;
+
+      -- Copy records missing from app_meta (identical duplicates are ignored).
+      INSERT INTO app_meta.schema_migrations (name, applied_at)
+      SELECT p.name, p.applied_at
+        FROM public.schema_migrations p
+       WHERE NOT EXISTS (
+         SELECT 1 FROM app_meta.schema_migrations m WHERE m.name = p.name
+       );
+      RAISE NOTICE 'Merged records from public.schema_migrations into app_meta; legacy table left intact.';
     END IF;
 
   ELSE

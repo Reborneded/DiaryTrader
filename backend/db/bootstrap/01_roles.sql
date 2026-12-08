@@ -18,13 +18,15 @@
 -- Do not echo statements (keeps secrets out of psql output).
 \set ECHO none
 
--- Require psql >= 15 (needed for \getenv). The comparison is evaluated in SQL
--- because psql's \if expects a boolean, not an arithmetic expression.
-SELECT (split_part(:'VERSION', '.', 1)::int >= 15) AS psql_ok \gset
+-- Require psql >= 15. This checks the CLIENT (psql) version, not the
+-- PostgreSQL server version: psql's built-in numeric variable VERSION_NUM
+-- (e.g. 160003 for psql 16.3) reflects the psql binary itself.
+-- \if expects a boolean, so the comparison result is captured into psql_ok.
+SELECT (:'VERSION_NUM'::int >= 150000) AS psql_ok \gset
 \if :psql_ok
 \else
-  \echo 'ERROR: psql >= 15 is required (this script uses \\getenv). Aborting.'
-  \quit 1
+    \echo 'ERROR: psql 15 or newer is required'
+    \quit 1
 \endif
 
 -- Read secrets from the environment (never from files or CLI arguments).
@@ -74,21 +76,61 @@ ALTER ROLE app_api
 -- role. (No-op if the membership does not exist; idempotent.)
 REVOKE app_owner FROM app_api;
 
--- Verify: app_api is a member of neither app_owner nor any superuser role.
+-- Verify the effective state of both roles (fail-closed):
+--   * app_api is a member of neither app_owner nor ANY privileged/admin role
+--     (superuser, CREATEROLE, CREATEDB or BYPASSRLS);
+--   * app_api and app_owner actually carry only the restricted attributes.
 DO $$
+DECLARE
+  privileged_role text;
 BEGIN
+  -- 1. app_api must not belong to app_owner (directly or transitively).
   IF pg_has_role('app_api', 'app_owner', 'MEMBER') THEN
     RAISE EXCEPTION 'app_api must not be a member of app_owner.';
   END IF;
 
+  -- 2. app_api must not belong to any privileged/admin role, INCLUDING
+  --    transitive membership (e.g. app_api -> role_x -> superuser). We build
+  --    the transitive closure of the roles app_api is a member of and check it.
+  SELECT granted.rolname
+    INTO privileged_role
+    FROM (
+      WITH RECURSIVE memberships(roleid) AS (
+        SELECT m.roleid
+          FROM pg_auth_members m
+          JOIN pg_roles r ON r.oid = m.member
+         WHERE r.rolname = 'app_api'
+        UNION
+        SELECT m.roleid
+          FROM pg_auth_members m
+          JOIN memberships ms ON ms.roleid = m.member
+      )
+      SELECT ms.roleid FROM memberships ms
+    ) reachable
+    JOIN pg_roles granted ON granted.oid = reachable.roleid
+   WHERE granted.rolsuper OR granted.rolcreaterole OR granted.rolcreatedb OR granted.rolbypassrls
+   LIMIT 1;
+
+  IF privileged_role IS NOT NULL THEN
+    RAISE EXCEPTION 'app_api must not be a member of privileged role % (direct or transitive).', privileged_role;
+  END IF;
+
+  -- 3. Effective attributes of app_api must be the restricted set.
   IF EXISTS (
-    SELECT 1
-    FROM pg_auth_members m
-    JOIN pg_roles granted ON granted.oid = m.roleid
-    JOIN pg_roles member  ON member.oid  = m.member
-    WHERE member.rolname = 'app_api' AND granted.rolsuper
+    SELECT 1 FROM pg_roles
+     WHERE rolname = 'app_api'
+       AND (rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole)
   ) THEN
-    RAISE EXCEPTION 'app_api must not be a member of a superuser role.';
+    RAISE EXCEPTION 'app_api has administrative attributes.';
+  END IF;
+
+  -- 4. Effective attributes of app_owner must be the restricted set as well.
+  IF EXISTS (
+    SELECT 1 FROM pg_roles
+     WHERE rolname = 'app_owner'
+       AND (rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole)
+  ) THEN
+    RAISE EXCEPTION 'app_owner has administrative attributes.';
   END IF;
 END
 $$;

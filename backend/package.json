@@ -2,7 +2,7 @@
   "name": "diarytrader-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "DiaryTrader Backend API — S0 foundation (no business logic)",
+  "description": "DiaryTrader Backend API — S1: PostgreSQL role separation (no business logic)",
   "license": "UNLICENSED",
   "main": "dist/index.js",
   "engines": {

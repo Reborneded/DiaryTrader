@@ -4,6 +4,7 @@ import type { Pool } from 'pg';
 import type { Database } from '../src/db/pool';
 import {
   assertRuntimeRoleIsRestricted,
+  EXPECTED_RUNTIME_ROLE,
   InsecureRuntimeRoleError,
 } from '../src/db/guards';
 
@@ -24,10 +25,30 @@ function restrictedRole(overrides: Partial<RoleRow> = {}): RoleRow {
   };
 }
 
-function fakeDb(role: RoleRow | undefined, ownedTables: number): Database {
+interface FakeDbOptions {
+  currentUser?: string;
+  role?: RoleRow | undefined;
+  privilegedMemberships?: number;
+  ownedTables?: number;
+}
+
+function fakeDb(options: FakeDbOptions = {}): Database {
+  const {
+    currentUser = EXPECTED_RUNTIME_ROLE,
+    role = restrictedRole(),
+    privilegedMemberships = 0,
+    ownedTables = 0,
+  } = options;
+
   return {
     pool: {
       query: async (text: string) => {
+        if (text.includes('current_user AS current_user')) {
+          return { rows: [{ current_user: currentUser }] };
+        }
+        if (text.includes('pg_auth_members')) {
+          return { rows: [{ count: privilegedMemberships }] };
+        }
         if (text.includes('pg_roles')) {
           return { rows: role === undefined ? [] : [role] };
         }
@@ -42,13 +63,24 @@ function fakeDb(role: RoleRow | undefined, ownedTables: number): Database {
   };
 }
 
-test('a restricted role owning no tables passes the guard', async () => {
-  await assertRuntimeRoleIsRestricted(fakeDb(restrictedRole(), 0));
+test('a restricted app_api role owning no tables passes the guard', async () => {
+  await assertRuntimeRoleIsRestricted(fakeDb());
+});
+
+test('a runtime role other than app_api is rejected', async () => {
+  await assert.rejects(
+    () => assertRuntimeRoleIsRestricted(fakeDb({ currentUser: 'app_owner' })),
+    (error: unknown) => {
+      assert.ok(error instanceof InsecureRuntimeRoleError);
+      assert.match((error as Error).message, /must be "app_api"/);
+      return true;
+    },
+  );
 });
 
 test('SUPERUSER is rejected', async () => {
   await assert.rejects(
-    () => assertRuntimeRoleIsRestricted(fakeDb(restrictedRole({ rolsuper: true }), 0)),
+    () => assertRuntimeRoleIsRestricted(fakeDb({ role: restrictedRole({ rolsuper: true }) })),
     (error: unknown) => {
       assert.ok(error instanceof InsecureRuntimeRoleError);
       assert.match((error as Error).message, /SUPERUSER/);
@@ -59,7 +91,7 @@ test('SUPERUSER is rejected', async () => {
 
 test('BYPASSRLS is rejected', async () => {
   await assert.rejects(
-    () => assertRuntimeRoleIsRestricted(fakeDb(restrictedRole({ rolbypassrls: true }), 0)),
+    () => assertRuntimeRoleIsRestricted(fakeDb({ role: restrictedRole({ rolbypassrls: true }) })),
     (error: unknown) => {
       assert.ok(error instanceof InsecureRuntimeRoleError);
       assert.match((error as Error).message, /BYPASSRLS/);
@@ -70,7 +102,7 @@ test('BYPASSRLS is rejected', async () => {
 
 test('CREATEDB is rejected', async () => {
   await assert.rejects(
-    () => assertRuntimeRoleIsRestricted(fakeDb(restrictedRole({ rolcreatedb: true }), 0)),
+    () => assertRuntimeRoleIsRestricted(fakeDb({ role: restrictedRole({ rolcreatedb: true }) })),
     (error: unknown) => {
       assert.ok(error instanceof InsecureRuntimeRoleError);
       assert.match((error as Error).message, /CREATEDB/);
@@ -81,7 +113,7 @@ test('CREATEDB is rejected', async () => {
 
 test('CREATEROLE is rejected', async () => {
   await assert.rejects(
-    () => assertRuntimeRoleIsRestricted(fakeDb(restrictedRole({ rolcreaterole: true }), 0)),
+    () => assertRuntimeRoleIsRestricted(fakeDb({ role: restrictedRole({ rolcreaterole: true }) })),
     (error: unknown) => {
       assert.ok(error instanceof InsecureRuntimeRoleError);
       assert.match((error as Error).message, /CREATEROLE/);
@@ -90,9 +122,20 @@ test('CREATEROLE is rejected', async () => {
   );
 });
 
+test('membership in a privileged role is rejected', async () => {
+  await assert.rejects(
+    () => assertRuntimeRoleIsRestricted(fakeDb({ privilegedMemberships: 1 })),
+    (error: unknown) => {
+      assert.ok(error instanceof InsecureRuntimeRoleError);
+      assert.match((error as Error).message, /member of privileged roles/);
+      return true;
+    },
+  );
+});
+
 test('a role owning tables is rejected', async () => {
   await assert.rejects(
-    () => assertRuntimeRoleIsRestricted(fakeDb(restrictedRole(), 3)),
+    () => assertRuntimeRoleIsRestricted(fakeDb({ ownedTables: 3 })),
     (error: unknown) => {
       assert.ok(error instanceof InsecureRuntimeRoleError);
       assert.match((error as Error).message, /own application tables/);
@@ -103,7 +146,7 @@ test('a role owning tables is rejected', async () => {
 
 test('an undetermined role is rejected', async () => {
   await assert.rejects(
-    () => assertRuntimeRoleIsRestricted(fakeDb(undefined, 0)),
+    () => assertRuntimeRoleIsRestricted(fakeDb({ role: undefined })),
     (error: unknown) => {
       assert.ok(error instanceof InsecureRuntimeRoleError);
       assert.match((error as Error).message, /Unable to determine/);
