@@ -66,8 +66,8 @@ BEGIN
        AND column_name IN ('name', 'applied_at');
 
     IF NOT compatible THEN
-      RAISE WARNING
-        'Structure mismatch between public.schema_migrations and app_meta.schema_migrations; merge skipped (both tables left intact).';
+      RAISE EXCEPTION
+        'Structure mismatch between public.schema_migrations and app_meta.schema_migrations; cannot safely merge migration history. Bootstrap stopped; no table was modified.';
     ELSE
       -- Detect a real conflict: the same migration `name` recorded with a
       -- DIFFERENT `applied_at`. This is NOT silently ignored — bootstrap stops.

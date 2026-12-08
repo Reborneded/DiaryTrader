@@ -72,9 +72,22 @@ ALTER ROLE app_api
   WITH LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE
   PASSWORD :'app_api_password';
 
--- The runtime role must NEVER be a member of the owner or any administrative
--- role. (No-op if the membership does not exist; idempotent.)
-REVOKE app_owner FROM app_api;
+-- The runtime role must NEVER be a member of the owner role. Revoke the
+-- membership explicitly, but only when it currently exists. Idempotent.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+      FROM pg_auth_members m
+      JOIN pg_roles granted ON granted.oid = m.roleid
+      JOIN pg_roles member  ON member.oid  = m.member
+     WHERE member.rolname = 'app_api' AND granted.rolname = 'app_owner'
+  ) THEN
+    REVOKE app_owner FROM app_api;
+    RAISE NOTICE 'Revoked app_owner membership from app_api.';
+  END IF;
+END
+$$;
 
 -- Verify the effective state of both roles (fail-closed):
 --   * app_api is a member of neither app_owner nor ANY privileged/admin role
