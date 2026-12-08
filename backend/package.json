@@ -2,7 +2,7 @@
   "name": "diarytrader-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "DiaryTrader Backend API — S1: PostgreSQL role separation (no business logic)",
+  "description": "DiaryTrader Backend API — S2: Telegram authentication (initData, sessions, refresh rotation)",
   "license": "UNLICENSED",
   "main": "dist/index.js",
   "engines": {
@@ -16,12 +16,15 @@
     "lint": "eslint .",
     "test": "node --import tsx --test tests/health.test.ts tests/config.test.ts tests/errors.test.ts tests/roles.test.ts tests/migrate.test.ts",
     "db:bootstrap": "sh db/bootstrap/bootstrap.sh",
+    "db:cleanup": "tsx src/db/cleanup.ts",
+    "db:cleanup:dist": "node dist/db/cleanup.js",
     "migrate:up": "tsx src/db/migrate.ts up",
     "migrate:down": "tsx src/db/migrate.ts down",
     "migrate:up:dist": "node dist/db/migrate.js up",
     "migrate:down:dist": "node dist/db/migrate.js down"
   },
   "dependencies": {
+    "jose": "4.15.4",
     "pg": "^8.13.1"
   },
   "devDependencies": {
