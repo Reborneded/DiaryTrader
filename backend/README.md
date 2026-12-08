@@ -1,16 +1,19 @@
-# DiaryTrader Backend — S0 Foundation
+# DiaryTrader Backend — S0/S1
 
 Технический каркас backend для DiaryTrader (Telegram Mini App — дневник трейдера).
 
-> **Область S0.** Это только каркас: HTTP-сервер, маршрутизация, централизованная
-> обработка ошибок, конфигурация, подключение к PostgreSQL и механизм миграций.
-> Бизнес-логика (Telegram Auth, refresh rotation, RLS, CRUD сделок и т.п.)
-> **не реализована** и появится на последующих этапах после отдельного согласования.
+> **Область S0/S1.** Реализовано: HTTP-сервер, маршрутизация, централизованная
+> обработка ошибок, конфигурация, подключение к PostgreSQL, механизм миграций и
+> разделение ролей PostgreSQL (S1).
+> **Не реализовано:** бизнес-логика — Telegram Auth, refresh rotation, RLS-политики,
+> CRUD сделок, бизнес-таблицы. Эти возможности появятся на последующих этапах
+> после отдельного согласования.
 
 ## Требования
 
 - Node.js >= 20.11
 - PostgreSQL 16 (локально — через Docker Compose)
+- `psql >= 15` — требуется для bootstrap (используется `\getenv`)
 - Docker и Docker Compose (опционально, для локального стека)
 
 ## Быстрый старт (локально, без Docker)
@@ -34,6 +37,25 @@ docker compose up --build
 Поднимаются два сервиса: `db` (PostgreSQL 16) и `backend`. Порты обоих сервисов
 публикуются только на loopback (`127.0.0.1`), чтобы не выставлять БД и API наружу.
 
+- Сервис `db` запускается под локальной административной учётной записью
+  (`diarytrader`) и используется только для настройки (bootstrap).
+- Сервис `backend` запускается под ограниченной ролью `app_api`
+  (`DATABASE_URL: postgres://app_api:...@db:5432/diarytrader`).
+- Административные и миграционные credentials в контейнер `backend` **не передаются**.
+- Роли и гранты создаются один раз через bootstrap, затем применяются миграции:
+
+```bash
+cd backend
+export APP_DB_NAME=diarytrader
+export APP_OWNER_PASSWORD=app_owner_local
+export APP_API_PASSWORD=app_api_local
+export ADMIN_DATABASE_URL=postgres://diarytrader:diarytrader_local@127.0.0.1:5432/diarytrader
+npm run db:bootstrap
+
+export MIGRATIONS_DATABASE_URL=postgres://app_owner:app_owner_local@127.0.0.1:5432/diarytrader
+npm run migrate:up
+```
+
 ## Проверки
 
 ```bash
@@ -49,7 +71,8 @@ npm run test        # node:test + tsx
 
 Миграции лежат в каталоге `migrations/` и следуют схеме
 `<NNNN>_<name>.up.sql` / `<NNNN>_<name>.down.sql`. Применённые миграции
-учитываются в таблице `schema_migrations`.
+учитываются в таблице `app_meta.schema_migrations` (служебная схема `app_meta`,
+владелец — `app_owner`; подробнее ниже).
 
 ```bash
 npm run migrate:up     # применить все неприменённые миграции
@@ -139,13 +162,28 @@ psql "$DATABASE_URL" -c "SELECT rolname, rolsuper, rolbypassrls, rolcreatedb, ro
 psql "$DATABASE_URL" -c "SELECT count(*) FROM pg_tables WHERE tableowner='app_api';"                       # ожидается 0
 psql "$DATABASE_URL" -c "SELECT has_database_privilege('app_api', current_database(), 'CREATE');"          # ожидается false
 psql "$DATABASE_URL" -c "SELECT has_schema_privilege('app_api', 'app', 'CREATE');"                         # ожидается false
+psql "$DATABASE_URL" -c "SELECT has_schema_privilege('app_api', 'public', 'CREATE');"                      # ожидается false
+psql "$DATABASE_URL" -c "SELECT pg_has_role('app_api', 'app_owner', 'MEMBER');"                            # ожидается false
 ```
+
+`app_api` не состоит в `app_owner` и ни в одной суперпользовательской роли (проверяется в `01_roles.sql`).
+
+### Схема `public` и глобальное влияние
+
+`02_grants.sql` гарантирует, что `app_api` не может создавать объекты в `public`:
+
+1. `REVOKE CREATE ON SCHEMA public FROM app_api;`
+2. проверка `has_schema_privilege('app_api','public','CREATE')`;
+3. если право осталось (унаследовано через `PUBLIC`) — `REVOKE CREATE ON SCHEMA public FROM PUBLIC;`.
+
+> **Внимание (глобально):** шаг 3 затрагивает **все** роли БД, а не только `app_api`. В PostgreSQL 15+ это уже поведение по умолчанию (фактически no-op); на более старых БД это лишает и другие роли права создавать объекты в `public`. Право `USAGE` на `public` намеренно **не** отзывается.
 
 ### Production
 
 Те же шаги: bootstrap администратором → миграции под `app_owner` → запуск backend под `app_api`. Секреты задавайте через окружение или секрет-хранилище, не в файлах.
 
-Миграция `0001_init` намеренно пустая: бизнес-таблицы на этапе S0 не создаются.
+Миграции `0001_init` (пустая) и `0002_app_schema` (создаёт схему `app`) не создают
+бизнес-таблиц — они появятся на последующих этапах после согласования моделей.
 
 ## Endpoints
 
@@ -169,38 +207,62 @@ psql "$DATABASE_URL" -c "SELECT has_schema_privilege('app_api', 'app', 'CREATE')
 | `NODE_ENV`     | нет         | `development`  | `development` / `test` / `production` |
 | `PORT`         | нет         | `3001`         | Порт HTTP-сервера |
 | `LOG_LEVEL`    | нет         | `info`         | `debug` / `info` / `warn` / `error` |
-| `DATABASE_URL` | да          | —              | Строка подключения PostgreSQL |
+| `DATABASE_URL` | да          | —              | Runtime-подключение PostgreSQL (роль `app_api`) |
+| `MIGRATIONS_DATABASE_URL` | нет | —      | Подключение для миграций (роль `app_owner`); обязательно только для `migrate:*` |
+| `ADMIN_DATABASE_URL` | нет  | —              | Административное подключение; используется только bootstrap |
 | `DB_POOL_MAX`  | нет         | `10`           | Размер пула подключений |
 | `MIGRATIONS_DIR` | нет       | `./migrations` | Каталог миграций |
 
+Переменные только для bootstrap (не используются runtime-процессом):
+`APP_DB_NAME`, `APP_OWNER_PASSWORD`, `APP_API_PASSWORD`.
+
 При некорректной конфигурации процесс завершается с понятной ошибкой,
-не выводя значения переменных.
+не выводя значения переменных. Если заданы `MIGRATIONS_DATABASE_URL` и/или
+`ADMIN_DATABASE_URL`, они должны отличаться от `DATABASE_URL`.
 
 ## Структура
 
 ```
 backend/
 ├── src/
-│   ├── config/env.ts            # загрузка и валидация окружения
+│   ├── config/env.ts            # загрузка и валидация окружения (runtime + migrations + admin)
 │   ├── lib/logger.ts            # простой логгер с уровнем
-│   ├── db/pool.ts               # пул PostgreSQL + ping
-│   ├── db/migrate.ts            # раннер миграций (up/down)
+│   ├── db/pool.ts               # пул PostgreSQL + ping (runtime, app_api)
+│   ├── db/guards.ts             # fail-closed проверка runtime-роли
+│   ├── db/migrate.ts            # раннер миграций (up/down), app_owner
+│   ├── db/tracking.ts           # идентификаторы таблицы учёта (app_meta)
 │   ├── http/
 │   │   ├── server.ts            # создание HTTP-сервера
 │   │   ├── routes/              # маршруты (health, test-only)
 │   │   └── middlewares/         # обработка ошибок и 404
 │   ├── app.ts                   # фабрика приложения
-│   └── index.ts                 # точка входа + graceful shutdown
-├── migrations/                  # SQL-миграции (S0 — пустая)
+│   └── index.ts                 # точка входа + fail-closed guard + graceful shutdown
+├── db/bootstrap/                # SQL для первоначальной настройки (администратор)
+│   ├── 01_roles.sql             # роли app_owner / app_api
+│   ├── 02_grants.sql            # гранты уровня БД, harden public
+│   ├── 03_migration_tracking.sql# перенос таблицы учёта в app_meta
+│   └── bootstrap.sh             # обёртка (проверка окружения и версии psql)
+├── migrations/                  # SQL-миграции (0001 пустая, 0002 — схема app)
 ├── tests/                       # тесты на node:test
+├── tsconfig.json
+├── tsconfig.test.json           # проверка типов для tests/
 ├── Dockerfile
 ├── docker-compose.yml
 └── .env.example
 ```
 
-## Безопасность (S0)
+## Безопасность (S0/S1)
 
 - Секреты только через переменные окружения; в репозитории — лишь `.env.example`.
+  Пароли ролей при bootstrap читаются из окружения (`\getenv`) и не попадают
+  в файлы, Git или аргументы командной строки.
 - Ответы об ошибках не раскрывают внутренние детали; серверные ошибки логируются
   без данных запроса (заголовки, query, тело).
 - Тестовые маршруты не регистрируются вне `NODE_ENV=test`.
+- Разделение подключений: runtime (`app_api`), миграции (`app_owner`) и
+  администрирование — три разные строки подключения.
+- Fail-closed: backend не запускается, если runtime-роль не является ограниченной
+  или проверку не удаётся достоверно выполнить.
+- `app_api` не владеет таблицами, не имеет административных атрибутов, не состоит
+  в `app_owner`/суперпользовательских ролях и не может создавать объекты в схемах
+  `app`, `app_meta`, `public`.

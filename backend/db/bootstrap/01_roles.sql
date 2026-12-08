@@ -18,9 +18,11 @@
 -- Do not echo statements (keeps secrets out of psql output).
 \set ECHO none
 
--- Require psql >= 15.
-SELECT split_part(:'VERSION', '.', 1)::int AS psql_major \gset
-\if :psql_major < 15
+-- Require psql >= 15 (needed for \getenv). The comparison is evaluated in SQL
+-- because psql's \if expects a boolean, not an arithmetic expression.
+SELECT (split_part(:'VERSION', '.', 1)::int >= 15) AS psql_ok \gset
+\if :psql_ok
+\else
   \echo 'ERROR: psql >= 15 is required (this script uses \\getenv). Aborting.'
   \quit 1
 \endif
@@ -68,4 +70,27 @@ ALTER ROLE app_api
   WITH LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE
   PASSWORD :'app_api_password';
 
-\echo 'Roles app_owner and app_api are configured.'
+-- The runtime role must NEVER be a member of the owner or any administrative
+-- role. (No-op if the membership does not exist; idempotent.)
+REVOKE app_owner FROM app_api;
+
+-- Verify: app_api is a member of neither app_owner nor any superuser role.
+DO $$
+BEGIN
+  IF pg_has_role('app_api', 'app_owner', 'MEMBER') THEN
+    RAISE EXCEPTION 'app_api must not be a member of app_owner.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_auth_members m
+    JOIN pg_roles granted ON granted.oid = m.roleid
+    JOIN pg_roles member  ON member.oid  = m.member
+    WHERE member.rolname = 'app_api' AND granted.rolsuper
+  ) THEN
+    RAISE EXCEPTION 'app_api must not be a member of a superuser role.';
+  END IF;
+END
+$$;
+
+\echo 'Roles app_owner and app_api are configured and membership verified.'
