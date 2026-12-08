@@ -51,16 +51,17 @@ REVOKE CREATE ON DATABASE :"app_db_name" FROM app_api;
 -- Step 1: revoke CREATE on `public` from the runtime role directly.
 REVOKE CREATE ON SCHEMA public FROM app_api;
 
--- Step 2: app_api may still hold CREATE on `public` through PUBLIC. Re-check
--- the EFFECTIVE privilege (has_schema_privilege accounts for PUBLIC) and, only
--- if it is still present, revoke CREATE on `public` from PUBLIC. USAGE on
--- `public` is deliberately NOT revoked.
+-- Step 2: after the direct revoke, app_api may still hold CREATE on `public`
+-- through the PUBLIC pseudo-role. Re-check the EFFECTIVE privilege
+-- (has_schema_privilege accounts for privileges inherited via PUBLIC). We must
+-- NOT change PUBLIC's privileges globally, so if the effective right is still
+-- present we stop with a clear error and let the operator decide. USAGE on
+-- `public` is never touched.
 DO $$
 BEGIN
   IF has_schema_privilege('app_api', 'public', 'CREATE') THEN
-    RAISE WARNING
-      'app_api still has CREATE on public via PUBLIC; revoking CREATE on public from PUBLIC. GLOBAL IMPACT: this affects every role in the database that does not hold CREATE on public explicitly (in PostgreSQL 15+ this is already the default, so the revoke is effectively a no-op).';
-    REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+    RAISE EXCEPTION
+      'app_api still has CREATE on the public schema through PUBLIC. Refusing to change PUBLIC privileges globally. Revoke CREATE on schema public from PUBLIC manually (if intended), then re-run bootstrap.';
   ELSE
     RAISE NOTICE 'app_api has no CREATE on public (already restricted).';
   END IF;
