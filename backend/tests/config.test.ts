@@ -1,0 +1,191 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { assertAuthConfigured, ConfigError, loadConfig } from '../src/config/env';
+
+function authEnvironment(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
+  return {
+    NODE_ENV: 'production',
+    DATABASE_URL: 'postgres://app_api:unused@localhost:5432/diarytrader',
+    TELEGRAM_BOT_TOKEN: 'test-bot-token',
+    JWT_KEYS: JSON.stringify([
+      {
+        kid: 'active',
+        privateKeyPem: 'active-private-placeholder',
+        publicKeyPem: 'active-public-placeholder',
+      },
+      {
+        kid: 'verify-only',
+        publicKeyPem: 'verify-only-public-placeholder',
+      },
+    ]),
+    JWT_ACTIVE_KID: 'active',
+    REFRESH_SUCCESSOR_KEYS: JSON.stringify([
+      { kid: 'successor', keyBase64: Buffer.alloc(32, 1).toString('base64') },
+    ]),
+    PROBE_COOKIE_KEY_BASE64: Buffer.alloc(32, 2).toString('base64'),
+    ALLOWED_ORIGINS: 'https://example.test',
+    ...overrides,
+  };
+}
+
+test('loadConfig applies defaults for optional values', () => {
+  const config = loadConfig({
+    DATABASE_URL: 'postgres://user:pass@localhost:5432/db',
+  });
+
+  assert.equal(config.nodeEnv, 'development');
+  assert.equal(config.logLevel, 'info');
+  assert.equal(config.port, 3001);
+  assert.equal(config.dbPoolMax, 10);
+  assert.equal(config.databaseUrl, 'postgres://user:pass@localhost:5432/db');
+});
+
+test('assertAuthConfigured rejects missing production authentication configuration', () => {
+  const config = loadConfig({
+    NODE_ENV: 'production',
+    DATABASE_URL: 'postgres://user:pass@localhost:5432/db',
+  });
+
+  assert.equal(config.auth, undefined);
+  assert.throws(() => assertAuthConfigured(config), ConfigError);
+});
+
+test('assertAuthConfigured returns complete production auth configuration', () => {
+  const config = loadConfig(authEnvironment());
+
+  assert.ok(config.auth);
+  assert.equal(assertAuthConfigured(config), config.auth);
+});
+
+test('loadConfig permits a public-only non-active JWT verification key', () => {
+  const config = loadConfig(authEnvironment());
+
+  assert.equal(config.auth?.jwtKeys[1]?.kid, 'verify-only');
+  assert.equal(config.auth?.jwtKeys[1]?.privateKeyPem, undefined);
+});
+
+test('loadConfig rejects an active JWT key without a private key', () => {
+  assert.throws(
+    () =>
+      loadConfig(
+        authEnvironment({
+          JWT_KEYS: JSON.stringify([
+            { kid: 'active', publicKeyPem: 'active-public-placeholder' },
+          ]),
+        }),
+      ),
+    /active JWT key must contain a non-empty "privateKeyPem"/,
+  );
+});
+
+test('loadConfig rejects a JWT key without a public key', () => {
+  assert.throws(
+    () =>
+      loadConfig(
+        authEnvironment({
+          JWT_KEYS: JSON.stringify([
+            { kid: 'active', privateKeyPem: 'active-private-placeholder' },
+          ]),
+        }),
+      ),
+    /Each JWT key must contain non-empty "kid" and "publicKeyPem"/,
+  );
+});
+
+test('loadConfig reads and validates provided values', () => {
+  const config = loadConfig({
+    NODE_ENV: 'production',
+    LOG_LEVEL: 'warn',
+    PORT: '8080',
+    DB_POOL_MAX: '25',
+    DATABASE_URL: 'postgresql://user:pass@db:5432/diarytrader',
+  });
+
+  assert.equal(config.nodeEnv, 'production');
+  assert.equal(config.logLevel, 'warn');
+  assert.equal(config.port, 8080);
+  assert.equal(config.dbPoolMax, 25);
+});
+
+test('loadConfig throws when DATABASE_URL is missing', () => {
+  assert.throws(() => loadConfig({}), (error: unknown) => {
+    assert.ok(error instanceof ConfigError);
+    assert.match((error as Error).message, /DATABASE_URL is required/);
+    return true;
+  });
+});
+
+test('loadConfig throws on an invalid DATABASE_URL scheme', () => {
+  assert.throws(
+    () => loadConfig({ DATABASE_URL: 'mysql://localhost/db' }),
+    /DATABASE_URL must start with/,
+  );
+});
+
+test('loadConfig throws on an out-of-range PORT', () => {
+  assert.throws(
+    () => loadConfig({ DATABASE_URL: 'postgres://h/db', PORT: '70000' }),
+    /PORT must be an integer between 1 and 65535/,
+  );
+});
+
+test('loadConfig throws on an invalid NODE_ENV', () => {
+  assert.throws(
+    () => loadConfig({ DATABASE_URL: 'postgres://h/db', NODE_ENV: 'staging' }),
+    /NODE_ENV must be one of/,
+  );
+});
+
+test('loadConfig aggregates multiple problems in a single error', () => {
+  assert.throws(() => loadConfig({ NODE_ENV: 'staging', PORT: 'abc' }), (error: unknown) => {
+    const message = (error as Error).message;
+    assert.match(message, /NODE_ENV must be one of/);
+    assert.match(message, /PORT must be an integer/);
+    assert.match(message, /DATABASE_URL is required/);
+    return true;
+  });
+});
+
+test('loadConfig accepts optional migration and admin URLs', () => {
+  const config = loadConfig({
+    DATABASE_URL: 'postgres://app_api:pw@localhost:5432/db',
+    MIGRATIONS_DATABASE_URL: 'postgres://app_owner:pw@localhost:5432/db',
+    ADMIN_DATABASE_URL: 'postgres://postgres:pw@localhost:5432/db',
+  });
+
+  assert.equal(config.migrationsDatabaseUrl, 'postgres://app_owner:pw@localhost:5432/db');
+  assert.equal(config.adminDatabaseUrl, 'postgres://postgres:pw@localhost:5432/db');
+});
+
+test('loadConfig rejects a migration URL equal to the runtime URL', () => {
+  assert.throws(
+    () =>
+      loadConfig({
+        DATABASE_URL: 'postgres://x@localhost/db',
+        MIGRATIONS_DATABASE_URL: 'postgres://x@localhost/db',
+      }),
+    /MIGRATIONS_DATABASE_URL must differ from DATABASE_URL/,
+  );
+});
+
+test('loadConfig rejects an admin URL equal to the runtime URL', () => {
+  assert.throws(
+    () =>
+      loadConfig({
+        DATABASE_URL: 'postgres://x@localhost/db',
+        ADMIN_DATABASE_URL: 'postgres://x@localhost/db',
+      }),
+    /ADMIN_DATABASE_URL must differ from DATABASE_URL/,
+  );
+});
+
+test('loadConfig rejects an invalid migration URL scheme', () => {
+  assert.throws(
+    () =>
+      loadConfig({
+        DATABASE_URL: 'postgres://x@localhost/db',
+        MIGRATIONS_DATABASE_URL: 'mysql://x@localhost/db',
+      }),
+    /MIGRATIONS_DATABASE_URL must start with/,
+  );
+});

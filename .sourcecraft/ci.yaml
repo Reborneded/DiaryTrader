@@ -1,0 +1,37 @@
+# CI for the DiaryTrader backend (S0 foundation).
+#
+# Runs lint, typecheck, build and tests for the backend package.
+#
+# NOTE: SourceCraft only fires `on:` triggers when `.sourcecraft/ci.yaml` lives
+# in the repository's default branch. This file is committed to the working
+# branch `telegram-mini-app-trader-diary-6f037`, which must not touch `main`;
+# until it is merged/enabled on the default branch, the workflow can be run
+# manually from the CI/CD section of the repository.
+
+on:
+  push:
+    - workflows: [backend-ci]
+      filter:
+        branches: ["telegram-mini-app-trader-diary-6f037"]
+        paths: ["backend/**", ".sourcecraft/**"]
+
+  pull_request:
+    - workflows: [backend-ci]
+      filter:
+        source_branches: ["**"]
+        paths: ["backend/**", ".sourcecraft/**"]
+
+workflows:
+  backend-ci:
+    tasks:
+      - name: backend-checks
+        cubes:
+          - name: check
+            image: node:20
+            script:
+              - cd backend
+              - npm install --no-audit --no-fund
+              - npm run lint
+              - npm run typecheck
+              - npm run build
+              - npm run test

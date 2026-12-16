@@ -1,0 +1,10 @@
+-- 0001_init (up)
+--
+-- S0 foundation migration: intentionally EMPTY.
+--
+-- Business tables are NOT created here. Domain schema (users, accounts,
+-- trades, strategies, library, deletion journal, etc.) will be introduced in
+-- later stages (S1+) only after the corresponding data models are approved.
+--
+-- This file exists so that the migration mechanism itself can be exercised
+-- (apply + rollback) without introducing domain assumptions.

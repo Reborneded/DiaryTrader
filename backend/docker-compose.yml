@@ -1,0 +1,63 @@
+# Local development stack for the DiaryTrader backend.
+#
+# Self-hosted only. The credentials below are LOCAL development defaults for a
+# throwaway database started by this file; they are not production secrets and
+# must not be reused anywhere else.
+#
+# The `db` service runs as the local administrator (diarytrader) and is used
+# for setup. The `backend` service runs under the restricted role `app_api`.
+# Create the application roles once, then run migrations (see README):
+#   APP_DB_NAME=diarytrader \
+#   APP_OWNER_PASSWORD=app_owner_local \
+#   APP_API_PASSWORD=app_api_local \
+#   ADMIN_DATABASE_URL=postgres://diarytrader:diarytrader_local@127.0.0.1:5432/diarytrader \
+#   npm run db:bootstrap
+#   MIGRATIONS_DATABASE_URL=postgres://app_owner:app_owner_local@127.0.0.1:5432/diarytrader \
+#   npm run migrate:up
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: diarytrader
+      POSTGRES_PASSWORD: diarytrader_local
+      POSTGRES_DB: diarytrader
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U diarytrader -d diarytrader"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      LOG_LEVEL: info
+      # Runtime connection only (role: app_api). Migration/admin credentials
+      # are deliberately NOT provided to the runtime container.
+      DATABASE_URL: postgres://app_api:${APP_API_PASSWORD:-app_api_local}@db:5432/diarytrader
+      DB_POOL_MAX: 10
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db_data:
