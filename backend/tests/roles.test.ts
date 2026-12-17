@@ -35,10 +35,13 @@ interface FakeDbOptions {
 function fakeDb(options: FakeDbOptions = {}): Database {
   const {
     currentUser = EXPECTED_RUNTIME_ROLE,
-    role = restrictedRole(),
     privilegedMemberships = 0,
     ownedTables = 0,
   } = options;
+
+  const role = Object.prototype.hasOwnProperty.call(options, 'role')
+    ? options.role
+    : restrictedRole();
 
   return {
     pool: {

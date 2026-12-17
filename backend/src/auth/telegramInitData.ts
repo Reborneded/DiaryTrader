@@ -166,7 +166,7 @@ function extractTopLevelId(jsonText: string): string | undefined {
             return value?.value;
           }
           let k = j;
-          while (k < jsonText.length && !/[,\}\]\s]/.test(jsonText[k] as string)) {
+          while (k < jsonText.length && !/[,}\]\s]/.test(jsonText[k] as string)) {
             k += 1;
           }
           return jsonText.slice(j, k);
@@ -219,7 +219,7 @@ export function verifyInitData(
 
   const params = new URLSearchParams(initData);
   const providedHash = params.get('hash');
-  if (providedHash === undefined || !HASH_HEX_PATTERN.test(providedHash)) {
+  if (providedHash === null || !HASH_HEX_PATTERN.test(providedHash)) {
     throw new InitDataError('initData has an invalid hash');
   }
   params.delete('hash');

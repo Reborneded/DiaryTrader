@@ -1,3 +1,5 @@
+name: diarytrader-dev
+
 # Local development stack for the DiaryTrader backend.
 #
 # Self-hosted only. The credentials below are LOCAL development defaults for a

@@ -30,4 +30,17 @@ export default [
       ],
     },
   },
+
+  {
+    files: ['test-artifacts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        Buffer: 'readonly',
+        console: 'readonly',
+        process: 'readonly',
+      },
+    },
+  },
 ];
+
+

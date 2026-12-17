@@ -9,7 +9,7 @@
     "node": ">=20.11.0"
   },
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "node --env-file=.env --import tsx --watch src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
@@ -18,8 +18,8 @@
     "db:bootstrap": "sh db/bootstrap/bootstrap.sh",
     "db:cleanup": "tsx src/db/cleanup.ts",
     "db:cleanup:dist": "node dist/db/cleanup.js",
-    "migrate:up": "tsx src/db/migrate.ts up",
-    "migrate:down": "tsx src/db/migrate.ts down",
+    "migrate:up": "node --env-file=.env --import tsx src/db/migrate.ts up",
+    "migrate:down": "node --env-file=.env --import tsx src/db/migrate.ts down",
     "migrate:up:dist": "node dist/db/migrate.js up",
     "migrate:down:dist": "node dist/db/migrate.js down"
   },
