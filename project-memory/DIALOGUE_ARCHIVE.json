@@ -1,17 +1,305 @@
 {
   "schema_version": "1.0.0",
   "project": "DiaryTrader",
-  "description": "Единый хронологический архив сообщений пользователя и ответов ассистента. Новые пары сообщений добавляются в конец и при необходимости сортируются по timestamp.",
+  "description": "Единый архив сообщений, упорядоченный по исходной последовательности диалогов проекта.",
   "ordering": {
     "primary": "conversation_number",
     "secondary": "timestamp",
     "timezone": "Asia/Yekaterinburg",
-    "note": "Основной порядок - исходный порядковый номер диалога. Места 1-83 созданы как placeholders и ожидают импорта исходных JSON. Диалог с номером 84 уже зарегистрирован. Временные метки без подтверждённого исходного времени помечаются original_timestamp_known=false."
+    "note": "Исправленная последовательность: 1-35 - «Оценка репозитория DiaryTrader» (основной диалог и продолжения 1-34); 36 - основной диалог «Локальный ИИ для кодинга»; 37-102 - продолжения «Локальный ИИ для кодинга (1)-(66)»; 103 и далее - другие диалоги проекта. Содержимое импортированных диалогов сохранено без изменений; прежние неверные номера исправлены. Незаполненные места остаются placeholders."
   },
   "save_count": 69,
   "conversations": [
     {
       "conversation_number": 1,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 2,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (1)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 3,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (2)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 4,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (3)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 5,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (4)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 6,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (5)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 7,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (6)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 8,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (7)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 9,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (8)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 10,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (9)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 11,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (10)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 12,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (11)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 13,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (12)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 14,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (13)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 15,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (14)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 16,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (15)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 17,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (16)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 18,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (17)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 19,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (18)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 20,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (19)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 21,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (20)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 22,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (21)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 23,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (22)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 24,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (23)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 25,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (24)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 26,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (25)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 27,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (26)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 28,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (27)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 29,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (28)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 30,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (29)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 31,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (30)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 32,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (31)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 33,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (32)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 34,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (33)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 35,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Оценка репозитория DiaryTrader (34)",
+      "messages": [],
+      "notes": "Группа: Оценка репозитория DiaryTrader. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 36,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 37,
       "status": "indexed",
       "conversation_id": "6b21b8c2-e7dc-83ed-88b0-1f6c49a1c218",
       "title": "Локальный ИИ для кодинга (1)",
@@ -103,7 +391,7 @@
       "notes": "В Yandex Browser через CDP извлечены 8 сообщений текущей видимой ветки (4 пары). Длинное сообщение пользователя с результатом Delegated task было свёрнуто; видимая кнопка «Показать ещё» нажата, текст раскрыт и повторно извлечён из DOM. Из конца этого сообщения удалён только текст кнопки интерфейса «Свернуть». На странице остаётся индикатор «Загрузка более ранних сообщений…», поэтому более ранняя история не подтверждена и completeness оставлен partial. Исходные сообщения не отправлялись и не редактировались."
     },
     {
-      "conversation_number": 2,
+      "conversation_number": 38,
       "status": "indexed",
       "conversation_id": "6b21c479-f95c-83eb-b4fe-fb9f6e73b9f6",
       "title": "Локальный ИИ для кодинга (2)",
@@ -195,7 +483,7 @@
       "notes": "В Yandex Browser через CDP извлечены все 6 сообщений текущей видимой ветки (3 пары), последовательность user/assistant сохранена. На странице остаётся индикатор «Загрузка более ранних сообщений…»; более ранняя история не загрузилась, поэтому полнота отмечена partial. Текст сообщений перенесён из видимого DOM; исходные временные метки отдельных сообщений не подтверждены. В сообщении пользователя присутствует неполный путь к локальному session-state, без содержимого файла или токена; сохранён как показан в интерфейсе. Никаких сообщений в исходном чате не отправлялось и не редактировалось."
     },
     {
-      "conversation_number": 3,
+      "conversation_number": 39,
       "status": "indexed",
       "conversation_id": "6b21c920-62cc-83ed-a9f2-746741cf30a5",
       "title": "Локальный ИИ для кодинга (3)",
@@ -287,7 +575,7 @@
       "notes": "Из отдельного браузера Yandex Browser извлечены все 6 сообщений текущей видимой ветки (3 пары). На странице постоянно присутствует индикатор «Загрузка более ранних сообщений…»; после прокрутки к верху и ожидания ранняя история не подгрузилась. Поэтому нельзя исключить более ранние сообщения. В первом сообщении пользователь прислал Dropbox shared link; секретные параметры rlkey и st намеренно замаскированы перед сохранением в репозитории. Текст остальных доступных сообщений сохранён полностью. Диалог продолжает предшествующий чат, контекст до первой видимой реплики здесь отсутствует."
     },
     {
-      "conversation_number": 4,
+      "conversation_number": 40,
       "status": "indexed",
       "conversation_id": "chat-2026-12-18-07",
       "title": "Локальный ИИ для кодинга (4)",
@@ -363,7 +651,7 @@
       "notes": "Извлечены 8 сообщений активной видимой ветки (4 пары). Длинное пользовательское сообщение с изменениями AUTH было раскрыто: в активном DOM оно содержит кнопку «Свернуть» и полный текст (после удаления подписи кнопки). В DOM также присутствует скрытая/неактивная копия ветки с дополнительной начальной парой и слегка отличающимися копиями последующих сообщений; она не импортирована в линейную историю, требуется отдельная сверка ветвей. Вверху страницы присутствует «Загрузка более ранних сообщений…». Поэтому completeness=partial."
     },
     {
-      "conversation_number": 5,
+      "conversation_number": 41,
       "status": "indexed",
       "conversation_id": "chat-2026-12-18-06",
       "title": "Локальный ИИ для кодинга (5)",
@@ -455,7 +743,7 @@
       "notes": "Из DOM отдельного браузера извлечены все 10 видимых сообщений активной ветки (5 пар) без сокращения. Внутри самих сообщений кнопок «Показать ещё» или «Развернуть» не обнаружено. В верхней части страницы остаётся индикатор «Загрузка более ранних сообщений…», поэтому нельзя исключить наличие более ранней истории, которая ещё не подгрузилась. Первое сообщение «давай» является продолжением предыдущего чата; его предшествующий контекст в этой переписке отсутствует. Запись содержит полный текст всех доступных здесь сообщений, но общая полнота контекста отмечена partial."
     },
     {
-      "conversation_number": 6,
+      "conversation_number": 42,
       "status": "indexed",
       "conversation_id": "chat-2026-12-18-08",
       "title": "Локальный ИИ для кодинга (6)",
@@ -531,7 +819,7 @@
       "notes": "Из DOM отдельного браузера извлечены все 8 сообщений текущей видимой ветки (4 пары user/assistant). Длинное седьмое сообщение пользователя раскрыто через видимую кнопку «Показать ещё» до извлечения; интерфейсная подпись «Свернуть» удалена. В верхней части страницы остаётся индикатор «Загрузка более ранних сообщений…», поэтому нельзя исключить наличие более ранней истории, которая ещё не подгрузилась. Исходный чат не редактировался."
     },
     {
-      "conversation_number": 7,
+      "conversation_number": 43,
       "status": "indexed",
       "conversation_id": "chat-2026-12-18-09",
       "title": "Локальный ИИ для кодинга (7)",
@@ -623,7 +911,7 @@
       "notes": "Из DOM отдельного браузера извлечены все 10 сообщений текущей видимой ветки (5 пар user/assistant). Внутри сообщений не обнаружено свёрнутых фрагментов с кнопкой «Показать ещё». Удалена только интерфейсная подпись «Обработка заняла 16s» после второго сообщения пользователя. На странице виден разделитель даты «среда, 17:56»; календарно это 2026-12-16, но точные timestamps отдельных сообщений не установлены. В верхней части страницы остаётся «Загрузка более ранних сообщений…», поэтому полнота отмечена partial. Исходный чат не редактировался."
     },
     {
-      "conversation_number": 8,
+      "conversation_number": 44,
       "status": "indexed",
       "conversation_id": "chat-2026-12-18-10",
       "title": "Локальный ИИ для кодинга (8)",
@@ -715,7 +1003,7 @@
       "notes": "Из DOM отдельного браузера извлечены все 10 сообщений текущей видимой ветки (5 пар user/assistant). Внутри сообщений не обнаружено свёрнутых фрагментов с кнопкой «Показать ещё». На странице виден разделитель даты «среда, 18:31»; календарно это 2026-12-16, но точные timestamps отдельных сообщений не установлены. В верхней части страницы остаётся «Загрузка более ранних сообщений…», поэтому полнота отмечена partial. Исходный чат не редактировался."
     },
     {
-      "conversation_number": 9,
+      "conversation_number": 45,
       "status": "indexed",
       "conversation_id": "chat-2026-12-18-11",
       "title": "Локальный ИИ для кодинга (9)",
@@ -791,7 +1079,7 @@
       "notes": "Из DOM отдельного браузера извлечены все 8 сообщений текущей видимой ветки (4 пары user/assistant). Пятое сообщение (user, sequence 5) было свёрнуто; его содержимое раскрыто через видимую кнопку «Показать ещё» до извлечения. Удалена интерфейсная подпись «Свернуть» после раскрытого сообщения и «Обработка заняла 11s» после сообщения пользователя. В интерфейсе не отображается дата диалога, поэтому timestamps оставлены неустановленными. В верхней части страницы остаётся «Загрузка более ранних сообщений…», поэтому полнота отмечена partial. Исходный чат не редактировался."
     },
     {
-      "conversation_number": 10,
+      "conversation_number": 46,
       "status": "indexed",
       "conversation_id": "chat-2026-12-18-12",
       "title": "Локальный ИИ для кодинга (10)",
@@ -867,7 +1155,7 @@
       "notes": "Из DOM отдельного браузера извлечены все 8 сообщений текущей видимой ветки (4 пары user/assistant). В начале страницы указано «Продолжение вашего предыдущего чата»; это отдельный диалог, связанный с предыдущей перепиской. Внутри сообщений не обнаружено свёрнутых фрагментов «Показать ещё». Удалён интерфейсный хвост после «Последний ответ / Контекстное окно заполнено». Дата диалога в интерфейсе не отображалась, timestamps оставлены неустановленными. Вверху остаётся «Загрузка более ранних сообщений…», поэтому полнота отмечена partial. Исходный чат не редактировался."
     },
     {
-      "conversation_number": 11,
+      "conversation_number": 47,
       "status": "indexed",
       "conversation_id": "chat-2026-12-18-13",
       "title": "Локальный ИИ для кодинга (11)",
@@ -927,266 +1215,303 @@
       "notes": "Из DOM отдельного браузера извлечены все 6 сообщений текущей видимой ветки (3 пары user/assistant). Внутри сообщений не обнаружено свёрнутых фрагментов «Показать ещё». Удалён интерфейсный хвост после «Последний ответ / Контекстное окно заполнено». Дата диалога в интерфейсе не отображалась, timestamps оставлены неустановленными. Вверху остаётся «Загрузка более ранних сообщений…», поэтому полнота отмечена partial. Исходный чат не редактировался."
     },
     {
-      "conversation_number": 12,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 13,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 14,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 15,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 16,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 17,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 18,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 19,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 20,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 21,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 22,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 23,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 24,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 25,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 26,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 27,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 28,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 29,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 30,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 31,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 32,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 33,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 34,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 35,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 36,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 37,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 38,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 39,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 40,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 41,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 42,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 43,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 44,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 45,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 46,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 47,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
       "conversation_number": 48,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (12)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
       "conversation_number": 49,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (13)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 50,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (14)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 51,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (15)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 52,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (16)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 53,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (17)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 54,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (18)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 55,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (19)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 56,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (20)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 57,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (21)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 58,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (22)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 59,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (23)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 60,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (24)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 61,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (25)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 62,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (26)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 63,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (27)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 64,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (28)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 65,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (29)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 66,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (30)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 67,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (31)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 68,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (32)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 69,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (33)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 70,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (34)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 71,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (35)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 72,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (36)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 73,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (37)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 74,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (38)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 75,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (39)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 76,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (40)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 77,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (41)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 78,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (42)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 79,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (43)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 80,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (44)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 81,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (45)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 82,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (46)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 83,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (47)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 84,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": "Локальный ИИ для кодинга (48)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
+    },
+    {
+      "conversation_number": 85,
       "status": "indexed",
       "conversation_id": "chat-2026-12-18-03",
       "title": "Локальный ИИ для кодинга (49)",
@@ -1250,7 +1575,7 @@
       ]
     },
     {
-      "conversation_number": 50,
+      "conversation_number": 86,
       "status": "indexed",
       "conversation_id": "chat-2026-12-18-04",
       "title": "Локальный ИИ для кодинга (50)",
@@ -1282,7 +1607,7 @@
       ]
     },
     {
-      "conversation_number": 51,
+      "conversation_number": 87,
       "status": "indexed",
       "conversation_id": "chat-2026-12-18-05",
       "title": "Локальный ИИ для кодинга (51)",
@@ -1390,231 +1715,127 @@
       "notes": "Из DOM отдельного браузера полностью извлечены все 10 сообщений текущей видимой ветки (5 пар): save_number 14, 15, 17, 18 и 19. Сокращённые версии заменены полными текстами. Первая пара: user 4730 символов, assistant 2376 символов. Кнопок «Показать ещё» в видимых сообщениях не обнаружено. У сообщения пользователя, начинающегося с «Да, но я думаю…», открыта история версий; просмотр показал версию 1 с текстом «Да». Поэтому архивная пара save_number=16 («Да» / «Проверил устройства и ветку testdev.») вероятно относится к предыдущей редакции этого сообщения и сохранена. Ответ ассистента для версии 1 отдельно через просмотр версий подтвердить не удалось. Вверху страницы остаётся индикатор «Загрузка более ранних сообщений…». До дополнительной проверки оставить completeness=partial."
     },
     {
-      "conversation_number": 52,
+      "conversation_number": 88,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (52)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 53,
+      "conversation_number": 89,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (53)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 54,
+      "conversation_number": 90,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (54)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 55,
+      "conversation_number": 91,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (55)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 56,
+      "conversation_number": 92,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (56)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 57,
+      "conversation_number": 93,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (57)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 58,
+      "conversation_number": 94,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (58)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 59,
+      "conversation_number": 95,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (59)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 60,
+      "conversation_number": 96,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (60)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 61,
+      "conversation_number": 97,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (61)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 62,
+      "conversation_number": 98,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (62)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 63,
+      "conversation_number": 99,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (63)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 64,
+      "conversation_number": 100,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (64)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 65,
+      "conversation_number": 101,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (65)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 66,
+      "conversation_number": 102,
       "status": "awaiting_import",
       "conversation_id": null,
-      "title": null,
-      "messages": []
+      "title": "Локальный ИИ для кодинга (66)",
+      "messages": [],
+      "notes": "Группа: Локальный ИИ для кодинга. Место зарезервировано для последовательного импорта исходного диалога."
     },
     {
-      "conversation_number": 67,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 68,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 69,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 70,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 71,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 72,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 73,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 74,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 75,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 76,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 77,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 78,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 79,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 80,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 81,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 82,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 83,
-      "status": "awaiting_import",
-      "conversation_id": null,
-      "title": null,
-      "messages": []
-    },
-    {
-      "conversation_number": 84,
+      "conversation_number": 103,
       "status": "indexed",
       "conversation_id": "chat-2026-12-18-02",
       "title": "Архивирование и структурирование диалогов DiaryTrader",
