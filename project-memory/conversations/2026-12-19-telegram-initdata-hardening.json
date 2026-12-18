@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0.0",
+  "project": "DiaryTrader",
+  "conversation_number": 108,
+  "conversation_id": "chat-2026-12-19-05",
+  "title": "Защита Telegram initData от неоднозначных параметров",
+  "date": "2026-12-19",
+  "timezone": "Asia/Yekaterinburg",
+  "original_timestamp_known": false,
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 74,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Давай"
+    },
+    {
+      "sequence": 2,
+      "save_number": 74,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Продолжаю с проверки Telegram initData. В текущей реализации URLSearchParams.get() выбирал первое значение повторяющегося параметра, а JSON.parse() оставлял последнее значение повторяющегося ключа id. Отдельный сканер при этом мог вернуть первое id, поэтому два разбора одного JSON могли видеть разные идентификаторы."
+    },
+    {
+      "sequence": 3,
+      "save_number": 74,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Исправлено: verifier отклоняет любые повторяющиеся имена query-параметров после URL-декодирования, включая hash, auth_date и user. Сканер верхнего уровня теперь считает ключи id и отклоняет дубликаты, включая эквивалентные JSON-ключи с Unicode escape. Вложенные metadata.id не считаются Telegram ID. auth_date дополнительно ограничен безопасным целым числом."
+    },
+    {
+      "sequence": 4,
+      "save_number": 74,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Добавлено 11 adversarial-тестов с валидной HMAC-подписью там, где это уместно. Полный backend test suite: 104/104 PASS; typecheck, lint, build, npm audit (0 vulnerabilities) и git diff --check PASS. Docker backend пересобран и перезапущен; PostgreSQL и backend healthy; /health и /ready вернули HTTP 200; внутри контейнера подтверждён jose@4.15.9. Изменения опубликованы в main: commit f747ec63e3a542bce47dadcbb21c09469b2d46d4. Рабочее дерево чистое."
+    }
+  ],
+  "summary": "Telegram initData verifier now rejects duplicate URL-decoded query parameter names and duplicate top-level user.id JSON properties, including escaped-equivalent keys. auth_date must be a safe integer. Added 11 adversarial tests. Full backend suite 104/104; typecheck, lint, build, npm audit (0 vulnerabilities), diff check PASS. Docker backend rebuilt and restarted; db/backend healthy; /health and /ready HTTP 200; jose@4.15.9 confirmed. Commit f747ec63e3a542bce47dadcbb21c09469b2d46d4 pushed to main. No database changes.",
+  "source_commit": "f747ec63e3a542bce47dadcbb21c09469b2d46d4",
+  "next_step": "Review default privileges, app_api grants and secure PostgreSQL RLS identity context."
+}

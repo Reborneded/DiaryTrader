@@ -82,6 +82,21 @@
         "Публикация commit 9be3827 в GitHub main"
       ],
       "status": "recorded_summary"
+    },
+    {
+      "id": "2026-12-19-telegram-initdata-hardening",
+      "title": "Защита Telegram initData от неоднозначных параметров",
+      "file": "conversations/2026-12-19-telegram-initdata-hardening.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Отклонение повторяющихся URL-decoded query-параметров initData",
+        "Обнаружение повторных верхнеуровневых user.id в JSON",
+        "Обнаружение Unicode-escaped дубликатов ключа id",
+        "Проверка безопасного целого auth_date",
+        "11 adversarial-тестов; backend suite 104/104",
+        "Docker rebuild, health/readiness и commit f747ec6"
+      ],
+      "status": "recorded_summary"
     }
   ]
 }
