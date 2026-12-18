@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0.0",
+  "project": "DiaryTrader",
+  "updated_at": "2026-12-18",
+  "coverage_note": "This index starts with the current conversation and known series titles reported by the user. It is not a complete export of the user's ChatGPT history.",
+  "known_conversation_series_reported_by_user": [
+    {
+      "title_pattern": "Локальный ИИ для кодинга",
+      "count_reported": 48,
+      "titles": [
+        "Локальный ИИ для кодинга",
+        "Локальный ИИ для кодинга (1) ... (47)"
+      ],
+      "contents_imported": false
+    },
+    {
+      "title_pattern": "Оценка репозитория DiaryTrader",
+      "count_reported": 35,
+      "titles": [
+        "Оценка репозитория DiaryTrader",
+        "Оценка репозитория DiaryTrader (1) ... (34)"
+      ],
+      "contents_imported": false
+    }
+  ],
+  "total_titles_reported_in_those_two_series": 83,
+  "conversations": [
+    {
+      "id": "2026-12-18-chat-history-continuity",
+      "title": "История проекта DiaryTrader и сохранение контекста",
+      "file": "conversations/2026-12-18-chat-history-continuity.json",
+      "date": "2026-12-18",
+      "topics": [
+        "Потеря контекста между многочисленными чатами",
+        "Использование GitHub как источника актуального исходного кода",
+        "Идея сохранять диалоги и проектную память в JSON",
+        "Ограничение экспорта ChatGPT и общие ссылки",
+        "Проверка локальной PostgreSQL и тестового прокси-порта 40000"
+      ],
+      "status": "recorded_summary"
+    }
+  ]
+}
