@@ -1,10 +1,11 @@
 /**
  * Key material loading and validation (S2).
  *
- * Three independent key sets are used:
+ * Four independent key sets are used:
  *  - ES256 (P-256) JWT keys — sign/verify access tokens (via `jose`);
  *  - AES-256-GCM "successor" keys — encrypt a refresh successor;
  *  - a separate 32-byte probe key — sign the cookie-probe cookie.
+ *  - a separate 32-byte HMAC key — sign transaction-bound PostgreSQL RLS context.
  *
  * All key material comes exclusively from explicit environment configuration.
  * Nothing is generated implicitly. Invalid or unusable keys abort startup with
@@ -22,6 +23,7 @@
 import { importPKCS8, importSPKI, exportJWK } from 'jose';
 import type { JWK, KeyLike } from 'jose';
 import type { AuthConfig } from '../config/env';
+import type { RlsContextSigningKey } from '../db/rlsContext';
 
 export interface JwtKeyMaterial {
   readonly kid: string;
@@ -44,6 +46,7 @@ export interface AuthKeys {
   readonly successorKeyById: ReadonlyMap<string, SuccessorKeyMaterial>;
   readonly activeSuccessorKid: string;
   readonly probeKey: Buffer;
+  readonly rlsContextKey: RlsContextSigningKey;
 }
 
 export class AuthKeyError extends Error {
@@ -162,6 +165,15 @@ export async function loadAuthKeys(config: AuthConfig): Promise<AuthKeys> {
     throw new AuthKeyError('PROBE_COOKIE_KEY_BASE64 must be a 32-byte key');
   }
 
+  if (!/^[A-Za-z0-9._-]{1,64}$/.test(config.rlsContextKeyId)) {
+    throw new AuthKeyError('RLS_CONTEXT_HMAC_KEY_ID has an invalid format');
+  }
+
+  const rlsContextSecret = decodeBase64Strict(config.rlsContextKeyBase64);
+  if (rlsContextSecret === undefined || rlsContextSecret.length !== 32) {
+    throw new AuthKeyError('RLS_CONTEXT_HMAC_KEY_BASE64 must be a 32-byte key');
+  }
+
   const activeJwtKid = config.jwtActiveKid;
   if (!jwtKeyById.has(activeJwtKid)) {
     throw new AuthKeyError('The active JWT key is not loaded');
@@ -177,5 +189,6 @@ export async function loadAuthKeys(config: AuthConfig): Promise<AuthKeys> {
     successorKeyById,
     activeSuccessorKid: activeSuccessor.kid,
     probeKey,
+    rlsContextKey: { keyId: config.rlsContextKeyId, secret: rlsContextSecret },
   };
 }

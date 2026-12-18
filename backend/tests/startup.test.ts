@@ -15,6 +15,8 @@ const authEnvironmentNames = [
   'JWT_ACTIVE_KID',
   'REFRESH_SUCCESSOR_KEYS',
   'PROBE_COOKIE_KEY_BASE64',
+  'RLS_CONTEXT_HMAC_KEY_ID',
+  'RLS_CONTEXT_HMAC_KEY_BASE64',
   'ALLOWED_ORIGINS',
   'JWT_ISSUER',
   'JWT_AUDIENCE',
@@ -94,6 +96,8 @@ test('production startup with invalid JWT PEM exits before listening', async () 
       { kid: 'successor', keyBase64: Buffer.alloc(32, 1).toString('base64') },
     ]),
     PROBE_COOKIE_KEY_BASE64: Buffer.alloc(32, 2).toString('base64'),
+    RLS_CONTEXT_HMAC_KEY_ID: 'rls-v1',
+    RLS_CONTEXT_HMAC_KEY_BASE64: Buffer.alloc(32, 3).toString('base64'),
     ALLOWED_ORIGINS: 'https://example.test',
   });
 

@@ -23,6 +23,8 @@ const config: AuthConfig = {
     { kid: 'successor', keyBase64: Buffer.alloc(32, 1).toString('base64') },
   ],
   probeKeyBase64: Buffer.alloc(32, 2).toString('base64'),
+  rlsContextKeyId: 'rls-v1',
+  rlsContextKeyBase64: Buffer.alloc(32, 3).toString('base64'),
   allowedOrigins: ['https://example.test'],
 };
 

@@ -61,6 +61,10 @@ export interface AuthConfig {
   readonly refreshSuccessorKeys: readonly SuccessorKeyConfig[];
   /** Base64-encoded 32-byte key used to sign the cookie-probe cookie. */
   readonly probeKeyBase64: string;
+  /** Key id for the database RLS-context HMAC key. */
+  readonly rlsContextKeyId: string;
+  /** Base64-encoded 32-byte database RLS-context HMAC key. */
+  readonly rlsContextKeyBase64: string;
   /** Allowed origins for state-changing cookie-authenticated requests. */
   readonly allowedOrigins: readonly string[];
 }
@@ -108,6 +112,8 @@ const AUTH_PRESENCE_NAMES = [
   'JWT_ACTIVE_KID',
   'REFRESH_SUCCESSOR_KEYS',
   'PROBE_COOKIE_KEY_BASE64',
+  'RLS_CONTEXT_HMAC_KEY_ID',
+  'RLS_CONTEXT_HMAC_KEY_BASE64',
 ] as const;
 
 function readString(env: NodeJS.ProcessEnv, name: string, problems: string[]): string | undefined {
@@ -457,6 +463,23 @@ function readAuthConfig(
     }
   }
 
+  const rlsContextKeyId = readOptionalValue(env, 'RLS_CONTEXT_HMAC_KEY_ID');
+  if (rlsContextKeyId === undefined) {
+    problems.push('RLS_CONTEXT_HMAC_KEY_ID is required');
+  } else if (!isValidKid(rlsContextKeyId)) {
+    problems.push('RLS_CONTEXT_HMAC_KEY_ID has an invalid format');
+  }
+
+  const rlsContextKeyBase64 = readOptionalValue(env, 'RLS_CONTEXT_HMAC_KEY_BASE64');
+  if (rlsContextKeyBase64 === undefined) {
+    problems.push('RLS_CONTEXT_HMAC_KEY_BASE64 is required');
+  } else {
+    const decoded = decodeBase64Strict(rlsContextKeyBase64);
+    if (decoded === undefined || decoded.length !== 32) {
+      problems.push('RLS_CONTEXT_HMAC_KEY_BASE64 must be a base64-encoded 32-byte key');
+    }
+  }
+
   const allowedOrigins = parseAllowedOrigins(
     readOptionalValue(env, 'ALLOWED_ORIGINS'),
     nodeEnv,
@@ -490,7 +513,9 @@ function readAuthConfig(
     botToken === undefined ||
     jwtKeys.length === 0 ||
     resolvedActiveKid === undefined ||
-    probeKeyBase64 === undefined
+    probeKeyBase64 === undefined ||
+    rlsContextKeyId === undefined ||
+    rlsContextKeyBase64 === undefined
   ) {
     return undefined;
   }
@@ -503,6 +528,8 @@ function readAuthConfig(
     jwtActiveKid: resolvedActiveKid,
     refreshSuccessorKeys,
     probeKeyBase64,
+    rlsContextKeyId,
+    rlsContextKeyBase64,
     allowedOrigins,
   };
 }

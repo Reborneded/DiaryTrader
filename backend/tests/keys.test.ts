@@ -40,6 +40,8 @@ function makeAuthConfig(
       { kid: 'successor', keyBase64: Buffer.alloc(32, 1).toString('base64') },
     ],
     probeKeyBase64: Buffer.alloc(32, 2).toString('base64'),
+    rlsContextKeyId: 'rls-v1',
+    rlsContextKeyBase64: Buffer.alloc(32, 3).toString('base64'),
     allowedOrigins: ['https://example.test'],
     ...overrides,
   };
@@ -146,4 +148,20 @@ test('an active JWT key ID that is not configured is rejected', async () => {
   const config = makeAuthConfig(undefined, { jwtActiveKid: 'missing' });
 
   await assert.rejects(() => loadAuthKeys(config), /active JWT key is not loaded/);
+});
+
+test('RLS context signing key is loaded as independent 32-byte key material', async () => {
+  const keys = await loadAuthKeys(makeAuthConfig());
+  assert.equal(keys.rlsContextKey.keyId, 'rls-v1');
+  assert.deepEqual(keys.rlsContextKey.secret, Buffer.alloc(32, 3));
+});
+
+test('invalid RLS context key id is rejected by the key loader', async () => {
+  const config = makeAuthConfig(undefined, { rlsContextKeyId: 'bad|key' });
+  await assert.rejects(() => loadAuthKeys(config), /RLS_CONTEXT_HMAC_KEY_ID/);
+});
+
+test('invalid RLS context signing key is rejected', async () => {
+  const config = makeAuthConfig(undefined, { rlsContextKeyBase64: 'invalid' });
+  await assert.rejects(() => loadAuthKeys(config), /RLS_CONTEXT_HMAC_KEY_BASE64/);
 });

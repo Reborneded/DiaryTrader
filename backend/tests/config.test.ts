@@ -23,6 +23,8 @@ function authEnvironment(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
       { kid: 'successor', keyBase64: Buffer.alloc(32, 1).toString('base64') },
     ]),
     PROBE_COOKIE_KEY_BASE64: Buffer.alloc(32, 2).toString('base64'),
+    RLS_CONTEXT_HMAC_KEY_ID: 'rls-v1',
+    RLS_CONTEXT_HMAC_KEY_BASE64: Buffer.alloc(32, 3).toString('base64'),
     ALLOWED_ORIGINS: 'https://example.test',
     ...overrides,
   };
@@ -89,6 +91,20 @@ test('loadConfig rejects a JWT key without a public key', () => {
         }),
       ),
     /Each JWT key must contain non-empty "kid" and "publicKeyPem"/,
+  );
+});
+
+test('loadConfig rejects a malformed RLS context HMAC key', () => {
+  assert.throws(
+    () => loadConfig(authEnvironment({ RLS_CONTEXT_HMAC_KEY_BASE64: 'invalid' })),
+    /RLS_CONTEXT_HMAC_KEY_BASE64 must be a base64-encoded 32-byte key/,
+  );
+});
+
+test('loadConfig rejects an invalid RLS context key id', () => {
+  assert.throws(
+    () => loadConfig(authEnvironment({ RLS_CONTEXT_HMAC_KEY_ID: 'invalid|kid' })),
+    /RLS_CONTEXT_HMAC_KEY_ID has an invalid format/,
   );
 });
 
