@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0.0",
+  "project": "DiaryTrader",
+  "conversation_number": 110,
+  "conversation_id": "chat-2026-12-19-07",
+  "title": "Миграция 0005: отзыв широких default privileges app_api",
+  "date": "2026-12-19",
+  "timezone": "Asia/Yekaterinburg",
+  "original_timestamp_known": false,
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 76,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Давай"
+    },
+    {
+      "sequence": 2,
+      "save_number": 76,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Продолжаю с миграцией 0005: отзываю только автоматические права app_api на будущие таблицы и последовательности в app. Перед применением проверяю миграционный формат и добавляю тесты; данные и Docker volumes не затрагиваю."
+    },
+    {
+      "sequence": 3,
+      "save_number": 76,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Созданы 0005_revoke_broad_app_api_defaults.up.sql и down.sql. Up отзывает SELECT/INSERT/UPDATE/DELETE на будущие таблицы и USAGE/SELECT на будущие последовательности. Down явно документирует, что восстанавливает прежние широкие права и является security-regressive rollback. Добавлены два теста проверки миграционного SQL, включены в npm test."
+    },
+    {
+      "sequence": 4,
+      "save_number": 76,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Проверки: backend suite 106/106 PASS; typecheck, ESLint, build, npm audit --omit=dev (0 vulnerabilities), git diff --check PASS. Миграция 0005 применена; повторный migrate:up сообщает No migrations to up. Реальный транзакционный тест от app_owner создал тестовые таблицу и sequence, проверил отсутствие у app_api всех шести привилегий и выполнил ROLLBACK. pg_default_acl больше не содержит schema-specific default ACL app_owner для app. История БД содержит 0001-0005. /health и /ready HTTP 200; контейнеры backend и db healthy."
+    },
+    {
+      "sequence": 5,
+      "save_number": 76,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Исходники опубликованы: commit 3784de8c98d7e52ca762330b3d7303fe16a9c693 в main. Локальный HEAD совпадает с origin/main, рабочее дерево чистое. Бизнес-таблицы и RLS-контекст не создавались. Следующий шаг: спроектировать и adversarial-тестировать private HMAC identity context, привязанный к backend PID и pg_current_xact_id, прежде чем создавать бизнес-таблицы."
+    }
+  ],
+  "summary": "Implemented and applied migration 0005_revoke_broad_app_api_defaults. It revokes app_owner schema-specific default SELECT/INSERT/UPDATE/DELETE grants on future app tables and USAGE/SELECT on future sequences from app_api. Added two migration security tests and registered them in npm test. Backend suite 106/106 PASS; typecheck, lint, build, npm audit --omit=dev (0 vulnerabilities), git diff --check PASS. Migration applied with npm run migrate:up; rerun reports no pending migrations. A transactional live probe connected as app_owner created a table and sequence in app, confirmed all six privileges are false for app_api, then ROLLBACK removed both probe objects. pg_default_acl has no app_owner schema-specific app entry remaining. Database history includes 0001-0005. /health and /ready HTTP 200; db/backend containers healthy. Source commit 3784de8c98d7e52ca762330b3d7303fe16a9c693 pushed to main; local and remote heads match and worktree clean. No business tables or RLS context were created.",
+  "source_commit": "3784de8c98d7e52ca762330b3d7303fe16a9c693",
+  "migration_applied": "0005_revoke_broad_app_api_defaults",
+  "database_mutations": "Only migration 0005 ACL changes; transactional probe table/sequence rolled back. No business data or volumes touched.",
+  "next_step": "Design and adversarially test a private HMAC identity context bound to backend PID and pg_current_xact_id. Do not trust caller-settable GUC values. Do not create business tables until context setup/getter and transaction/pool-reuse tests pass."
+}

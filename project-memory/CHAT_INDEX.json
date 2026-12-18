@@ -112,6 +112,22 @@
         "Documented least-privilege grants, FORCE RLS, SECURITY DEFINER hardening and adversarial test requirements"
       ],
       "status": "recorded_summary"
+    },
+    {
+      "id": "2026-12-19-revoke-app-api-default-grants",
+      "title": "Миграция 0005: отзыв широких default privileges app_api",
+      "file": "conversations/2026-12-19-revoke-app-api-default-grants.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Added migration 0005 to revoke app_owner schema-specific default table and sequence grants to app_api",
+        "Added two migration security tests and registered them in npm test",
+        "Backend test suite 106/106; typecheck, lint, build and npm audit pass",
+        "Applied migration and verified no default ACL remains for app_owner in app",
+        "Live transactional probe confirmed app_api has no SELECT/INSERT/UPDATE/DELETE on newly created tables and no USAGE/SELECT on new sequences",
+        "Probe objects rolled back; migration history 0001-0005; health/readiness and Docker containers healthy",
+        "Source commit 3784de8 pushed; local and remote main heads match; no business tables or RLS context created"
+      ],
+      "status": "recorded_summary"
     }
   ]
 }
