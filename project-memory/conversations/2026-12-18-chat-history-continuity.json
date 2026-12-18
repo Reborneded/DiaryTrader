@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0.0",
+  "conversation_id": "2026-12-18-chat-history-continuity",
+  "title": "История проекта DiaryTrader и сохранение контекста",
+  "date": "2026-12-18",
+  "type": "structured_conversation_summary",
+  "verbatim_transcript": false,
+  "scope_note": "Записана текущая беседа в пределах доступного контекста. Это не полный экспорт всех старых диалогов и не дословная стенограмма.",
+  "user_goals": [
+    "Сохранить непрерывность разработки DiaryTrader между большим количеством диалогов ChatGPT.",
+    "Не допускать повторного исследования уже пройденных этапов и потери архитектурных решений.",
+    "Использовать GitHub как доступный источник исходного кода, который можно заново прочитать в новом чате.",
+    "Создать на GitHub историю проекта и записывать туда завершённые диалоги/этапы."
+  ],
+  "conversation_points": [
+    {
+      "topic": "Количество предыдущих диалогов",
+      "user_report": "Пользователь сообщил о двух сериях: «Локальный ИИ для кодинга» и «Оценка репозитория DiaryTrader».",
+      "counts": {
+        "local_ai_coding": 48,
+        "repository_audit": 35,
+        "total_reported": 83
+      },
+      "caveat": "Количество рассчитано по названиям, сообщённым пользователем; все 83 диалога ещё не импортированы и не прочитаны."
+    },
+    {
+      "topic": "Причина переноса исходников на GitHub",
+      "user_explanation": "Ассистент начал терять нить и забывать уже пройденные этапы. Пользователь загрузил весь исходник на GitHub, чтобы ассистент мог читать актуальные файлы непосредственно из репозитория.",
+      "agreed_workflow": [
+        "GitHub source is the implementation source of truth.",
+        "Before technical decisions, inspect relevant current files directly from GitHub.",
+        "Track decisions and reasoning separately from code.",
+        "Do not repeat completed work without checking the current project state."
+      ]
+    },
+    {
+      "topic": "Идея JSON-архива",
+      "user_idea": "Сохранять каждый диалог в JSON и складывать записи в единый репозиторий.",
+      "limitation": "Пользователь не видит надёжного способа экспортировать отдельный ChatGPT-диалог в JSON; в интерфейсе доступно создание общей ссылки.",
+      "assistant_proposal": "Хранить структурированные JSON-сводки диалогов, общий индекс и актуальное состояние проекта; не ждать предела чата, а сохранять после каждого существенного этапа.",
+      "distinction": "Структурированная сводка не равна дословной стенограмме. При наличии исходного HTML/PDF/экспорта его можно хранить отдельно."
+    },
+    {
+      "topic": "Shared conversation link",
+      "url": "https://chatgpt.com/share/6b24d36b-12f4-83eb-8abb-538d663d4c07",
+      "status": "User supplied the link; its contents were not imported into this repository record."
+    },
+    {
+      "topic": "Local PostgreSQL and port 40000",
+      "user_clarification": "Пользователь уточнил, что ранее ассистент дал PowerShell-команду: $p = '.\\\\test-artifacts\\\\commit-ack-proxy-0004.mjs'; $s = Get-Content $p -Raw; Set-Content $p ($s.Replace('55678','40000')) -NoNewline -Encoding utf8",
+      "confirmed_effect": "Команда читает тестовый файл и заменяет в нём строку 55678 на 40000. Она не изменяет конфигурацию PostgreSQL.",
+      "environment_state": "Компьютер был выключен на ночь. Пользователь считает, что локальная база, вероятно, сохранилась, но соединение/порт 40000 сейчас выключены.",
+      "safety_rule": "После запуска ПК и Docker сначала выполнить только read-only проверку контейнера, volume и migration history. Не запускать миграции и не удалять/переименовывать 0003_commit_probe до выяснения состояния."
+    }
+  ],
+  "project_state_reference": "../PROJECT_STATE.json",
+  "repository_baseline_at_recording": {
+    "repository": "Reborneded/DiaryTrader",
+    "branch": "main",
+    "head_commit": "325f6bb0d506f73919659839a3e47253de2d1355",
+    "verified_during_this_conversation": true
+  },
+  "decisions_and_rules_confirmed": [
+    "Maintain a persistent project memory directory in the DiaryTrader repository.",
+    "Record conversation summaries as JSON, but label them as summaries rather than verbatim transcripts.",
+    "Keep PROJECT_STATE.json as the current project snapshot and CHAT_INDEX.json as the conversation catalogue.",
+    "Update project memory after significant milestones rather than waiting until a chat is nearly full.",
+    "Do not modify application source code or database state without explicit authorization."
+  ],
+  "next_actions": [
+    "When Docker Desktop is running again, inspect PostgreSQL container and persistent volume without changing them.",
+    "Read applied migration history before deciding the fate of 0003_commit_probe.",
+    "For future conversations, load project-memory/README.md, PROJECT_STATE.json, CHAT_INDEX.json, and the most recent conversation summaries before continuing.",
+    "Add future conversation records and update PROJECT_STATE.json after meaningful development milestones."
+  ]
+}
