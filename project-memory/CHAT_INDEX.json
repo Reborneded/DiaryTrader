@@ -52,6 +52,21 @@
         "Безопасный порядок read-only проверки истории PostgreSQL"
       ],
       "status": "recorded_summary"
+    },
+    {
+      "id": "2026-12-19-docker-startup-security-fixes",
+      "title": "Запуск Docker, применение миграций и исправление jose",
+      "file": "conversations/2026-12-19-docker-startup-security-fixes.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Запуск Docker Desktop и PostgreSQL 16.16",
+        "Применение миграций 0003 и 0004",
+        "Запуск backend контейнера и health/readiness",
+        "Обновление jose 4.15.4 до 4.15.9",
+        "Исправление package-lock и включение 11 auth/startup тестов в npm test",
+        "Проверки 76/76, npm audit 0 vulnerabilities"
+      ],
+      "status": "recorded_summary"
     }
   ]
 }
