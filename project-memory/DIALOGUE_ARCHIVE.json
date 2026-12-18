@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Исправленная последовательность: 1-35 - «Оценка репозитория DiaryTrader» (основной диалог и продолжения 1-34); 36 - основной диалог «Локальный ИИ для кодинга»; 37-102 - продолжения «Локальный ИИ для кодинга (1)-(66)»; 103 и далее - другие диалоги проекта. Содержимое импортированных диалогов сохранено без изменений; прежние неверные номера исправлены. Незаполненные места остаются placeholders."
   },
-  "save_count": 76,
+  "save_count": 77,
   "conversations": [
     {
       "conversation_number": 1,
@@ -2317,6 +2317,71 @@
         }
       ],
       "notes": "Implemented and applied migration 0005_revoke_broad_app_api_defaults. It revokes app_owner schema-specific default SELECT/INSERT/UPDATE/DELETE grants on future app tables and USAGE/SELECT on future sequences from app_api. Added two migration security tests and registered them in npm test. Backend suite 106/106 PASS; typecheck, lint, build, npm audit --omit=dev (0 vulnerabilities), git diff --check PASS. Migration applied with npm run migrate:up; rerun reports no pending migrations. A transactional live probe connected as app_owner created a table and sequence in app, confirmed all six privileges are false for app_api, then ROLLBACK removed both probe objects. pg_default_acl has no app_owner schema-specific app entry remaining. Database history includes 0001-0005. /health and /ready HTTP 200; db/backend containers healthy. Source commit 3784de8c98d7e52ca762330b3d7303fe16a9c693 pushed to main; local and remote heads match and worktree clean. No business tables or RLS context were created."
+    },
+    {
+      "conversation_number": 111,
+      "status": "indexed",
+      "conversation_id": "chat-2026-12-19-08",
+      "title": "Реализация HMAC RLS-контекста с привязкой к транзакции",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 77,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Хорошо, продолжай."
+        },
+        {
+          "sequence": 2,
+          "save_number": 77,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Первая проверка показала, что Desktop Commander не подключён. После повторной проверки Reborned-PC снова отображается Online; зависших удалённых вызовов нет. Продолжил с локального состояния C:\\DiaryTrader-git, не сбрасывая уже существующие изменения."
+        },
+        {
+          "sequence": 3,
+          "save_number": 77,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Пробуй снова."
+        },
+        {
+          "sequence": 4,
+          "save_number": 77,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Давай заново. Чет зависло на разрешении..."
+        },
+        {
+          "sequence": 5,
+          "save_number": 77,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "В локальном репозитории уже были незакоммиченные файлы миграции 0006, модуля rlsContext.ts и тестов. Проверка БД подтвердила, что 0006 уже применена с исходной сигнатурой setter. Изменять применённую миграцию задним числом нельзя, поэтому 0006 восстановлена к применённому контракту, а явные audience/expiry добавлены через новую миграцию 0007."
+        },
+        {
+          "sequence": 6,
+          "save_number": 77,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Миграции 0006, 0007 и 0008 применены. HMAC assertion включает key ID, проверенный Telegram numeric ID, внутренний UUID пользователя, backend PID, transaction ID, фиксированную аудиторию diarytrader:postgres-rls-context:v1, issued-at, expires-at не более чем через 30 секунд и случайный UUID request ID. Setter проверяет подпись и транзакцию; getter возвращает внутренний UUID только для текущих PID/xid8. Контекст удаляется отложенным триггером при COMMIT, а ROLLBACK удаляет его естественно. app_api не имеет доступа к app_private и может выполнять только точные setter/getter функции."
+        },
+        {
+          "sequence": 7,
+          "save_number": 77,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Adversarial PostgreSQL integration test прошёл 1/1: проверены отсутствие контекста, изоляция A/B, запрет межпользовательской записи, подмена GUC, неправильная подпись/аудитория/срок, неверные PID/transaction ID, изменение Telegram ID после подписи, повторная установка и отсутствие утечки после COMMIT/ROLLBACK и pool reuse. Проверены роли app_api, FORCE RLS на временной таблице, приватные grants и SECURITY DEFINER. Временная тестовая таблица и ключ удалены. Backend suite: 126 passed, 0 failed, 1 opt-in integration test skipped by default; отдельный integration run 1/1 PASS. Typecheck, lint, build, npm audit --omit=dev (0 vulnerabilities), миграции 0007/0008 down/up, /health 200 и /ready 200 прошли. Бизнес-таблиц и постоянных RLS-политик нет."
+        }
+      ],
+      "notes": "Повторно подключён Desktop Commander к Reborned-PC и продолжена задача #111. Обнаружены существующие незакоммиченные локальные файлы RLS-контекста и уже применённая миграция 0006. Миграция 0006 восстановлена к фактически применённой версии и оставлена неизменной; расширения контракта оформлены миграциями 0007 и 0008. Реализован backend-модуль withRlsContext и HMAC-SHA256 assertion, привязанный к backend PID и xid8 текущей транзакции. Подпись включает проверенный Telegram numeric ID и внутренний UUID пользователя, фиксированную аудиторию, срок действия не более 30 секунд и UUID request ID. Реализованы приватные SECURITY DEFINER setter/getter, закрытая схема app_private, pgcrypto в app_private и отложенная очистка контекста при COMMIT. Бизнес-таблицы не создавались. Files: backend/.env.example, backend/package.json, backend/src/auth/keys.ts, backend/src/config/env.ts, backend/src/db/rlsContext.ts, backend/migrations/0006_rls_transaction_context.up.sql, backend/migrations/0006_rls_transaction_context.down.sql, backend/migrations/0007_rls_context_audience_expiry.up.sql, backend/migrations/0007_rls_context_audience_expiry.down.sql, backend/tests/config.test.ts, backend/tests/jwt.test.ts, backend/tests/keys.test.ts, backend/tests/startup.test.ts, backend/tests/rlsContext.test.ts, backend/tests/rlsContext.integration.test.ts, backend/tests/rlsContextMigration.test.ts, backend/tests/rlsContextExpiryMigration.test.ts, project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md, project-memory/PROJECT_STATE.json, backend/migrations/0008_rls_context_telegram_identity.up.sql, backend/migrations/0008_rls_context_telegram_identity.down.sql, backend/tests/rlsContextTelegramMigration.test.ts, project-memory/CHAT_INDEX.json, project-memory/DIALOGUE_ARCHIVE.json, project-memory/conversations/2026-12-19-rls-context-implementation.json. Next: trusted auth mapping Telegram ID to internal UUID and wiring withRlsContext. No business tables were created. Source implementation committed and pushed to main: 5089181f359016cba5f7043d6da0ae9d18f76ebf."
     }
   ],
   "unassigned_conversations": [

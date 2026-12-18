@@ -128,6 +128,23 @@
         "Source commit 3784de8 pushed; local and remote main heads match; no business tables or RLS context created"
       ],
       "status": "recorded_summary"
+    },
+    {
+      "id": "2026-12-19-rls-context-implementation",
+      "title": "Реализация HMAC RLS-контекста с привязкой к транзакции",
+      "file": "conversations/2026-12-19-rls-context-implementation.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Повторное подключение Desktop Commander и сохранение незакоммиченных локальных изменений",
+        "Сохранение уже применённой миграции 0006 неизменной и добавление forward migrations 0007/0008",
+        "HMAC assertion связывает verified Telegram numeric ID и internal UUID, PID + xid8, audience, expiry <=30s и request UUID",
+        "Приватные SECURITY DEFINER setter/getter и контекст в app_private",
+        "Очистка контекста при COMMIT и отсутствие утечки после pool reuse",
+        "Adversarial PostgreSQL integration test: изоляция A/B, GUC spoofing, replay, Telegram ID binding, grants и FORCE RLS",
+        "126 backend tests, integration 1/1, typecheck/lint/build/audit PASS",
+        "Бизнес-таблицы и постоянные RLS-политики не создавались"
+      ],
+      "status": "recorded_summary"
     }
   ]
 }

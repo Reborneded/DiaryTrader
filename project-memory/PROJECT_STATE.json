@@ -6,8 +6,8 @@
     "full_name": "Reborneded/DiaryTrader",
     "url": "https://github.com/Reborneded/DiaryTrader",
     "primary_branch": "main",
-    "verified_head_commit": "f747ec6",
-    "verified_head_commit_message": "Reject ambiguous Telegram initData parameters",
+    "verified_head_commit": "5089181f359016cba5f7043d6da0ae9d18f76ebf",
+    "verified_head_commit_message": "Add transaction-bound HMAC RLS context",
     "verified_head_commit_date": "2026-12-19"
   },
   "purpose": "Telegram Mini App trading diary for recording and reviewing trades.",
@@ -98,13 +98,13 @@
       "refresh-token hashing",
       "AES-256-GCM successor-token encryption"
     ],
-    "database": "Migration and role foundation exists; business tables and RLS policies were not yet implemented at the audited commit.",
+    "database": "PostgreSQL migrations 0001-0008 applied locally. Private transaction-bound HMAC identity context binds verified Telegram numeric ID and internal app UUID in app_private/app_security. No business tables or permanent tenant RLS policies yet.",
     "database_roles": [
       "app_api",
       "app_owner",
       "admin/bootstrap"
     ],
-    "security_intent": "Runtime should use app_api; migrations/schema ownership should use app_owner; never trust a client-supplied user ID."
+    "security_intent": "Runtime uses app_api; app_owner owns schema and security-definer functions. Trusted auth must resolve verified Telegram identity to an internal application UUID; both values are bound into the HMAC assertion. Never trust a client-supplied user ID. RLS context is bound to backend PID and current transaction, not a GUC."
   },
   "audit_baseline": {
     "commit": "914ae88",
@@ -139,7 +139,7 @@
     "plan_prepared": true,
     "implementation_started": true,
     "tasks": [
-      "Design and adversarially test a private HMAC identity context bound to backend PID and pg_current_xact_id, with a one-time per-transaction setter and fail-closed getter; do not trust caller-settable GUC values. Validate SECURITY DEFINER ownership/search_path/EXECUTE grants and pooled-connection reuse. Do not create business tables until this mechanism passes.",
+      "Completed: private HMAC identity context binds verified Telegram numeric ID and internal UUID to pg_backend_pid() and pg_current_xact_id(), with one-time setter, fixed audience, explicit <=30-second expiry, private getter and transaction-end cleanup. Migrations 0006-0008 applied and adversarial PostgreSQL integration tests pass. No business tables created.",
       "Wire authenticated login/session/refresh/logout endpoints after strict token validation.",
       "Design and implement user/session/trade schema with strict RLS isolation and ownership checks.",
       "Integrate frontend trade journal with authenticated backend APIs; remove localStorage as authoritative store only after server sync is ready.",
@@ -149,7 +149,7 @@
     ]
   },
   "unresolved_environment_state": {
-    "local_docker_postgres": "Docker Desktop Server 29.10.1 running. Local compose project diarytrader-dev has db and backend containers healthy. Existing named volume diarytrader-dev_db_data retained. PostgreSQL 16.16 database diarytrader migration history verified as 0001_init, 0002_app_schema, 0003_commit_probe, 0004_remove_commit_probe. Probe table absent. app schema contains no business tables. Backend /health and /ready return HTTP 200. Backend image rebuilt after Telegram initData hardening.",
+    "local_docker_postgres": "Docker Desktop Server 29.10.1 running. Local compose project diarytrader-dev has db and backend containers healthy. Existing named volume diarytrader-dev_db_data retained. PostgreSQL 16 database diarytrader migration history verified as 0001-0008. pgcrypto is installed in app_private and owned by app_owner. app_private/app_security and HMAC context functions exist; rls_contexts stores both internal user UUID and verified Telegram bigint. Key/context tables are empty after test cleanup. No business tables or permanent tenant RLS policies. Backend /health and /ready return HTTP 200.",
     "test_proxy_port": {
       "known": "User supplied a PowerShell command that replaces the string 55678 with 40000 in .\\\\test-artifacts\\\\commit-ack-proxy-0004.mjs.",
       "interpretation": "This edits a test proxy artifact only; it does not itself change PostgreSQL configuration.",
@@ -158,7 +158,7 @@
     "migration_0003": "Migration 0003_commit_probe and forward cleanup migration 0004_remove_commit_probe were both applied successfully to the local dev DB using npm run migrate:up. Final schema has no app.commit_probe table. No volumes or user data were deleted.",
     "jose_dependency": "jose 4.15.9 is installed and confirmed inside the rebuilt backend container. npm audit reports 0 vulnerabilities. npm ci, typecheck, lint, build and the 104-test backend suite pass.",
     "telegram_init_data": "Verifier rejects duplicate query parameter names after URL decoding and duplicate top-level user.id JSON keys, including Unicode-escaped equivalents. Nested id fields do not substitute for top-level user.id. auth_date must be a safe integer. 11 adversarial tests pass.",
-    "postgresql_security_audit": "Migration 0005_revoke_broad_app_api_defaults applied 2026-12-19. app_owner schema-specific default grants to app_api for future app tables and sequences revoked; live transaction probe confirmed no SELECT/INSERT/UPDATE/DELETE on new tables and no USAGE/SELECT on new sequences, then rolled back probe objects. pg_default_acl has no app_owner schema-specific app ACL entry. Database migration history 0001-0005. app_api still inherits database TEMP from PUBLIC. No business tables, application functions or RLS context exist. See project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md."
+    "postgresql_security_audit": "Migration 0005 revoked broad app_api default table/sequence grants. Migrations 0006-0008 implement private transaction-bound HMAC identity context binding verified Telegram numeric ID and internal UUID. app_api has only EXECUTE on exact setter/getter, no access to app_private/app_meta, no privileged attributes/memberships or owned relations. PostgreSQL integration probe passed and cleaned its random table/key. No business tables or permanent RLS policies. app_api still inherits TEMP from PUBLIC. See project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md."
   },
   "operating_rules": [
     "Read current source directly from GitHub before making technical claims about implementation.",
@@ -168,22 +168,23 @@
     "Do not edit GitHub source, database state, or push implementation changes without explicit user authorization.",
     "Keep DiaryTrader separate from the user's unrelated Reborned VPS project."
   ],
-  "next_step": "Design and adversarially test the private HMAC RLS identity context bound to pg_backend_pid() and pg_current_xact_id(). Decide canonical assertion format, key provisioning/rotation, pgcrypto extension ownership, SECURITY DEFINER functions with fixed search_path and narrow EXECUTE grants, context table lifecycle and safe cleanup. Test forged/expired/wrong-transaction/replay assertions, duplicate setter calls, no-context behavior, arbitrary GUC changes and pool connection reuse. Do not create business tables until the context mechanism passes.",
+  "next_step": "Wire strict Telegram initData/JWT validation into trusted authentication middleware, resolve the verified Telegram identity to an internal application UUID, provision the independent RLS HMAC key in backend secret configuration and app_private, then wire login/session/refresh/logout routes through withRlsContext. Only then design business tables and permanent RLS policies.",
   "postgresql_security_audit": {
     "date": "2026-12-19",
     "audited_source_commit": "f747ec63e3a542bce47dadcbb21c09469b2d46d4",
     "database": "Local PostgreSQL 16 database diarytrader",
-    "status": "migration_0005_applied_and_verified; transaction_context_not_implemented",
+    "status": "migrations_0005_0008_applied; transaction_context_implemented_and_integration_verified",
     "findings": [
-      "0002_app_schema grants app_api SELECT/INSERT/UPDATE/DELETE on all future app tables and USAGE/SELECT on all future app sequences via app_owner schema-specific default privileges.",
-      "app_api and app_owner are restricted LOGIN roles with no role memberships; neither has SUPERUSER, BYPASSRLS, CREATEDB or CREATEROLE.",
-      "app_api owns no objects, has USAGE but not CREATE on app, and has no access to app_meta.",
-      "app_meta.schema_migrations is owned by app_owner; no business tables, non-system functions or RLS policies exist.",
-      "app_api inherits database TEMP from PUBLIC; removing it requires reconsidering the PUBLIC database ACL.",
-      "pgcrypto 1.3 is available but not installed."
+      "Migration 0005 revoked app_owner schema-specific default SELECT/INSERT/UPDATE/DELETE grants on future app tables and USAGE/SELECT on future sequences from app_api.",
+      "app_api and app_owner remain restricted LOGIN roles; app_api has no privileged attributes, role memberships or owned relations.",
+      "app_api has USAGE on app_security but no USAGE on app_private; it cannot read private keys/context or app_meta.",
+      "app_private and app_security are owned by app_owner. pgcrypto is installed in app_private and owned by app_owner.",
+      "The live setter/getter are SECURITY DEFINER with fixed search_path; PUBLIC EXECUTE is revoked and app_api has only the exact function grants.",
+      "No business tables or permanent tenant RLS policies exist yet.",
+      "app_api still inherits database TEMP from PUBLIC; removing it requires reconsidering the PUBLIC database ACL."
     ],
-    "proposed_identity_context": "Backend signs a canonical short-lived HMAC assertion binding Telegram user ID to pg_current_xact_id(); a narrowly scoped SECURITY DEFINER function verifies it and inserts one private context row keyed by backend PID and transaction ID. RLS getter reads only the current transaction row. No raw caller-settable GUC is trusted.",
-    "no_changes": "No database data, migrations, roles, ACLs, Docker volumes/containers or application source files were changed.",
+    "proposed_identity_context": "Implemented as a signed transaction-bound context. Backend signs verified Telegram numeric ID and internal application UUID, backend PID, xid8 transaction ID, fixed audience, issued-at, explicit expiry <=30 seconds, key ID and random request UUID. SECURITY DEFINER setter verifies HMAC and transaction binding; getter returns internal UUID only for current PID/xid8. Deferred trigger removes the context row before COMMIT. No GUC is trusted.",
+    "no_changes": "Migrations 0006 and 0007 were applied to the local development database. Integration tests created and removed only a random temporary key and probe table. No business tables, permanent RLS policies, user data or Docker volumes were created/deleted.",
     "design_document": "project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md",
     "migration_0005": {
       "name": "0005_revoke_broad_app_api_defaults",
@@ -195,6 +196,48 @@
       "rollback_warning": "0005 down migration restores the legacy broad default grants and is security-regressive."
     },
     "no_business_tables": true,
-    "no_rls_context_implemented": true
+    "no_rls_context_implemented": false,
+    "no_tenant_tables_or_policies": true,
+    "implementation": {
+      "migrations": [
+        "0006_rls_transaction_context",
+        "0007_rls_context_audience_expiry",
+        "0008_rls_context_telegram_identity"
+      ],
+      "setter_signature": "app_security.set_user_context(text,uuid,bigint,integer,xid8,bigint,bigint,text,uuid,bytea)",
+      "getter": "app_security.current_user_id() returns internal application UUID",
+      "private_objects": [
+        "app_private.rls_context_keys",
+        "app_private.rls_contexts (user_id UUID + telegram_user_id BIGINT)",
+        "app_private.secure_bytea_equal",
+        "app_private.cleanup_rls_context"
+      ],
+      "schemas": [
+        "app_private",
+        "app_security"
+      ],
+      "extension": "pgcrypto 1.3 installed in app_private, owned by app_owner",
+      "backend_module": "backend/src/db/rlsContext.ts",
+      "key_provisioning": "No persistent key rows after integration test cleanup. Provision matching independent 32-byte backend/DB key before wiring trusted auth.",
+      "identity_mapping": "HMAC assertion binds the verified Telegram numeric ID and internal app user UUID. Trusted auth must resolve Telegram ID to this UUID; route wiring is not complete.",
+      "tests": "126 backend tests passed, 0 failed, 1 opt-in integration test skipped by default; separately enabled PostgreSQL integration test passed 1/1 against local non-production dev DB. Migrations 0007 and 0008 down/up passed.",
+      "checks": "typecheck, lint, build, npm audit --omit=dev (0 vulnerabilities), git diff --check; /health 200 and /ready 200."
+    },
+    "migration_0006": {
+      "name": "0006_rls_transaction_context",
+      "applied": true,
+      "immutable": true,
+      "verification": "Created app_private/app_security, installed pgcrypto privately, created key/context tables, SECURITY DEFINER setter/getter, fixed-work signature comparison and deferred cleanup trigger. File restored to exact applied contract after discovering it had already been applied; enhancement moved to 0007."
+    },
+    "migration_0007": {
+      "name": "0007_rls_context_audience_expiry",
+      "applied": true,
+      "verification": "Replaced setter with signed fixed audience, explicit expiry <=30 seconds and request UUID. Down/up migration cycle passed."
+    },
+    "migration_0008": {
+      "name": "0008_rls_context_telegram_identity",
+      "applied": true,
+      "verification": "Adds positive bigint telegram_user_id to private context and signs it together with internal UUID. Wrong Telegram ID after signing is rejected. Down/up migration cycle passed."
+    }
   }
 }
