@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "project": "DiaryTrader",
-  "updated_at": "2026-12-18",
+  "updated_at": "2026-12-19",
   "coverage_note": "This index starts with the current conversation and known series titles reported by the user. It is not a complete export of the user's ChatGPT history.",
   "known_conversation_series_reported_by_user": [
     {
@@ -36,6 +36,20 @@
         "Идея сохранять диалоги и проектную память в JSON",
         "Ограничение экспорта ChatGPT и общие ссылки",
         "Проверка локальной PostgreSQL и тестового прокси-порта 40000"
+      ],
+      "status": "recorded_summary"
+    },
+    {
+      "id": "2026-12-19-diarytrader-migration-cleanup",
+      "title": "Безопасная очистка временной probe-миграции DiaryTrader",
+      "file": "conversations/2026-12-19-diarytrader-migration-cleanup.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Аудит миграции 0003_commit_probe",
+        "Forward migration 0004_remove_commit_probe",
+        "Проверки backend 65/65, typecheck, lint, build",
+        "Публикация исправления в GitHub main",
+        "Безопасный порядок read-only проверки истории PostgreSQL"
       ],
       "status": "recorded_summary"
     }
