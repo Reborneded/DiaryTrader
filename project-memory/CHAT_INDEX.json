@@ -67,6 +67,21 @@
         "Проверки 76/76, npm audit 0 vulnerabilities"
       ],
       "status": "recorded_summary"
+    },
+    {
+      "id": "2026-12-19-jwt-hardening",
+      "title": "Усиление проверки JWT и Docker-проверка",
+      "file": "conversations/2026-12-19-jwt-hardening.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Строгая проверка обязательных JWT claims sub/sid/jti/iat/exp",
+        "Проверка UUID, целочисленных timestamp, максимального TTL и будущего iat",
+        "Негативные JWT-тесты включены в npm test",
+        "Backend tests 93/93, typecheck, lint, build и npm audit",
+        "Пересборка Docker backend и проверка health/readiness",
+        "Публикация commit 9be3827 в GitHub main"
+      ],
+      "status": "recorded_summary"
     }
   ]
 }

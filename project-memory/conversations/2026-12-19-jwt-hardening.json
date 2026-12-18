@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0.0",
+  "project": "DiaryTrader",
+  "conversation_number": 107,
+  "conversation_id": "chat-2026-12-19-04",
+  "title": "Усиление проверки JWT и Docker-проверка",
+  "date": "2026-12-19",
+  "timezone": "Asia/Yekaterinburg",
+  "original_timestamp_known": false,
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 73,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Давай дальше"
+    },
+    {
+      "sequence": 2,
+      "save_number": 73,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Продолжаю с ближайшего критичного пункта аудита: ужесточение проверки JWT. Сначала сверю существующие тесты и ограничения проекта, затем внесу изменения, прогоню проверки и сохраню результат в GitHub."
+    },
+    {
+      "sequence": 3,
+      "save_number": 73,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Проверка JWT усилена: sub, sid, jti, iat и exp обязательны; sub/sid/jti должны быть UUID; iat/exp должны быть целыми безопасными timestamp; exp строго больше iat; срок действия не превышает 5 минут; допуск будущего iat ограничен 60 секундами. Добавлен отдельный набор негативных тестов. Результаты: 93/93 теста, typecheck, lint, build и npm audit --omit=dev прошли без ошибок."
+    },
+    {
+      "sequence": 4,
+      "save_number": 73,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Docker backend image пересобран и контейнер backend перезапущен. Оба контейнера db/backend имеют статус healthy; /health и /ready вернули HTTP 200; внутри контейнера подтверждён jose@4.15.9. Изменения опубликованы в GitHub main: commit 9be3827097d5c301bd7e8a58a52d7d70df62bce2. Рабочее дерево чистое. Следующий шаг: adversarial-проверки Telegram initData на дублирующиеся query-параметры и неоднозначный user.id."
+    }
+  ],
+  "summary": "JWT access-token validation hardened; mandatory claims, UUID formats, timestamp integrity, maximum TTL and future iat skew are validated. Added negative JWT tests and included them in npm test. Backend checks: 93/93 tests, typecheck, lint, build, npm audit --omit=dev (0 vulnerabilities). Docker backend rebuilt and restarted; db/backend healthy; /health and /ready HTTP 200; jose@4.15.9 confirmed in container. Commit 9be3827097d5c301bd7e8a58a52d7d70df62bce2 pushed to main. No database migrations or volume changes.",
+  "source_commit": "9be3827097d5c301bd7e8a58a52d7d70df62bce2",
+  "next_step": "Adversarial Telegram initData validation tests."
+}

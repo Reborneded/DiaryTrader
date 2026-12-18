@@ -6,9 +6,9 @@
     "full_name": "Reborneded/DiaryTrader",
     "url": "https://github.com/Reborneded/DiaryTrader",
     "primary_branch": "main",
-    "verified_head_commit": "914ae88",
-    "verified_head_commit_message": "Fix jose dependency lock and include auth tests",
-    "verified_head_commit_date": "2026-12-18T20:53:00Z"
+    "verified_head_commit": "9be3827",
+    "verified_head_commit_message": "Harden access token claim validation",
+    "verified_head_commit_date": "2026-12-19"
   },
   "purpose": "Telegram Mini App trading diary for recording and reviewing trades.",
   "product_constraints": {
@@ -36,7 +36,7 @@
       "node": "v26.14.0",
       "npm": "11.21.3",
       "docker_desktop": "4.102.0; Docker Server 29.10.1",
-      "backend_directory": "C:\\\\backend\\\\backend",
+      "backend_directory": "C:\\DiaryTrader-git\\backend",
       "backend_url": "http://127.0.0.1:3001",
       "postgres_port_last_reported": 5432
     },
@@ -108,7 +108,7 @@
   },
   "audit_baseline": {
     "commit": "914ae88",
-    "status": "The earlier audit baseline remains useful for findings, but remediation has advanced: local migrations 0001-0004 applied, Docker db/backend healthy, jose updated to 4.15.9, standard backend test suite 76/76, npm audit 0 vulnerabilities.",
+    "status": "Audit baseline remains useful for unresolved findings. Remediation now includes migrations 0001-0004 applied locally, Docker db/backend healthy, jose 4.15.9, strict JWT claim validation, backend test suite 93/93, typecheck/lint/build PASS, npm audit 0 vulnerabilities.",
     "confirmed_findings": [
       "Frontend trades remain localStorage-only; no server synchronization.",
       "Backend HTTP route registration contained health routes and a test-only route, but no auth or trade API routes.",
@@ -151,14 +151,14 @@
     ]
   },
   "unresolved_environment_state": {
-    "local_docker_postgres": "Docker Desktop Server 29.10.1 running. Local compose project diarytrader-dev has db and backend containers both healthy. Existing named volume diarytrader-dev_db_data retained. PostgreSQL 16.16 database diarytrader migration history verified as 0001_init, 0002_app_schema, 0003_commit_probe, 0004_remove_commit_probe. Probe table absent. app schema contains no business tables. Backend /health and /ready both returned HTTP 200.",
+    "local_docker_postgres": "Docker Desktop Server 29.10.1 running. Local compose project diarytrader-dev has db and backend containers both healthy. Existing named volume diarytrader-dev_db_data retained. PostgreSQL 16.16 database diarytrader migration history verified as 0001_init, 0002_app_schema, 0003_commit_probe, 0004_remove_commit_probe. Probe table absent. app schema contains no business tables. Backend /health and /ready return HTTP 200. Backend image rebuilt after JWT hardening.",
     "test_proxy_port": {
       "known": "User supplied a PowerShell command that replaces the string 55678 with 40000 in .\\\\test-artifacts\\\\commit-ack-proxy-0004.mjs.",
       "interpretation": "This edits a test proxy artifact only; it does not itself change PostgreSQL configuration.",
       "unverified": "The exact listener/forwarding semantics of port 40000 have not been independently re-inspected in this conversation."
     },
     "migration_0003": "Migration 0003_commit_probe and forward cleanup migration 0004_remove_commit_probe were both applied successfully to the local dev DB using npm run migrate:up. Final schema has no app.commit_probe table. No volumes or user data were deleted.",
-    "jose_dependency": "Updated backend/package.json and package-lock.json from jose 4.15.4 to 4.15.9 after npm audit found GHSA-hhhv-q57g-882q; npm audit now reports 0 vulnerabilities. npm ci passed. Docker image rebuilt and confirmed jose 4.15.9."
+    "jose_dependency": "jose 4.15.9 is installed and confirmed inside the rebuilt backend container. npm audit reports 0 vulnerabilities. npm ci, typecheck, lint, build and the 93-test backend suite pass."
   },
   "operating_rules": [
     "Read current source directly from GitHub before making technical claims about implementation.",
@@ -168,5 +168,5 @@
     "Do not edit GitHub source, database state, or push implementation changes without explicit user authorization.",
     "Keep DiaryTrader separate from the user's unrelated Reborned VPS project."
   ],
-  "next_step": "Implement strict JWT claims validation and adversarial tests for Telegram initData duplicate query parameters and duplicate top-level user.id. Then redesign default grants and PostgreSQL RLS before business tables."
+  "next_step": "Add adversarial Telegram initData tests and reject duplicate query parameter names and ambiguous top-level user.id values. Then redesign default grants and PostgreSQL RLS before business tables."
 }
