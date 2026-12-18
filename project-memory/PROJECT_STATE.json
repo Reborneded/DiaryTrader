@@ -1,0 +1,170 @@
+{
+  "schema_version": "1.0.0",
+  "project": "DiaryTrader",
+  "updated_at": "2026-12-18",
+  "repository": {
+    "full_name": "Reborneded/DiaryTrader",
+    "url": "https://github.com/Reborneded/DiaryTrader",
+    "primary_branch": "main",
+    "verified_head_commit": "325f6bb0d506f73919659839a3e47253de2d1355",
+    "verified_head_commit_message": "Update DiaryTrader backend and migration runner",
+    "verified_head_commit_date": "2026-12-17T21:25:51Z"
+  },
+  "purpose": "Telegram Mini App trading diary for recording and reviewing trades.",
+  "product_constraints": {
+    "authentication": "Telegram-only; no email login",
+    "administrator_identity": "Telegram user ID",
+    "data_isolation": "Per-user isolation through PostgreSQL RLS",
+    "production_database": "Self-hosted PostgreSQL; no Supabase production dependency",
+    "preserve_frontend": true,
+    "avoid_unnecessary_rewrite_or_overengineering": true
+  },
+  "technology": {
+    "frontend": [
+      "React",
+      "Vite",
+      "TypeScript"
+    ],
+    "backend": [
+      "Node.js",
+      "TypeScript",
+      "HTTP server"
+    ],
+    "database": "PostgreSQL 16",
+    "local_development": {
+      "operating_system": "Windows 11",
+      "node": "v26.14.0",
+      "npm": "11.21.3",
+      "docker_desktop": "4.102.0",
+      "backend_directory": "C:\\\\backend\\\\backend",
+      "backend_url": "http://127.0.0.1:3001",
+      "postgres_port_last_reported": 5432
+    },
+    "planned_infrastructure": [
+      "Valkey",
+      "MinIO-compatible object storage",
+      "Nginx"
+    ]
+  },
+  "product_features_and_constraints": {
+    "platforms_for_trade_import": [
+      "Pocket Option",
+      "BinoDex"
+    ],
+    "timeframes": [
+      "S5",
+      "S10",
+      "S15",
+      "S30",
+      "M1",
+      "M5",
+      "M15",
+      "M30",
+      "H1",
+      "H2",
+      "H4"
+    ],
+    "direction_mapping": {
+      "Up": [
+        "buy",
+        "call"
+      ],
+      "Down": [
+        "sell",
+        "put"
+      ]
+    },
+    "languages": [
+      "ru",
+      "en",
+      "tr",
+      "es",
+      "pt-BR",
+      "id",
+      "zh-CN"
+    ],
+    "themes": [
+      "light",
+      "dark",
+      "AMOLED"
+    ]
+  },
+  "architecture_snapshot": {
+    "frontend_data": "The current trade hook stores records in localStorage; server synchronization is not implemented.",
+    "backend_api": "Backend foundation exists, but authenticated application routes for auth and trades were not wired at the audited commit.",
+    "authentication_modules": [
+      "Telegram initData HMAC validation",
+      "ES256 JWT",
+      "refresh-token hashing",
+      "AES-256-GCM successor-token encryption"
+    ],
+    "database": "Migration and role foundation exists; business tables and RLS policies were not yet implemented at the audited commit.",
+    "database_roles": [
+      "app_api",
+      "app_owner",
+      "admin/bootstrap"
+    ],
+    "security_intent": "Runtime should use app_api; migrations/schema ownership should use app_owner; never trust a client-supplied user ID."
+  },
+  "audit_baseline": {
+    "commit": "325f6bb0d506f73919659839a3e47253de2d1355",
+    "status": "Audit findings recorded from the prior full-project review; not a claim that every file was re-read on 2026-12-18.",
+    "confirmed_findings": [
+      "Frontend trades remain localStorage-only; no server synchronization.",
+      "Backend HTTP route registration contained health routes and a test-only route, but no auth or trade API routes.",
+      "Authentication modules existed but were not wired into the HTTP request flow.",
+      "Migration 0001_init.up.sql was empty.",
+      "Migration 0002_app_schema.up.sql created the app schema and grants.",
+      "Migration 0003_commit_probe.up.sql was a test/probe migration in the production migration directory and would be treated as a normal migration by the runner.",
+      "Migration 0002_app_schema.down.sql used DROP SCHEMA app CASCADE and needs a safer rollback policy before data exists.",
+      "backend/package.json included db:cleanup script pointing to missing backend/src/db/cleanup.ts.",
+      "Backend test script excluded existing keys.test.ts and startup.test.ts.",
+      "backend/package-lock.json did not contain jose although backend/package.json declared it; npm ci reproducibility needed correction.",
+      ".sourcecraft/ci.yaml branch filter referred to telegram-mini-app-trader-diary-6f037 while the audited primary branch was main.",
+      "No GitHub Actions workflow was present in the audited repository."
+    ],
+    "informal_readiness_estimates_from_prior_review": {
+      "frontend_interface_percent": 75,
+      "local_journal_percent": 100,
+      "backend_http_percent": 40,
+      "postgresql_migrations_percent": 45,
+      "telegram_auth_percent": 30,
+      "rls_user_data_percent": 0,
+      "server_journal_percent": 0,
+      "note": "Qualitative estimates from the earlier audit, not measured test coverage."
+    }
+  },
+  "current_work_stage": {
+    "name": "Stage 1 - technical remediation planning",
+    "plan_prepared": true,
+    "implementation_started": false,
+    "tasks": [
+      "Synchronize backend package.json and package-lock.json; verify npm ci.",
+      "Inspect the local PostgreSQL Docker volume and migration history before deciding the fate of 0003_commit_probe.",
+      "Review PostgreSQL grants and default privileges.",
+      "Replace unsafe rollback behavior with a data-safe migration policy.",
+      "Fix backend scripts and include omitted tests.",
+      "Correct CI branch trigger and add frontend/backend validation.",
+      "Reconcile root README, backend README, and AUTH_ARCHITECTURE_SPEC.md with actual code.",
+      "Address frontend validation, localStorage failure semantics, viewport scaling, and package metadata."
+    ]
+  },
+  "unresolved_environment_state": {
+    "local_docker_postgres": "User said the PC was powered off; database is believed to persist, but current container/volume state has not been checked.",
+    "test_proxy_port": {
+      "known": "User supplied a PowerShell command that replaces the string 55678 with 40000 in .\\\\test-artifacts\\\\commit-ack-proxy-0004.mjs.",
+      "interpretation": "This edits a test proxy artifact only; it does not itself change PostgreSQL configuration.",
+      "unverified": "The exact listener/forwarding semantics of port 40000 have not been independently re-inspected in this conversation."
+    },
+    "migration_0003": "Do not run migrations, delete, rename, or renumber 0003_commit_probe until local database migration history and any other applied environments are understood."
+  },
+  "operating_rules": [
+    "Read current source directly from GitHub before making technical claims about implementation.",
+    "Record the exact commit examined during each audit.",
+    "Do not assume the current code still matches an older audit snapshot.",
+    "Do not treat a proposal as an implemented change.",
+    "Do not edit GitHub source, database state, or push implementation changes without explicit user authorization.",
+    "Keep DiaryTrader separate from the user's unrelated Reborned VPS project."
+  ],
+  "next_step": "When the user next starts the local environment, inspect Docker Desktop/PostgreSQL container and volume read-only, then inspect applied migration history before deciding how to handle 0003_commit_probe."
+}
