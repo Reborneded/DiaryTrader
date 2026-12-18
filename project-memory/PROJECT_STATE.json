@@ -6,9 +6,9 @@
     "full_name": "Reborneded/DiaryTrader",
     "url": "https://github.com/Reborneded/DiaryTrader",
     "primary_branch": "main",
-    "verified_head_commit": "26e345a0254493eee88ae60f82c32610dab99662",
-    "verified_head_commit_message": "Remove temporary commit probe table via forward migration",
-    "verified_head_commit_date": "2026-12-18T20:39:20Z"
+    "verified_head_commit": "914ae88",
+    "verified_head_commit_message": "Fix jose dependency lock and include auth tests",
+    "verified_head_commit_date": "2026-12-18T20:53:00Z"
   },
   "purpose": "Telegram Mini App trading diary for recording and reviewing trades.",
   "product_constraints": {
@@ -35,7 +35,7 @@
       "operating_system": "Windows 11",
       "node": "v26.14.0",
       "npm": "11.21.3",
-      "docker_desktop": "4.102.0",
+      "docker_desktop": "4.102.0; Docker Server 29.10.1",
       "backend_directory": "C:\\\\backend\\\\backend",
       "backend_url": "http://127.0.0.1:3001",
       "postgres_port_last_reported": 5432
@@ -107,8 +107,8 @@
     "security_intent": "Runtime should use app_api; migrations/schema ownership should use app_owner; never trust a client-supplied user ID."
   },
   "audit_baseline": {
-    "commit": "325f6bb0d506f73919659839a3e47253de2d1355",
-    "status": "Audit findings recorded from the prior full-project review; not a claim that every file was re-read on 2026-12-18.",
+    "commit": "914ae88",
+    "status": "The earlier audit baseline remains useful for findings, but remediation has advanced: local migrations 0001-0004 applied, Docker db/backend healthy, jose updated to 4.15.9, standard backend test suite 76/76, npm audit 0 vulnerabilities.",
     "confirmed_findings": [
       "Frontend trades remain localStorage-only; no server synchronization.",
       "Backend HTTP route registration contained health routes and a test-only route, but no auth or trade API routes.",
@@ -139,24 +139,26 @@
     "plan_prepared": true,
     "implementation_started": true,
     "tasks": [
-      "Inspect PostgreSQL container, persistent volume and app_meta.schema_migrations read-only when Docker is available; do not apply migrations without explicit authorization.",
-      "Review and correct the jose package.json/package-lock.json mismatch after approval; verify clean npm ci.",
-      "Review PostgreSQL default privileges and design least-privilege grants together with future RLS policies.",
-      "Add strict JWT claim validation and adversarial Telegram initData tests.",
-      "Fix backend scripts and include omitted keys/startup tests in the standard test command.",
+      "Implement strict JWT claim requirements and validation for sub/sid/jti UUIDs, iat/exp integer values, expiry ordering and maximum TTL; add negative tests.",
+      "Add adversarial Telegram initData tests and reject duplicate query parameter names and ambiguous top-level user.id values.",
+      "Review broad ALTER DEFAULT PRIVILEGES grants and design least-privilege app_api permissions with PostgreSQL RLS policies before business tables are created.",
+      "Wire authenticated login/session/refresh/logout endpoints after strict token validation.",
+      "Design and implement user/session/trade schema with strict RLS isolation and ownership checks.",
+      "Integrate frontend trade journal with authenticated backend APIs; remove localStorage as authoritative store only after server sync is ready.",
       "Correct CI branch trigger and add frontend/backend validation.",
-      "Reconcile root README and AUTH_ARCHITECTURE_SPEC.md with actual code.",
-      "Address frontend validation, localStorage failure semantics, viewport scaling, and package metadata."
+      "Reconcile root README and AUTH_ARCHITECTURE_SPEC.md with actual implementation.",
+      "Fix missing db:cleanup script target and review frontend validation, localStorage failure semantics, viewport scaling, and package metadata."
     ]
   },
   "unresolved_environment_state": {
-    "local_docker_postgres": "On 2026-12-19 Docker Desktop Linux engine was not running; docker compose ps could not connect to the Docker API. No DB query was made. Applied migration history remains unknown.",
+    "local_docker_postgres": "Docker Desktop Server 29.10.1 running. Local compose project diarytrader-dev has db and backend containers both healthy. Existing named volume diarytrader-dev_db_data retained. PostgreSQL 16.16 database diarytrader migration history verified as 0001_init, 0002_app_schema, 0003_commit_probe, 0004_remove_commit_probe. Probe table absent. app schema contains no business tables. Backend /health and /ready both returned HTTP 200.",
     "test_proxy_port": {
       "known": "User supplied a PowerShell command that replaces the string 55678 with 40000 in .\\\\test-artifacts\\\\commit-ack-proxy-0004.mjs.",
       "interpretation": "This edits a test proxy artifact only; it does not itself change PostgreSQL configuration.",
       "unverified": "The exact listener/forwarding semantics of port 40000 have not been independently re-inspected in this conversation."
     },
-    "migration_0003": "Migration 0003_commit_probe is retained unchanged. New migration 0004_remove_commit_probe was added and pushed; its up drops app.commit_probe IF EXISTS, and its down is a no-op (SELECT 1) so rollback does not recreate the diagnostic table. 0004 has NOT been applied to any database in this work. Inspect applied history read-only before any migration command."
+    "migration_0003": "Migration 0003_commit_probe and forward cleanup migration 0004_remove_commit_probe were both applied successfully to the local dev DB using npm run migrate:up. Final schema has no app.commit_probe table. No volumes or user data were deleted.",
+    "jose_dependency": "Updated backend/package.json and package-lock.json from jose 4.15.4 to 4.15.9 after npm audit found GHSA-hhhv-q57g-882q; npm audit now reports 0 vulnerabilities. npm ci passed. Docker image rebuilt and confirmed jose 4.15.9."
   },
   "operating_rules": [
     "Read current source directly from GitHub before making technical claims about implementation.",
@@ -166,5 +168,5 @@
     "Do not edit GitHub source, database state, or push implementation changes without explicit user authorization.",
     "Keep DiaryTrader separate from the user's unrelated Reborned VPS project."
   ],
-  "next_step": "When Docker Desktop is available, inspect the PostgreSQL container and app_meta.schema_migrations read-only. Do not apply 0004 until the user explicitly authorizes the DB change. Then review the jose lockfile mismatch and JWT claim validation."
+  "next_step": "Implement strict JWT claims validation and adversarial tests for Telegram initData duplicate query parameters and duplicate top-level user.id. Then redesign default grants and PostgreSQL RLS before business tables."
 }
