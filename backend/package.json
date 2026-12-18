@@ -14,7 +14,7 @@
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "lint": "eslint .",
-    "test": "node --import tsx --test tests/health.test.ts tests/config.test.ts tests/errors.test.ts tests/roles.test.ts tests/migrate.test.ts",
+    "test": "node --import tsx --test tests/health.test.ts tests/config.test.ts tests/errors.test.ts tests/roles.test.ts tests/migrate.test.ts tests/keys.test.ts tests/startup.test.ts",
     "db:bootstrap": "sh db/bootstrap/bootstrap.sh",
     "db:cleanup": "tsx src/db/cleanup.ts",
     "db:cleanup:dist": "node dist/db/cleanup.js",
@@ -24,7 +24,7 @@
     "migrate:down:dist": "node dist/db/migrate.js down"
   },
   "dependencies": {
-    "jose": "4.15.4",
+    "jose": "4.15.9",
     "pg": "^8.13.1"
   },
   "devDependencies": {
