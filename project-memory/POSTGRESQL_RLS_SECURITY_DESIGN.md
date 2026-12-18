@@ -122,3 +122,26 @@ Verification on the local non-production PostgreSQL database:
 - No business tables or permanent tenant policies exist.
 
 This is identity resolution infrastructure, not a live login endpoint. The local backend .env currently has no Telegram bot token or authentication key configuration, so no production/development login key was provisioned. The actual login/session/refresh/logout routes remain future work; cookie SameSite/Domain/Origin behavior must not be finalized until frontend/API deployment topology and Telegram WebView behavior are known.
+
+## Authentication session storage (migrations 0010-0012)
+
+Migrations 0010-0012 extend the trusted Telegram identity bootstrap without creating business tables or permanent tenant policies.
+
+- Migration 0010 creates app.sessions, app.refresh_tokens, app.auth_initdata_replays and app.auth_audit_events. All four tables use ENABLE ROW LEVEL SECURITY and FORCE ROW LEVEL SECURITY. Runtime grants are column-scoped; app_api cannot delete sessions/tokens/replay rows, read audit contents, or update replay fingerprints/proof hashes.
+- Session rows hold the internal user UUID, idle/absolute expiry, revocation state, a SHA-256 digest of the independent refresh-binding cookie, binding expiry, and a random CSRF nonce. Raw refresh/binding credentials and CSRF tokens are not stored.
+- Refresh rows hold only a refresh-token digest. A rotated predecessor stores an AES-256-GCM encrypted successor, nonce, key ID, successor reference and bounded retry deadline. The encryption key ring is independent from login escrow and all other auth secrets.
+- Login replay rows bind a keyed initData fingerprint to separate idempotency/recovery proof hashes and a short-lived encrypted escrow containing both the initial refresh and binding values. The escrow is invalidated on first refresh, logout, replay revocation or expiry cleanup.
+- Audit rows are append-only for app_api and are inserted in the same transaction as critical session state changes.
+- Migration 0011 adds FOR ALL maintenance policies only for app_owner. app_owner remains NOBYPASSRLS; app_api does not receive these policies. Migration 0010 down temporarily creates equivalent owner policies before its data-loss guard so FORCE RLS cannot hide existing rows from the guard.
+- Migration 0012 adds three narrow SECURITY DEFINER lookup functions owned by app_owner: resolve_access_telegram_id(user_id, session_id), lookup_refresh_session(token_hash, binding_hash), and lookup_login_recovery_session(fingerprint, idempotency_hash, recovery_hash). Each has a fixed search_path, PUBLIC EXECUTE revoked, and exact EXECUTE granted to app_api. The refresh lookup requires both independent cookie digests; login recovery requires both proof hashes and an active, unrotated initial token.
+- app_api still has no USAGE on app_private and cannot SELECT app_private.users or private HMAC keys. The lookup functions return only the minimum session/user/Telegram identity tuple needed to install a transaction-bound RLS context.
+- Backend services implement initial session creation, proof-bound recovery, refresh rotation, same-successor retry within 15 seconds, replay-triggered revocation of only the affected session family, and CSRF-checked logout. Lock order is session row, refresh-token rows in ascending ID order, then replay rows in fingerprint order.
+
+Verification on local non-production PostgreSQL:
+
+- Migration history 0001-0012 applied; migration 0012 down/up cycle passed.
+- Session storage and lookup integration test passed; lifecycle integration test passed for create, recovery, rotate, retry, replay revoke and logout.
+- After test cleanup: app_private.users, app.sessions, app.refresh_tokens, app.auth_initdata_replays, app.auth_audit_events and app_private.rls_context_keys contain zero rows.
+- No business tables or permanent tenant policies have been created.
+
+HTTP auth routes are not wired yet. The local environment still has no persistent Telegram bot/auth secrets. SameSite must be explicitly configured only after Telegram WebView cookie/Origin tests; rate-limit placement must be decided before exposing auth endpoints.

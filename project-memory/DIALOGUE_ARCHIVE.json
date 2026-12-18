@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Исправленная последовательность: 1-35 - «Оценка репозитория DiaryTrader» (основной диалог и продолжения 1-34); 36 - основной диалог «Локальный ИИ для кодинга»; 37-102 - продолжения «Локальный ИИ для кодинга (1)-(66)»; 103 и далее - другие диалоги проекта. Содержимое импортированных диалогов сохранено без изменений; прежние неверные номера исправлены. Незаполненные места остаются placeholders."
   },
-  "save_count": 79,
+  "save_count": 80,
   "conversations": [
     {
       "conversation_number": 1,
@@ -2448,6 +2448,55 @@
         }
       ],
       "notes": "Пользователь подтвердил, что фронтенд DiaryTrader и backend API будут работать на одном публичном HTTPS-origin. Принята схема reverse proxy: frontend на /, backend API на /api/. Это соответствует Scenario 1 AUTH_ARCHITECTURE_SPEC.md. Зафиксировано: host-only cookies без Domain, exact Origin validation и CSRF остаются обязательными для изменяющих запросов; credentialed cross-origin CORS для production не требуется. SameSite не утверждён: перед выбором нужно проверить cookie transport и Origin в поддерживаемых Telegram Web/Mobile/Desktop/WebView. Конкретный hostname, TLS termination, trusted proxy addresses и preview/dev origins ещё неизвестны. В предыдущем сообщении предлагалось SameSite=Lax как стартовая настройка, но это не считать утверждённым решением. Next: design sessions and refresh rotation for same-origin reverse proxy. SameSite remains pending Telegram WebView verification."
+    },
+    {
+      "conversation_number": 114,
+      "status": "indexed",
+      "conversation_id": "chat-2026-12-19-11",
+      "title": "Сессии, refresh-ротация и восстановление Telegram login",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 80,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Давай"
+        },
+        {
+          "sequence": 2,
+          "save_number": 80,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Принята предложенная модель сессий: refresh-binding на каждом refresh, retry 15 секунд, отзыв только затронутой session family после replay и access JWT на 5 минут. Реализация ведётся поверх ранее созданного Telegram identity bootstrap."
+        },
+        {
+          "sequence": 3,
+          "save_number": 80,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Добавлены migrations 0010-0012, session storage с FORCE RLS, узкие SECURITY DEFINER identity lookup functions, keyed initData fingerprint, encrypted login recovery escrow, signed CSRF и session lifecycle services. Реализованы create/recover/rotate/retry/replay revoke/logout."
+        },
+        {
+          "sequence": 4,
+          "save_number": 80,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Проверки: npm test 156 passed, 0 failed, 4 opt-in PostgreSQL tests skipped by default; отдельные PostgreSQL integration tests 2/2 passed. Typecheck/lint/build/audit PASS, 0 production vulnerabilities. Migrations 0001-0012 применены. Docker backend и PostgreSQL healthy; /health и /ready HTTP 200. Auth tables and test identities empty after cleanup."
+        },
+        {
+          "sequence": 5,
+          "save_number": 80,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Auth HTTP routes ещё не подключены, поэтому end-to-end Telegram login пока не работает. Перед маршрутами нужно решить rate limiting на reverse proxy или PostgreSQL counters; SameSite и Origin поведение проверяются в Telegram WebView."
+        }
+      ],
+      "notes": "Пользователь подтвердил реализацию предложенной модели сессий без упрощений: обязательная отдельная refresh-binding cookie, retry окно 15 секунд, отзыв только затронутой сессии при повторном использовании refresh после окна и access JWT на 5 минут. Реализованы migrations 0010-0012, криптографические примитивы, session context и PostgreSQL session lifecycle services. Auth HTTP routes пока не подключены. Source commit ee995edaea6277e50576c9ab9798499688210600 pushed to main. Next: decide rate-limit placement, test Telegram WebView cookies/Origin, wire auth routes and configure secrets locally."
     }
   ],
   "unassigned_conversations": [

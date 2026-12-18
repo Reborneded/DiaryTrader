@@ -1,0 +1,67 @@
+{
+  "conversation_number": 114,
+  "conversation_id": "chat-2026-12-19-11",
+  "title": "Сессии, refresh-ротация и восстановление Telegram login",
+  "date": "2026-12-19",
+  "original_timestamp_known": false,
+  "status": "implementation_stage_completed",
+  "summary": "Пользователь подтвердил реализацию предложенной модели сессий без упрощений: обязательная отдельная refresh-binding cookie, retry окно 15 секунд, отзыв только затронутой сессии при повторном использовании refresh после окна и access JWT на 5 минут. Реализованы migrations 0010-0012, криптографические примитивы, session context и PostgreSQL session lifecycle services. Auth HTTP routes пока не подключены.",
+  "decisions": [
+    "Принята обязательная независимая 256-bit refresh-binding cookie на каждом refresh; в БД хранится только SHA-256 digest.",
+    "Подтверждено retry окно 15 секунд: повтор старого refresh в окне возвращает тот же successor, а не создаёт вторую ветку.",
+    "Подтверждено, что replay после окна отзывает только затронутую session family, а не все устройства пользователя.",
+    "Подтверждён access JWT с максимальным сроком жизни 5 минут.",
+    "Используется ранее подтверждённая same-origin HTTPS reverse-proxy topology из диалога #113.",
+    "SameSite не выбран; AUTH_COOKIE_SAME_SITE теперь явная обязательная настройка без значения по умолчанию."
+  ],
+  "implementation": [
+    "Migration 0010 создала app.sessions, app.refresh_tokens, app.auth_initdata_replays и append-only app.auth_audit_events с ENABLE + FORCE RLS и узкими grants для app_api.",
+    "Migration 0011 добавила maintenance RLS policies только для app_owner; app_owner остаётся NOBYPASSRLS.",
+    "Migration 0012 добавила три узкие SECURITY DEFINER lookup-функции для access identity, refresh+binding и login recovery; PUBLIC EXECUTE отозван, app_api получил точные EXECUTE grants.",
+    "Добавлены keyed Telegram initData fingerprints, отдельные CSRF signing и login escrow keys, AES-256-GCM escrow начальных refresh+binding credentials, anonymous и session-bound CSRF.",
+    "Добавлены transaction context helpers и session service: create, recovery, rotation, same-successor retry, family revoke при replay, logout.",
+    "Добавлены строгие HTTP boundary helpers: exact Origin, duplicate header/cookie rejection, strict flat JSON, host-only cookies без Domain и explicit SameSite."
+  ],
+  "verification": {
+    "unit_and_static_tests": "npm test: 156 passed, 0 failed, 4 PostgreSQL integration tests skipped by default.",
+    "postgres_integration": "2/2 passed: auth session storage/identity lookups and full lifecycle create/recover/rotate/retry/replay revoke/logout.",
+    "quality": "Typecheck, lint, build and npm audit --omit=dev passed; 0 production dependency vulnerabilities.",
+    "migrations": "PostgreSQL migrations 0001-0012 applied; migration 0012 down/up cycle passed.",
+    "database_cleanup": "app_private.users, app.sessions, app.refresh_tokens, app.auth_initdata_replays, app.auth_audit_events and app_private.rls_context_keys all contain zero rows after tests.",
+    "runtime": "Docker backend and PostgreSQL healthy; /health and /ready both HTTP 200."
+  },
+  "remaining": [
+    "Auth HTTP routes are not yet wired; no live Telegram login, refresh, logout or JWKS endpoint.",
+    "No persistent Telegram bot token or auth secrets provisioned locally.",
+    "Rate limiting must be decided before exposing auth routes: shared reverse-proxy limits or PostgreSQL-backed counters.",
+    "Test Telegram WebView cookie transport and Origin behavior before choosing AUTH_COOKIE_SAME_SITE or any missing-Origin exception.",
+    "Provision keys locally; never paste secrets into chat."
+  ],
+  "source_files": [
+    "backend/migrations/0010_auth_session_storage.up.sql",
+    "backend/migrations/0010_auth_session_storage.down.sql",
+    "backend/migrations/0011_auth_session_owner_maintenance.up.sql",
+    "backend/migrations/0011_auth_session_owner_maintenance.down.sql",
+    "backend/migrations/0012_auth_identity_lookup_functions.up.sql",
+    "backend/migrations/0012_auth_identity_lookup_functions.down.sql",
+    "backend/src/auth/csrf.ts",
+    "backend/src/auth/initDataFingerprint.ts",
+    "backend/src/auth/loginEscrowCrypto.ts",
+    "backend/src/auth/sessionContext.ts",
+    "backend/src/auth/sessionService.ts",
+    "backend/src/http/authSecurity.ts",
+    "backend/src/auth/telegramIdentity.ts",
+    "backend/src/config/env.ts",
+    "backend/tests/sessionLifecycle.integration.test.ts",
+    "backend/tests/authSessionStorage.integration.test.ts",
+    "backend/tests/authCrypto.test.ts",
+    "backend/tests/authSecurity.test.ts",
+    "AUTH_ARCHITECTURE_SPEC.md",
+    "project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md",
+    "project-memory/PROJECT_STATE.json",
+    "project-memory/CHAT_INDEX.json",
+    "project-memory/DIALOGUE_ARCHIVE.json"
+  ],
+  "source_commit": "ee995edaea6277e50576c9ab9798499688210600",
+  "project_memory_commit": null
+}

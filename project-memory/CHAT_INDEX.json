@@ -176,6 +176,22 @@
         "Production hostname, TLS termination и trusted proxy addresses пока не заданы"
       ],
       "status": "recorded_summary"
+    },
+    {
+      "id": "2026-12-19-session-lifecycle-implementation",
+      "title": "Сессии, refresh-ротация и восстановление Telegram login",
+      "file": "conversations/2026-12-19-session-lifecycle-implementation.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Принята refresh-binding cookie, 15-second retry, session-family-only replay revoke and 5-minute access JWT",
+        "Migrations 0010-0012: forced-RLS sessions, refresh tokens, login replay escrow and audit",
+        "app_owner-only maintenance RLS and narrow SECURITY DEFINER identity lookup functions",
+        "Keyed initData fingerprint, AES-GCM initial credential escrow and signed CSRF",
+        "Session create/recover/rotate/retry/replay revoke/logout services integration-tested",
+        "HTTP security boundary helpers ready; auth routes not wired",
+        "Rate-limit placement and Telegram WebView SameSite/Origin tests remain blockers"
+      ],
+      "status": "recorded_summary"
     }
   ]
 }

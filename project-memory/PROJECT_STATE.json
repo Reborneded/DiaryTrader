@@ -6,8 +6,8 @@
     "full_name": "Reborneded/DiaryTrader",
     "url": "https://github.com/Reborneded/DiaryTrader",
     "primary_branch": "main",
-    "verified_head_commit": "543382f",
-    "verified_head_commit_message": "Add signed Telegram identity bootstrap",
+    "verified_head_commit": "ee995edaea6277e50576c9ab9798499688210600",
+    "verified_head_commit_message": "Implement secure authentication session lifecycle",
     "verified_head_commit_date": "2026-12-19"
   },
   "purpose": "Telegram Mini App trading diary for recording and reviewing trades.",
@@ -94,18 +94,22 @@
     "backend_api": "Backend foundation includes Telegram initData/JWT validators, signed private Telegram identity bootstrap and RLS context. HTTP auth/session routes are still not wired.",
     "authentication_modules": [
       "Telegram initData HMAC validation",
-      "ES256 JWT",
-      "refresh-token hashing",
-      "AES-256-GCM successor-token encryption",
-      "Domain-separated transaction-bound HMAC Telegram identity bootstrap and internal UUID resolution"
+      "ES256 JWT with strict five-minute lifetime/claim validation",
+      "refresh-token hashing and AES-256-GCM successor encryption",
+      "Domain-separated transaction-bound HMAC Telegram identity bootstrap and internal UUID resolution",
+      "Keyed Telegram initData fingerprints",
+      "Independent refresh-binding digest and login recovery escrow for initial refresh+binding credentials",
+      "Anonymous and session-bound signed double-submit CSRF tokens",
+      "PostgreSQL session lifecycle: create, recovery, refresh rotation, bounded retry, session-family replay revocation and logout",
+      "Strict auth HTTP boundary helpers: exact Origin, duplicate cookie/header rejection, flat JSON parser and host-only cookies with explicit SameSite"
     ],
-    "database": "PostgreSQL migrations 0001-0009 applied locally. app_private contains the protected Telegram user directory and key/context tables; app_security exposes only narrow SECURITY DEFINER functions. Signed Telegram bootstrap resolves the internal UUID and installs transaction-bound RLS context. No sessions, refresh-token rows, business tables or permanent tenant policies yet.",
+    "database": "PostgreSQL migrations 0001-0012 applied locally. Migrations 0010-0012 add sessions, refresh_tokens, auth_initdata_replays, auth_audit_events, app_owner-only maintenance RLS policies and narrow SECURITY DEFINER identity lookup functions. Backend session lifecycle and recovery services are integration-tested. No business tables or permanent tenant policies.",
     "database_roles": [
       "app_api",
       "app_owner",
       "admin/bootstrap"
     ],
-    "security_intent": "Runtime uses app_api; app_owner owns schema and security-definer functions. Trusted auth must resolve verified Telegram identity to an internal application UUID; both values are bound into the HMAC assertion. Never trust a client-supplied user ID. RLS context is bound to backend PID and current transaction, not a GUC.",
+    "security_intent": "Runtime uses app_api; app_owner owns schema and security-definer functions and remains NOBYPASSRLS. Trusted Telegram identity and session bearer proofs resolve only through narrow functions; tenant context is HMAC-bound to backend PID and current transaction. app_api has no private user/key access, no audit reads, no replay deletion/fingerprint mutation, and no broad maintenance policy.",
     "authentication_deployment": "Owner confirmed one public HTTPS origin for frontend and API, using a reverse proxy for /api/. Exact hostname/TLS/proxy details and Telegram WebView cookie behavior remain pending. SameSite is not finalized."
   },
   "audit_baseline": {
@@ -142,12 +146,13 @@
     "implementation_started": true,
     "tasks": [
       "Completed: private HMAC identity context binds verified Telegram numeric ID and internal UUID to pg_backend_pid() and pg_current_xact_id(), with one-time setter, fixed audience, explicit <=30-second expiry, private getter and transaction-end cleanup. Migrations 0006-0008 applied and adversarial PostgreSQL integration tests pass. No business tables created.",
-      "Completed: migration 0009 and backend/src/auth/telegramIdentity.ts add private Telegram user directory and a signed, transaction-bound bootstrap resolver. withTelegramRlsContext resolves the internal UUID and installs the RLS context on the same connection/transaction. No session or business tables.",
-      "Next: design and implement sessions, refresh-token state and auth HTTP routes after cookie/deployment decisions and secret provisioning.",
+      "Completed: migration 0009 and backend/src/auth/telegramIdentity.ts add private Telegram user directory and a signed, transaction-bound bootstrap resolver. withTelegramRlsContext resolves the internal UUID and installs the RLS context on the same connection/transaction.",
+      "Completed: migrations 0010-0012 and backend session services implement forced-RLS session/refresh/replay/audit storage, keyed initData fingerprints, independent refresh binding, encrypted login recovery escrow, signed CSRF, session create/recover/rotate/retry/replay-revoke/logout. Strict HTTP boundary helpers are ready; auth routes remain pending.",
       "Integrate frontend trade journal with authenticated backend APIs; remove localStorage as authoritative store only after server sync is ready.",
       "Correct CI branch trigger and add frontend/backend validation.",
       "Reconcile root README and AUTH_ARCHITECTURE_SPEC.md with actual implementation.",
-      "Fix missing db:cleanup script target and review frontend validation, localStorage failure semantics, viewport scaling, and package metadata."
+      "Fix missing db:cleanup script target and review frontend validation, localStorage failure semantics, viewport scaling, and package metadata.",
+      "Next: settle shared rate-limit placement (reverse-proxy limit_req or PostgreSQL counters), test Telegram WebView Origin/cookie behavior, then wire auth routes and provision secrets locally."
     ]
   },
   "unresolved_environment_state": {
@@ -161,8 +166,9 @@
     "jose_dependency": "jose 4.15.9 is installed and confirmed inside the rebuilt backend container. npm audit reports 0 vulnerabilities. npm ci, typecheck, lint, build and the 104-test backend suite pass.",
     "telegram_init_data": "Verifier rejects duplicate query parameter names after URL decoding and duplicate top-level user.id JSON keys, including Unicode-escaped equivalents. Nested id fields do not substitute for top-level user.id. auth_date must be a safe integer. 11 adversarial tests pass.",
     "postgresql_security_audit": "Migration 0005 revoked broad app_api default table/sequence grants. Migrations 0006-0008 implement private transaction-bound HMAC identity context binding verified Telegram numeric ID and internal UUID. app_api has only EXECUTE on exact setter/getter, no access to app_private/app_meta, no privileged attributes/memberships or owned relations. PostgreSQL integration probe passed and cleaned its random table/key. No business tables or permanent RLS policies. app_api still inherits TEMP from PUBLIC. See project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md.",
-    "auth_configuration": "The local backend .env has no Telegram bot token or authentication key configuration. Do not provision a persistent HMAC key or enable login until the user supplies the Telegram bot token and approved auth secrets. Secret values were not read or printed.",
-    "auth_cookie_topology": "Owner confirmed frontend and API will share one public HTTPS origin, with reverse proxy routing /api/ to backend. No production hostname, TLS termination or trusted proxy addresses have been supplied. SameSite, Origin behavior and cookie transport remain unverified in Telegram WebViews; do not assume SameSite=Lax is approved."
+    "auth_configuration": "No persistent Telegram bot token or auth key material has been provisioned locally. Auth configuration now requires separate login escrow, initData fingerprint, CSRF signing, RLS context, JWT, successor encryption, probe and explicit AUTH_COOKIE_SAME_SITE settings. Do not paste secrets into chat or enable live login until locally provisioned.",
+    "auth_cookie_topology": "Owner confirmed one public HTTPS origin with reverse proxy routing /api/ to backend. Host-only cookies without Domain, exact Origin validation and CSRF remain required. AUTH_COOKIE_SAME_SITE is explicit with no default and must remain unset until supported Telegram WebView cookie/Origin behavior is tested.",
+    "auth_rate_limiting": "Unresolved: confirm whether the production reverse proxy can enforce shared rate limits for /api/v1/auth/* (for example Nginx limit_req). If not, implement PostgreSQL-backed shared counters before enabling auth routes."
   },
   "operating_rules": [
     "Read current source directly from GitHub before making technical claims about implementation.",
@@ -172,7 +178,7 @@
     "Do not edit GitHub source, database state, or push implementation changes without explicit user authorization.",
     "Keep DiaryTrader separate from the user's unrelated Reborned VPS project."
   ],
-  "next_step": "Design sessions and refresh-token state for the confirmed same-origin HTTPS reverse-proxy topology. Keep exact Origin and CSRF checks. Do not finalize SameSite or missing-Origin policy until supported Telegram WebView behavior is tested. Obtain approval for refresh-binding, login recovery escrow, refresh replay policy and access-token revocation SLA before implementing those choices. Auth secrets are not provisioned locally.",
+  "next_step": "Before wiring HTTP auth routes, decide whether the same-origin reverse proxy can enforce shared rate limits for /api/v1/auth/* (for example Nginx limit_req) or whether PostgreSQL counters are required. Then verify Origin/cookie behavior in supported Telegram WebViews, keep AUTH_COOKIE_SAME_SITE unset until evidence supports a value, wire GET csrf / Telegram login+recovery / refresh / logout / JWKS, and provision secrets locally. End-to-end login is not active.",
   "postgresql_security_audit": {
     "date": "2026-12-19",
     "audited_source_commit": "f747ec63e3a542bce47dadcbb21c09469b2d46d4",
