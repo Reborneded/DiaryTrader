@@ -1,0 +1,109 @@
+{
+  "conversation_number": 112,
+  "conversation_id": "chat-2026-12-19-09",
+  "title": "Подписанное сопоставление Telegram ID с внутренним UUID",
+  "date": "2026-12-19",
+  "original_timestamp_known": false,
+  "status": "implementation_verified",
+  "summary": "Продолжена авторизация DiaryTrader. Реализована миграция 0009_trusted_telegram_user_bootstrap: приватная таблица app_private.users и SECURITY DEFINER функция app_security.resolve_telegram_user. Добавлен backend/src/auth/telegramIdentity.ts: принимает VerifiedInitData, подписывает доменно-разделённый HMAC assertion, связанный с Telegram ID, PID PostgreSQL, xid8 транзакции, аудиторией, сроком до 30 секунд и UUID запроса. withTelegramRlsContext на том же PoolClient разрешает внутренний UUID, устанавливает существующий HMAC RLS-контекст и выполняет работу. app_api не может читать app_private.users, но имеет EXECUTE только на точный resolver; PUBLIC EXECUTE отозван. Повторный вход разрешает тот же UUID, blocked/deleted пользователи отклоняются. Миграция 0009 применена и прошла down/up. Сессии, refresh tokens, HTTP auth routes и бизнес-таблицы не создавались. Локальный backend .env не содержит Telegram bot token или auth key configuration, поэтому постоянный HMAC key не provisioned.",
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 78,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "давай"
+    },
+    {
+      "sequence": 2,
+      "save_number": 78,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Продолжаю с этапа #112: подключение настоящей авторизации Telegram к уже готовому HMAC RLS-контексту. Сначала проверяю HTTP-маршруты, сессии и базу, чтобы встроить авторизацию без обхода имеющихся ограничений."
+    },
+    {
+      "sequence": 3,
+      "save_number": 78,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Добавлены приватная таблица app_private.users и функция app_security.resolve_telegram_user. Backend подписывает отдельный HMAC assertion после verifyInitData; PostgreSQL проверяет Telegram ID, backend PID, текущий xid8, аудиторию и срок действия. Внутренний UUID разрешается только после проверки подписи, затем на том же соединении устанавливается RLS-контекст."
+    },
+    {
+      "sequence": 4,
+      "save_number": 78,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Проверки: backend suite 133 passed, 0 failed, 2 opt-in integration tests skipped by default; отдельный Telegram identity PostgreSQL integration test 1/1 PASS. Typecheck, lint, build, npm audit --omit=dev (0 vulnerabilities). Migration 0009 down/up прошла. В БД migrations 0001-0009; users, HMAC keys и contexts после тестов пусты; app_api не может читать app_private.users. No sessions, refresh rows, business tables or permanent tenant policies."
+    }
+  ],
+  "decisions": [
+    "Telegram ID берётся только из результата verifyInitData(), никогда из request JSON/query/cookie.",
+    "Bootstrap HMAC имеет отдельный purpose/domain и привязан к PID и xid8 текущей транзакции.",
+    "Внутренний UUID хранится в закрытой app_private.users; app_api не получает прямой SELECT.",
+    "withTelegramRlsContext разрешает UUID и устанавливает RLS context на том же PoolClient и в той же транзакции.",
+    "Down migration не удаляет таблицу users, если в ней уже есть записи.",
+    "Не создавать sessions/refresh tokens/business tables до завершения проектирования auth flow и cookie topology."
+  ],
+  "files_changed": [
+    "backend/migrations/0009_trusted_telegram_user_bootstrap.up.sql",
+    "backend/migrations/0009_trusted_telegram_user_bootstrap.down.sql",
+    "backend/src/auth/telegramIdentity.ts",
+    "backend/tests/telegramIdentity.test.ts",
+    "backend/tests/telegramIdentityMigration.test.ts",
+    "backend/tests/telegramIdentity.integration.test.ts",
+    "backend/package.json",
+    "project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md",
+    "project-memory/PROJECT_STATE.json",
+    "project-memory/CHAT_INDEX.json",
+    "project-memory/DIALOGUE_ARCHIVE.json",
+    "project-memory/conversations/2026-12-19-telegram-identity-bootstrap.json"
+  ],
+  "database_state": {
+    "migrations_applied": [
+      "0001_init",
+      "0002_app_schema",
+      "0003_commit_probe",
+      "0004_remove_commit_probe",
+      "0005_revoke_broad_app_api_defaults",
+      "0006_rls_transaction_context",
+      "0007_rls_context_audience_expiry",
+      "0008_rls_context_telegram_identity",
+      "0009_trusted_telegram_user_bootstrap"
+    ],
+    "private_table": "app_private.users",
+    "user_rows_after_tests": 0,
+    "hmac_key_rows_after_tests": 0,
+    "context_rows_after_tests": 0,
+    "app_api_private_schema_usage": false,
+    "app_api_user_select": false,
+    "resolver_security_definer_owner": "app_owner",
+    "business_tables_created": false,
+    "sessions_created": false,
+    "refresh_tokens_created": false,
+    "permanent_tenant_rls_policies_created": false,
+    "docker_volumes_deleted": false
+  },
+  "tests": {
+    "backend_suite": "133 passed, 0 failed, 2 skipped (opt-in PostgreSQL integration tests)",
+    "telegram_identity_integration": "1 passed, 0 failed, 0 skipped",
+    "migration_0009_down_up": "PASS",
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "build": "PASS",
+    "npm_audit_omit_dev": "0 vulnerabilities",
+    "migration_status": "No migrations to up"
+  },
+  "remaining_work": [
+    "Design session, refresh-token and login-recovery tables with narrow grants and transactional lock order.",
+    "Wire Telegram login, JWT middleware/JWKS, refresh rotation, logout and CSRF/Origin middleware.",
+    "Confirm frontend/API origin topology and Telegram WebView cookie behavior before finalizing SameSite/Domain/Secure behavior.",
+    "Provision a real Telegram bot token and independent auth keys in backend secret configuration; provision the matching RLS HMAC key into app_private only after secrets are configured.",
+    "Do not claim end-to-end authentication until real initData login, session rotation and logout are exercised."
+  ],
+  "source_commit": "543382f",
+  "project_memory_commit": null
+}

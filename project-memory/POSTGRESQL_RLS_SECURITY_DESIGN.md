@@ -3,7 +3,7 @@
 Date: 2026-12-19
 Repository: Reborneded/DiaryTrader, branch main
 Audit baseline source revision: f747ec63e3a542bce47dadcbb21c09469b2d46d4
-Implemented source commit: 5089181f359016cba5f7043d6da0ae9d18f76ebf (migrations 0005-0008 and backend transaction-context module)
+RLS context source commit: 5089181f359016cba5f7043d6da0ae9d18f76ebf (migrations 0005-0008); Telegram bootstrap source commit: 543382f (migration 0009 and backend identity resolver)
 Scope: PostgreSQL least-privilege model and private transaction-bound HMAC identity context. No business tables have been created.
 
 ## Verified database state
@@ -100,3 +100,25 @@ Additional checks passed: TypeScript typecheck, ESLint, build, `npm audit --omit
 3. Add authenticated login/session/refresh/logout endpoints and call the context wrapper only from the trusted principal path.
 4. Design business user/session/trade tables with explicit grants, ENABLE + FORCE RLS, tenant-scoped constraints and cross-tenant adversarial tests.
 5. Integrate the frontend journal with authenticated backend APIs only after server-side isolation is proven.
+
+## Trusted Telegram identity bootstrap (migration 0009)
+
+Migration 0009_trusted_telegram_user_bootstrap adds a private identity directory and a narrow resolver. It does not create sessions, refresh-token rows, business tables, or tenant RLS policies.
+
+- app_private.users stores the internal UUID, unique positive Telegram BIGINT, account status (active, blocked, deleted), creation time and last-authenticated time. It is not readable by app_api.
+- app_security.resolve_telegram_user is an app_owner-owned SECURITY DEFINER function with fixed search_path = pg_catalog, app_private, pg_temp. PUBLIC EXECUTE is revoked; app_api receives EXECUTE only on this exact signature.
+- The backend module backend/src/auth/telegramIdentity.ts accepts the result type of verifyInitData(), creates a separate domain-separated HMAC assertion, and binds Telegram ID, key ID, backend PID, current xid8, audience, issued/expiry timestamps (maximum 30 seconds), and a random request UUID.
+- The database verifies the signature against the private key table, verifies current PID/transaction and expiry, then resolves or creates one active user. Blocked/deleted users are rejected. The raw Telegram ID is never accepted as a user-selection instruction without the backend HMAC.
+- withTelegramRlsContext resolves the user and installs the existing RLS context on the same PoolClient and transaction before running scoped work.
+- The resolver and user table are in the private control-plane schema; app_api has no USAGE on app_private and cannot SELECT the user directory.
+- The down migration refuses to drop the directory while any user rows exist.
+
+Verification on the local non-production PostgreSQL database:
+
+- Migration history is 0001-0009; migration 0009 down/up completed successfully.
+- Adversarial integration test passed 1/1: first login creates a UUID, repeated login resolves the same UUID, the installed RLS getter returns that UUID, malformed HMAC is rejected, blocked users are rejected, and app_api cannot read the private user table.
+- After test cleanup: app_private.users, rls_context_keys, and rls_contexts each contain zero rows.
+- Resolver metadata confirms owner app_owner, SECURITY DEFINER, fixed search_path, no PUBLIC EXECUTE, and exact EXECUTE grant to app_api.
+- No business tables or permanent tenant policies exist.
+
+This is identity resolution infrastructure, not a live login endpoint. The local backend .env currently has no Telegram bot token or authentication key configuration, so no production/development login key was provisioned. The actual login/session/refresh/logout routes remain future work; cookie SameSite/Domain/Origin behavior must not be finalized until frontend/API deployment topology and Telegram WebView behavior are known.

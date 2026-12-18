@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Исправленная последовательность: 1-35 - «Оценка репозитория DiaryTrader» (основной диалог и продолжения 1-34); 36 - основной диалог «Локальный ИИ для кодинга»; 37-102 - продолжения «Локальный ИИ для кодинга (1)-(66)»; 103 и далее - другие диалоги проекта. Содержимое импортированных диалогов сохранено без изменений; прежние неверные номера исправлены. Незаполненные места остаются placeholders."
   },
-  "save_count": 77,
+  "save_count": 78,
   "conversations": [
     {
       "conversation_number": 1,
@@ -2382,6 +2382,47 @@
         }
       ],
       "notes": "Повторно подключён Desktop Commander к Reborned-PC и продолжена задача #111. Обнаружены существующие незакоммиченные локальные файлы RLS-контекста и уже применённая миграция 0006. Миграция 0006 восстановлена к фактически применённой версии и оставлена неизменной; расширения контракта оформлены миграциями 0007 и 0008. Реализован backend-модуль withRlsContext и HMAC-SHA256 assertion, привязанный к backend PID и xid8 текущей транзакции. Подпись включает проверенный Telegram numeric ID и внутренний UUID пользователя, фиксированную аудиторию, срок действия не более 30 секунд и UUID request ID. Реализованы приватные SECURITY DEFINER setter/getter, закрытая схема app_private, pgcrypto в app_private и отложенная очистка контекста при COMMIT. Бизнес-таблицы не создавались. Files: backend/.env.example, backend/package.json, backend/src/auth/keys.ts, backend/src/config/env.ts, backend/src/db/rlsContext.ts, backend/migrations/0006_rls_transaction_context.up.sql, backend/migrations/0006_rls_transaction_context.down.sql, backend/migrations/0007_rls_context_audience_expiry.up.sql, backend/migrations/0007_rls_context_audience_expiry.down.sql, backend/tests/config.test.ts, backend/tests/jwt.test.ts, backend/tests/keys.test.ts, backend/tests/startup.test.ts, backend/tests/rlsContext.test.ts, backend/tests/rlsContext.integration.test.ts, backend/tests/rlsContextMigration.test.ts, backend/tests/rlsContextExpiryMigration.test.ts, project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md, project-memory/PROJECT_STATE.json, backend/migrations/0008_rls_context_telegram_identity.up.sql, backend/migrations/0008_rls_context_telegram_identity.down.sql, backend/tests/rlsContextTelegramMigration.test.ts, project-memory/CHAT_INDEX.json, project-memory/DIALOGUE_ARCHIVE.json, project-memory/conversations/2026-12-19-rls-context-implementation.json. Next: trusted auth mapping Telegram ID to internal UUID and wiring withRlsContext. No business tables were created. Source implementation committed and pushed to main: 5089181f359016cba5f7043d6da0ae9d18f76ebf."
+    },
+    {
+      "conversation_number": 112,
+      "status": "indexed",
+      "conversation_id": "chat-2026-12-19-09",
+      "title": "Подписанное сопоставление Telegram ID с внутренним UUID",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 78,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "давай"
+        },
+        {
+          "sequence": 2,
+          "save_number": 78,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Продолжаю с этапа #112: подключение настоящей авторизации Telegram к уже готовому HMAC RLS-контексту. Сначала проверяю HTTP-маршруты, сессии и базу, чтобы встроить авторизацию без обхода имеющихся ограничений."
+        },
+        {
+          "sequence": 3,
+          "save_number": 78,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Добавлены приватная таблица app_private.users и функция app_security.resolve_telegram_user. Backend подписывает отдельный HMAC assertion после verifyInitData; PostgreSQL проверяет Telegram ID, backend PID, текущий xid8, аудиторию и срок действия. Внутренний UUID разрешается только после проверки подписи, затем на том же соединении устанавливается RLS-контекст."
+        },
+        {
+          "sequence": 4,
+          "save_number": 78,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Проверки: backend suite 133 passed, 0 failed, 2 opt-in integration tests skipped by default; отдельный Telegram identity PostgreSQL integration test 1/1 PASS. Typecheck, lint, build, npm audit --omit=dev (0 vulnerabilities). Migration 0009 down/up прошла. В БД migrations 0001-0009; users, HMAC keys и contexts после тестов пусты; app_api не может читать app_private.users. No sessions, refresh rows, business tables or permanent tenant policies."
+        }
+      ],
+      "notes": "Продолжена авторизация DiaryTrader. Реализована миграция 0009_trusted_telegram_user_bootstrap: приватная таблица app_private.users и SECURITY DEFINER функция app_security.resolve_telegram_user. Добавлен backend/src/auth/telegramIdentity.ts: принимает VerifiedInitData, подписывает доменно-разделённый HMAC assertion, связанный с Telegram ID, PID PostgreSQL, xid8 транзакции, аудиторией, сроком до 30 секунд и UUID запроса. withTelegramRlsContext на том же PoolClient разрешает внутренний UUID, устанавливает существующий HMAC RLS-контекст и выполняет работу. app_api не может читать app_private.users, но имеет EXECUTE только на точный resolver; PUBLIC EXECUTE отозван. Повторный вход разрешает тот же UUID, blocked/deleted пользователи отклоняются. Миграция 0009 применена и прошла down/up. Сессии, refresh tokens, HTTP auth routes и бизнес-таблицы не создавались. Локальный backend .env не содержит Telegram bot token или auth key configuration, поэтому постоянный HMAC key не provisioned. Files: backend/migrations/0009_trusted_telegram_user_bootstrap.up.sql, backend/migrations/0009_trusted_telegram_user_bootstrap.down.sql, backend/src/auth/telegramIdentity.ts, backend/tests/telegramIdentity.test.ts, backend/tests/telegramIdentityMigration.test.ts, backend/tests/telegramIdentity.integration.test.ts, backend/package.json, project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md, project-memory/PROJECT_STATE.json, project-memory/CHAT_INDEX.json, project-memory/DIALOGUE_ARCHIVE.json, project-memory/conversations/2026-12-19-telegram-identity-bootstrap.json. Next: session/refresh schema and auth routes after cookie topology and real secret configuration are available. Source implementation committed and pushed to main: 543382f."
     }
   ],
   "unassigned_conversations": [

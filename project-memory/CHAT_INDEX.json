@@ -145,6 +145,22 @@
         "Бизнес-таблицы и постоянные RLS-политики не создавались"
       ],
       "status": "recorded_summary"
+    },
+    {
+      "id": "2026-12-19-telegram-identity-bootstrap",
+      "title": "Подписанное сопоставление Telegram ID с внутренним UUID",
+      "file": "conversations/2026-12-19-telegram-identity-bootstrap.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Миграция 0009: приватная app_private.users и узкая SECURITY DEFINER функция resolver",
+        "Domain-separated HMAC Telegram bootstrap assertion с привязкой к backend PID и xid8",
+        "withTelegramRlsContext разрешает внутренний UUID и устанавливает RLS-контекст на том же PoolClient",
+        "Повторный Telegram login возвращает тот же UUID; blocked/deleted accounts rejected",
+        "app_api не может читать app_private.users; PUBLIC EXECUTE revoked",
+        "PostgreSQL integration 1/1; backend suite 133 pass; typecheck/lint/build/audit PASS",
+        "Миграция 0009 down/up; нет сессий, refresh tokens или бизнес-таблиц"
+      ],
+      "status": "recorded_summary"
     }
   ]
 }
