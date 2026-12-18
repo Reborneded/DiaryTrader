@@ -105,7 +105,8 @@
       "app_owner",
       "admin/bootstrap"
     ],
-    "security_intent": "Runtime uses app_api; app_owner owns schema and security-definer functions. Trusted auth must resolve verified Telegram identity to an internal application UUID; both values are bound into the HMAC assertion. Never trust a client-supplied user ID. RLS context is bound to backend PID and current transaction, not a GUC."
+    "security_intent": "Runtime uses app_api; app_owner owns schema and security-definer functions. Trusted auth must resolve verified Telegram identity to an internal application UUID; both values are bound into the HMAC assertion. Never trust a client-supplied user ID. RLS context is bound to backend PID and current transaction, not a GUC.",
+    "authentication_deployment": "Owner confirmed one public HTTPS origin for frontend and API, using a reverse proxy for /api/. Exact hostname/TLS/proxy details and Telegram WebView cookie behavior remain pending. SameSite is not finalized."
   },
   "audit_baseline": {
     "commit": "914ae88",
@@ -160,7 +161,8 @@
     "jose_dependency": "jose 4.15.9 is installed and confirmed inside the rebuilt backend container. npm audit reports 0 vulnerabilities. npm ci, typecheck, lint, build and the 104-test backend suite pass.",
     "telegram_init_data": "Verifier rejects duplicate query parameter names after URL decoding and duplicate top-level user.id JSON keys, including Unicode-escaped equivalents. Nested id fields do not substitute for top-level user.id. auth_date must be a safe integer. 11 adversarial tests pass.",
     "postgresql_security_audit": "Migration 0005 revoked broad app_api default table/sequence grants. Migrations 0006-0008 implement private transaction-bound HMAC identity context binding verified Telegram numeric ID and internal UUID. app_api has only EXECUTE on exact setter/getter, no access to app_private/app_meta, no privileged attributes/memberships or owned relations. PostgreSQL integration probe passed and cleaned its random table/key. No business tables or permanent RLS policies. app_api still inherits TEMP from PUBLIC. See project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md.",
-    "auth_configuration": "The local backend .env has no Telegram bot token or authentication key configuration. Do not provision a persistent HMAC key or enable login until the user supplies the Telegram bot token and approved auth secrets. Secret values were not read or printed."
+    "auth_configuration": "The local backend .env has no Telegram bot token or authentication key configuration. Do not provision a persistent HMAC key or enable login until the user supplies the Telegram bot token and approved auth secrets. Secret values were not read or printed.",
+    "auth_cookie_topology": "Owner confirmed frontend and API will share one public HTTPS origin, with reverse proxy routing /api/ to backend. No production hostname, TLS termination or trusted proxy addresses have been supplied. SameSite, Origin behavior and cookie transport remain unverified in Telegram WebViews; do not assume SameSite=Lax is approved."
   },
   "operating_rules": [
     "Read current source directly from GitHub before making technical claims about implementation.",
@@ -170,7 +172,7 @@
     "Do not edit GitHub source, database state, or push implementation changes without explicit user authorization.",
     "Keep DiaryTrader separate from the user's unrelated Reborned VPS project."
   ],
-  "next_step": "Design sessions and refresh-token state, then wire login/refresh/logout and JWT middleware. Before cookie routes are finalized, confirm frontend/API deployment topology and Telegram WebView cookie behavior. Local backend .env currently lacks TELEGRAM_BOT_TOKEN and authentication key configuration; do not enable login or claim end-to-end authentication until real secrets are provisioned.",
+  "next_step": "Design sessions and refresh-token state for the confirmed same-origin HTTPS reverse-proxy topology. Keep exact Origin and CSRF checks. Do not finalize SameSite or missing-Origin policy until supported Telegram WebView behavior is tested. Obtain approval for refresh-binding, login recovery escrow, refresh replay policy and access-token revocation SLA before implementing those choices. Auth secrets are not provisioned locally.",
   "postgresql_security_audit": {
     "date": "2026-12-19",
     "audited_source_commit": "f747ec63e3a542bce47dadcbb21c09469b2d46d4",

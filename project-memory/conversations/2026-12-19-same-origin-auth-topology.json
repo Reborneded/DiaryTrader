@@ -1,0 +1,50 @@
+{
+  "conversation_number": 113,
+  "conversation_id": "chat-2026-12-19-10",
+  "title": "Подтверждена единая HTTPS-топология для фронтенда и API",
+  "date": "2026-12-19",
+  "original_timestamp_known": false,
+  "status": "decision_recorded",
+  "summary": "Пользователь подтвердил, что фронтенд DiaryTrader и backend API будут работать на одном публичном HTTPS-origin. Принята схема reverse proxy: frontend на /, backend API на /api/. Это соответствует Scenario 1 AUTH_ARCHITECTURE_SPEC.md. Зафиксировано: host-only cookies без Domain, exact Origin validation и CSRF остаются обязательными для изменяющих запросов; credentialed cross-origin CORS для production не требуется. SameSite не утверждён: перед выбором нужно проверить cookie transport и Origin в поддерживаемых Telegram Web/Mobile/Desktop/WebView. Конкретный hostname, TLS termination, trusted proxy addresses и preview/dev origins ещё неизвестны. В предыдущем сообщении предлагалось SameSite=Lax как стартовая настройка, но это не считать утверждённым решением.",
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 79,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Да, на одном домене"
+    },
+    {
+      "sequence": 2,
+      "save_number": 79,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Зафиксировал единую HTTPS-топологию: frontend на /, backend API через reverse proxy на /api/. Host-only cookies без Domain, точная проверка Origin и CSRF остаются обязательными. SameSite пока не утверждаем: сначала нужна проверка Telegram WebView."
+    }
+  ],
+  "decisions": [
+    "Frontend и backend API будут на одном публичном HTTPS-origin.",
+    "Reverse proxy маршрутизирует /api/ к backend.",
+    "Production не требует credentialed cross-origin CORS.",
+    "Cookies остаются host-only, без Domain.",
+    "Exact Origin validation и CSRF proof остаются обязательными.",
+    "SameSite и missing-Origin policy не финализируются до тестов Telegram WebView."
+  ],
+  "remaining": [
+    "Уточнить production hostname, TLS termination и trusted proxy addresses.",
+    "Проверить cookies/Origin в поддерживаемых Telegram Web, iOS, Android и Desktop WebView.",
+    "Получить решения по refresh binding, login recovery escrow, refresh replay policy и access revocation SLA.",
+    "После согласования реализовать session/refresh schema и auth HTTP routes."
+  ],
+  "source_changes": [
+    "AUTH_ARCHITECTURE_SPEC.md",
+    "project-memory/PROJECT_STATE.json",
+    "project-memory/CHAT_INDEX.json",
+    "project-memory/DIALOGUE_ARCHIVE.json",
+    "project-memory/conversations/2026-12-19-same-origin-auth-topology.json"
+  ],
+  "source_commit": null,
+  "project_memory_commit": null
+}

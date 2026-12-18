@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Исправленная последовательность: 1-35 - «Оценка репозитория DiaryTrader» (основной диалог и продолжения 1-34); 36 - основной диалог «Локальный ИИ для кодинга»; 37-102 - продолжения «Локальный ИИ для кодинга (1)-(66)»; 103 и далее - другие диалоги проекта. Содержимое импортированных диалогов сохранено без изменений; прежние неверные номера исправлены. Незаполненные места остаются placeholders."
   },
-  "save_count": 78,
+  "save_count": 79,
   "conversations": [
     {
       "conversation_number": 1,
@@ -2423,6 +2423,31 @@
         }
       ],
       "notes": "Продолжена авторизация DiaryTrader. Реализована миграция 0009_trusted_telegram_user_bootstrap: приватная таблица app_private.users и SECURITY DEFINER функция app_security.resolve_telegram_user. Добавлен backend/src/auth/telegramIdentity.ts: принимает VerifiedInitData, подписывает доменно-разделённый HMAC assertion, связанный с Telegram ID, PID PostgreSQL, xid8 транзакции, аудиторией, сроком до 30 секунд и UUID запроса. withTelegramRlsContext на том же PoolClient разрешает внутренний UUID, устанавливает существующий HMAC RLS-контекст и выполняет работу. app_api не может читать app_private.users, но имеет EXECUTE только на точный resolver; PUBLIC EXECUTE отозван. Повторный вход разрешает тот же UUID, blocked/deleted пользователи отклоняются. Миграция 0009 применена и прошла down/up. Сессии, refresh tokens, HTTP auth routes и бизнес-таблицы не создавались. Локальный backend .env не содержит Telegram bot token или auth key configuration, поэтому постоянный HMAC key не provisioned. Files: backend/migrations/0009_trusted_telegram_user_bootstrap.up.sql, backend/migrations/0009_trusted_telegram_user_bootstrap.down.sql, backend/src/auth/telegramIdentity.ts, backend/tests/telegramIdentity.test.ts, backend/tests/telegramIdentityMigration.test.ts, backend/tests/telegramIdentity.integration.test.ts, backend/package.json, project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md, project-memory/PROJECT_STATE.json, project-memory/CHAT_INDEX.json, project-memory/DIALOGUE_ARCHIVE.json, project-memory/conversations/2026-12-19-telegram-identity-bootstrap.json. Next: session/refresh schema and auth routes after cookie topology and real secret configuration are available. Source implementation committed and pushed to main: 543382f."
+    },
+    {
+      "conversation_number": 113,
+      "status": "indexed",
+      "conversation_id": "chat-2026-12-19-10",
+      "title": "Подтверждена единая HTTPS-топология для фронтенда и API",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 79,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Да, на одном домене"
+        },
+        {
+          "sequence": 2,
+          "save_number": 79,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Зафиксировал единую HTTPS-топологию: frontend на /, backend API через reverse proxy на /api/. Host-only cookies без Domain, точная проверка Origin и CSRF остаются обязательными. SameSite пока не утверждаем: сначала нужна проверка Telegram WebView."
+        }
+      ],
+      "notes": "Пользователь подтвердил, что фронтенд DiaryTrader и backend API будут работать на одном публичном HTTPS-origin. Принята схема reverse proxy: frontend на /, backend API на /api/. Это соответствует Scenario 1 AUTH_ARCHITECTURE_SPEC.md. Зафиксировано: host-only cookies без Domain, exact Origin validation и CSRF остаются обязательными для изменяющих запросов; credentialed cross-origin CORS для production не требуется. SameSite не утверждён: перед выбором нужно проверить cookie transport и Origin в поддерживаемых Telegram Web/Mobile/Desktop/WebView. Конкретный hostname, TLS termination, trusted proxy addresses и preview/dev origins ещё неизвестны. В предыдущем сообщении предлагалось SameSite=Lax как стартовая настройка, но это не считать утверждённым решением. Next: design sessions and refresh rotation for same-origin reverse proxy. SameSite remains pending Telegram WebView verification."
     }
   ],
   "unassigned_conversations": [

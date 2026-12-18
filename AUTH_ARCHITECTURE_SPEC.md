@@ -591,6 +591,12 @@ sequenceDiagram
     UI->>UI: Erase in-memory access JWT
 ```
 
+### Owner decision recorded 2026-12-19
+
+- Deployment topology: owner confirmed that the frontend and API will use one public HTTPS origin, with a reverse proxy routing /api/ to the backend. This selects Scenario 1 in §9.
+- Still unresolved: actual hostname, TLS termination and trusted proxy addresses; exact Telegram Web/Mobile/Desktop/WebView support; observed Origin and cookie transport; SameSite selection; missing-Origin exception policy. Do not treat SameSite=Lax as approved merely because the deployment is same-origin.
+- Security defaults: keep host-only cookies, omit Domain, retain exact Origin validation and CSRF proof for state-changing requests. No credentialed cross-origin CORS is required for the chosen production topology. Development/preview origins must be documented separately.
+
 ## 17. Owner decisions and production facts
 
 The following require explicit confirmation or deployment evidence:
@@ -621,8 +627,8 @@ The following require explicit confirmation or deployment evidence:
 | Reuse detection | After retry window, revoke the affected session family; audit safely; no automatic account-wide revoke | Requires owner confirmation |
 | Access token revocation | 5-minute JWT; local verification for ordinary APIs, DB session check for refresh/logout/high-risk paths | Requires owner confirmation |
 | Logout fallback | Separate access-JWT and refresh+binding logout routes; never accept caller-supplied session ID | Confirmed for specification |
-| Deployment topology | Prefer same-origin HTTPS reverse proxy if available; verify infrastructure before deployment | Requires confirmation |
-| SameSite | Explicitly configured only after topology and Telegram WebView behavior are verified | Requires confirmation |
+| Deployment topology | Same-origin HTTPS reverse proxy; frontend and API share one public origin | Confirmed 2026-12-19; concrete host/proxy details pending |
+| SameSite | Explicitly configured only after Telegram WebView behavior is verified | Pending; same-origin topology alone does not settle it |
 | RLS bootstrap | Narrow column grants + per-row bootstrap RLS using server-set verified Telegram ID; then transaction-local user context | Confirmed for specification; custom-GUC trust boundary requires acceptance |
 | CSRF lifecycle | Anonymous bootstrap; session-bound token on login/recovery; stable across refresh; reissue via safe GET; invalidate on revoke/expiry | Proposed; key provisioning and WebView/Origin compatibility require confirmation |
 | Audit logging | Minimal critical audit rows in the state transaction plus sanitized operational logs; no outbox | Proposed; retention and operator access require confirmation |

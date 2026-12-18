@@ -161,6 +161,21 @@
         "Миграция 0009 down/up; нет сессий, refresh tokens или бизнес-таблиц"
       ],
       "status": "recorded_summary"
+    },
+    {
+      "id": "2026-12-19-same-origin-auth-topology",
+      "title": "Подтверждена единая HTTPS-топология для фронтенда и API",
+      "file": "conversations/2026-12-19-same-origin-auth-topology.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Подтверждён один публичный HTTPS-origin для frontend и backend API",
+        "Reverse proxy: frontend /, backend API /api/",
+        "Host-only cookies без Domain; exact Origin и CSRF обязательны",
+        "Credentialed cross-origin CORS не требуется для production topology",
+        "SameSite и missing-Origin policy ожидают проверки Telegram WebView",
+        "Production hostname, TLS termination и trusted proxy addresses пока не заданы"
+      ],
+      "status": "recorded_summary"
     }
   ]
 }
