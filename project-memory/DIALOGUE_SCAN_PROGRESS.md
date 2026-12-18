@@ -858,3 +858,63 @@
 3. После проверки продолжить устранение проблем безопасности: сначала read-only анализ несоответствия jose в package.json/package-lock.json, затем строгая валидация JWT claims и тесты Telegram initData.
 
 Этот раздел является актуальной точкой продолжения разработки и заменяет прежние указания о восстановлении старых диалогов. Старые placeholders и стенограммы не изменялись.
+
+
+## Разработка DiaryTrader: запуск Docker, применение миграций и исправление jose (диалог №106)
+
+Дата: 2026-12-19.
+
+Пользователь запустил Docker Desktop и разрешил ассистенту самостоятельно запускать необходимые процессы и выполнять нужные действия в проекте.
+
+### Docker и PostgreSQL
+
+- Docker Desktop Server 29.10.1 доступен.
+- В C:/DiaryTrader-git/backend запущен compose-сервис db на PostgreSQL 16.16.
+- Использован существующий volume diarytrader-dev_db_data; volume не удалялся и не пересоздавался.
+- Первоначальная история БД содержала только 0001_init и 0002_app_schema; app.commit_probe отсутствовала.
+- Роли app_owner и app_api существуют; схемы app и app_meta принадлежат app_owner. Конфигурация MIGRATIONS_DATABASE_URL направлена на localhost:5432/diarytrader с ролью app_owner; пароль не выводился.
+
+### Миграции
+
+- Штатно выполнена команда npm run migrate:up.
+- Применены 0003_commit_probe и 0004_remove_commit_probe.
+- Read-only проверка подтвердила четыре записи истории: 0001_init, 0002_app_schema, 0003_commit_probe, 0004_remove_commit_probe.
+- app.commit_probe отсутствует; схема app пока не содержит бизнес-таблиц.
+- Данные и volumes не удалялись.
+
+### Docker backend
+
+- Собран и запущен diarytrader-dev-backend.
+- Контейнеры diarytrader-dev-db-1 и diarytrader-dev-backend-1 имеют статус healthy.
+- GET /health вернул HTTP 200, status=ok.
+- GET /ready вернул HTTP 200, status=ready, соединение backend с PostgreSQL подтверждено.
+
+### Исправление jose и npm
+
+- В package-lock.json отсутствовал jose, хотя package.json объявлял 4.15.4.
+- npm audit выявил moderate advisory GHSA-hhhv-q57g-882q для jose 4.15.4; исправленная версия по audit - 4.15.9.
+- backend/package.json и package-lock.json обновлены до jose 4.15.9.
+- npm ci прошёл; npm ls jose подтвердил 4.15.9; npm audit и npm audit --omit=dev: 0 vulnerabilities.
+- Docker backend image пересобран; внутри контейнера также подтверждена jose 4.15.9.
+
+### Тесты
+
+- tests/keys.test.ts и tests/startup.test.ts включены в стандартную команду npm test.
+- Стандартный npm test теперь проходит 76/76.
+- Дополнительный отдельный запуск keys/startup до включения в стандартный скрипт: 11/11.
+- typecheck, lint, build, git diff --check: PASS.
+
+### GitHub
+
+- Изменены backend/package.json и backend/package-lock.json.
+- Commit 914ae88 (Fix jose dependency lock and include auth tests) опубликован в Reborneded/DiaryTrader main.
+- Локальная рабочая копия чистая и синхронизирована с origin/main.
+
+### Следующий шаг
+
+1. Строгая валидация JWT claims: обязательные sub/sid/jti/iat/exp, UUID, целочисленные timestamps, порядок exp > iat и максимальный TTL; добавить отрицательные тесты.
+2. Adversarial-тесты Telegram initData: повторяющиеся query parameter names и дублирующийся top-level user.id.
+3. Пересмотреть широкие ALTER DEFAULT PRIVILEGES grants и спроектировать least-privilege app_api вместе с RLS до создания бизнес-таблиц.
+4. После этого подключить auth routes, user/session/trade schema и серверное хранение журнала вместо localStorage.
+
+Это актуальная точка продолжения разработки. Старые диалоги №1-102 не восстанавливать.
