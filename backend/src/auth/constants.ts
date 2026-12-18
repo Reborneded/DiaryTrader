@@ -9,6 +9,9 @@
 /** Access-token (JWT) lifetime in seconds (5 minutes, memory-only). */
 export const ACCESS_TOKEN_TTL_SECONDS = 300;
 
+/** Allowed future clock skew for JWT `iat` (1 minute). */
+export const JWT_FUTURE_SKEW_SECONDS = 60;
+
 /** Maximum accepted age of `initData.auth_date` (5 minutes). */
 export const INIT_DATA_MAX_AGE_SECONDS = 300;
 

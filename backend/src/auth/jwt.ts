@@ -14,7 +14,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import type { JWK } from 'jose';
 import type { AuthConfig } from '../config/env';
 import type { AuthKeys } from './keys';
-import { ACCESS_TOKEN_TTL_SECONDS } from './constants';
+import { ACCESS_TOKEN_TTL_SECONDS, JWT_FUTURE_SKEW_SECONDS } from './constants';
 
 export interface AccessTokenClaims {
   /** User id (UUID). */
@@ -26,6 +26,8 @@ export interface AccessTokenClaims {
 export interface Jwks {
   readonly keys: readonly JWK[];
 }
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Signs a short-lived access token with the active signing key. */
 export async function signAccessToken(
@@ -53,7 +55,8 @@ export async function signAccessToken(
 
 /**
  * Verifies an access token and returns its claims.
- * Throws when the signature, issuer, audience, algorithm or expiry is invalid.
+ * Throws when its signature, registered claims, identity claims or lifetime
+ * violate the access-token contract.
  */
 export async function verifyAccessToken(
   keys: AuthKeys,
@@ -76,10 +79,32 @@ export async function verifyAccessToken(
     },
   );
 
-  const sub = typeof payload.sub === 'string' ? payload.sub : undefined;
-  const sid = typeof payload.sid === 'string' ? payload.sid : undefined;
-  if (sub === undefined || sid === undefined) {
+  const { sub, sid, jti, iat, exp } = payload;
+  if (
+    typeof sub !== 'string' ||
+    typeof sid !== 'string' ||
+    typeof jti !== 'string' ||
+    typeof iat !== 'number' ||
+    typeof exp !== 'number'
+  ) {
     throw new Error('Access token is missing required claims');
+  }
+
+  if (!UUID_PATTERN.test(sub) || !UUID_PATTERN.test(sid) || !UUID_PATTERN.test(jti)) {
+    throw new Error('Access token contains an invalid UUID claim');
+  }
+
+  if (!Number.isSafeInteger(iat) || !Number.isSafeInteger(exp) || exp <= iat) {
+    throw new Error('Access token contains invalid timestamps');
+  }
+
+  if (exp - iat > ACCESS_TOKEN_TTL_SECONDS) {
+    throw new Error('Access token lifetime exceeds the maximum');
+  }
+
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (iat > nowSeconds + JWT_FUTURE_SKEW_SECONDS) {
+    throw new Error('Access token was issued too far in the future');
   }
 
   return { sub, sid };
