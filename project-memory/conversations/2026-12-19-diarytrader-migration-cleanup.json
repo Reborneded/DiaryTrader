@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0.0",
+  "conversation_id": "chat-2026-12-19-02",
+  "title": "Безопасная очистка временной probe-миграции DiaryTrader",
+  "date": "2026-12-19",
+  "type": "structured_conversation_summary",
+  "verbatim_transcript": false,
+  "scope_note": "Записаны доступные сообщения и результаты текущей работы. Это структурированная запись, а не полный экспорт технических tool-вызовов.",
+  "user_goals": [
+    "Продолжить непосредственную разработку DiaryTrader и самостоятельно выбрать безопасную следующую задачу.",
+    "Устранить риск случайного применения временной миграции 0003_commit_probe без повреждения истории миграций."
+  ],
+  "conversation_points": [
+    {
+      "topic": "Проверка репозитория и миграции 0003",
+      "facts": [
+        "Локальная рабочая копия C:/DiaryTrader-git находилась на main, исходный HEAD 325f6bb, дерево было чистым.",
+        "Приложенный файл содержал только URL README ветки testdev; ветка testdev на GitHub не существует, рабочая ветка main.",
+        "0003_commit_probe.up.sql создаёт app.commit_probe и вставляет marker commit-ack-lost-test; down удаляет таблицу."
+      ]
+    },
+    {
+      "topic": "Ограничение проверки БД",
+      "facts": [
+        "Docker Desktop Linux engine не был запущен, docker compose ps не смог подключиться к Docker API.",
+        "Состояние app_meta.schema_migrations неизвестно.",
+        "Никакие подключения к БД, миграции, bootstrap или Docker-изменения не выполнялись."
+      ]
+    },
+    {
+      "topic": "Реализованное исправление",
+      "facts": [
+        "Добавлена backend/migrations/0004_remove_commit_probe.up.sql с DROP TABLE IF EXISTS app.commit_probe.",
+        "Добавлена парная down-миграция с SELECT 1; rollback 0004 намеренно не восстанавливает временную диагностическую таблицу.",
+        "0003 оставлена неизменной для совместимости с уже существующей историей.",
+        "backend/README.md обновлён, чтобы описывать 0003 и 0004."
+      ]
+    },
+    {
+      "topic": "Проверки и публикация",
+      "facts": [
+        "npm test: 65/65 PASS.",
+        "npm run typecheck: PASS.",
+        "npm run lint: PASS.",
+        "npm run build: PASS.",
+        "loadMigrationSnapshot успешно распознал 0001_init, 0002_app_schema, 0003_commit_probe, 0004_remove_commit_probe.",
+        "git diff --check: PASS.",
+        "Изменения опубликованы в Reborneded/DiaryTrader main: commit 26e345a0254493eee88ae60f82c32610dab99662; рабочее дерево чистое."
+      ]
+    }
+  ],
+  "decisions_and_rules_confirmed": [
+    "Не переписывать и не удалять уже опубликованную миграцию 0003.",
+    "Использовать отдельную forward migration 0004 для очистки временной таблицы.",
+    "Не применять миграции к БД, пока не выполнена read-only проверка истории и пользователь отдельно не разрешил изменение БД.",
+    "Старые стенограммы №1-102 не восстанавливать; сохранять только новые диалоги и новые результаты работы."
+  ],
+  "repository_baseline_at_recording": {
+    "repository": "Reborneded/DiaryTrader",
+    "branch": "main",
+    "head_commit": "26e345a0254493eee88ae60f82c32610dab99662",
+    "verified_during_this_conversation": true
+  },
+  "files_changed": [
+    "backend/migrations/0004_remove_commit_probe.up.sql",
+    "backend/migrations/0004_remove_commit_probe.down.sql",
+    "backend/README.md"
+  ],
+  "database_changes": {
+    "performed": false,
+    "reason": "Docker daemon was unavailable; no DB query or migration was executed."
+  },
+  "next_actions": [
+    "When Docker Desktop is available, inspect the PostgreSQL container and app_meta.schema_migrations read-only.",
+    "Do not run migrate:up or migrate:down until the user explicitly authorizes the database change.",
+    "Then continue with the next security issue, beginning with read-only review of the jose package-lock mismatch and JWT claim validation."
+  ]
+}
