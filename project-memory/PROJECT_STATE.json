@@ -139,7 +139,7 @@
     "plan_prepared": true,
     "implementation_started": true,
     "tasks": [
-      "Review broad ALTER DEFAULT PRIVILEGES grants and design least-privilege app_api permissions with PostgreSQL RLS policies before business tables are created.",
+      "Implement a forward migration revoking broad app_owner default table/sequence grants to app_api, with tests proving future objects receive no automatic grants; then implement and adversarially test the private signed per-transaction RLS identity context before creating business tables.",
       "Wire authenticated login/session/refresh/logout endpoints after strict token validation.",
       "Design and implement user/session/trade schema with strict RLS isolation and ownership checks.",
       "Integrate frontend trade journal with authenticated backend APIs; remove localStorage as authoritative store only after server sync is ready.",
@@ -157,7 +157,8 @@
     },
     "migration_0003": "Migration 0003_commit_probe and forward cleanup migration 0004_remove_commit_probe were both applied successfully to the local dev DB using npm run migrate:up. Final schema has no app.commit_probe table. No volumes or user data were deleted.",
     "jose_dependency": "jose 4.15.9 is installed and confirmed inside the rebuilt backend container. npm audit reports 0 vulnerabilities. npm ci, typecheck, lint, build and the 104-test backend suite pass.",
-    "telegram_init_data": "Verifier rejects duplicate query parameter names after URL decoding and duplicate top-level user.id JSON keys, including Unicode-escaped equivalents. Nested id fields do not substitute for top-level user.id. auth_date must be a safe integer. 11 adversarial tests pass."
+    "telegram_init_data": "Verifier rejects duplicate query parameter names after URL decoding and duplicate top-level user.id JSON keys, including Unicode-escaped equivalents. Nested id fields do not substitute for top-level user.id. auth_date must be a safe integer. 11 adversarial tests pass.",
+    "postgresql_security_audit": "Read-only audit on 2026-12-19: migration history 0001-0004; app.commit_probe absent; app/app_meta owned by app_owner; app_api has no memberships, no object ownership, no CREATE on app/public/database and no app_meta access. Default privileges still automatically grant app_api DML on future app tables and USAGE/SELECT on future sequences. app_api inherits TEMP from PUBLIC. No business tables/functions/RLS exist. pgcrypto available, not installed. See project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md."
   },
   "operating_rules": [
     "Read current source directly from GitHub before making technical claims about implementation.",
@@ -167,5 +168,22 @@
     "Do not edit GitHub source, database state, or push implementation changes without explicit user authorization.",
     "Keep DiaryTrader separate from the user's unrelated Reborned VPS project."
   ],
-  "next_step": "Review migration 0002 default privileges and app_api grants. Design a least-privilege permission model and secure PostgreSQL RLS identity context before creating business tables. Do not assume caller-settable GUC values alone provide isolation."
+  "next_step": "Create a forward migration that revokes app_owner schema-specific default table DML and sequence privileges from app_api; add migration tests proving newly created objects receive no automatic grants. Do not create business tables yet. Then implement and adversarially test the private per-transaction HMAC identity context (bound to backend PID and pg_current_xact_id, with no trusted GUC), and only afterward design tenant tables and FORCE RLS policies.",
+  "postgresql_security_audit": {
+    "date": "2026-12-19",
+    "audited_source_commit": "f747ec63e3a542bce47dadcbb21c09469b2d46d4",
+    "database": "Local PostgreSQL 16 database diarytrader",
+    "status": "read_only_audit_completed; design_documented; implementation_not_started",
+    "findings": [
+      "0002_app_schema grants app_api SELECT/INSERT/UPDATE/DELETE on all future app tables and USAGE/SELECT on all future app sequences via app_owner schema-specific default privileges.",
+      "app_api and app_owner are restricted LOGIN roles with no role memberships; neither has SUPERUSER, BYPASSRLS, CREATEDB or CREATEROLE.",
+      "app_api owns no objects, has USAGE but not CREATE on app, and has no access to app_meta.",
+      "app_meta.schema_migrations is owned by app_owner; no business tables, non-system functions or RLS policies exist.",
+      "app_api inherits database TEMP from PUBLIC; removing it requires reconsidering the PUBLIC database ACL.",
+      "pgcrypto 1.3 is available but not installed."
+    ],
+    "proposed_identity_context": "Backend signs a canonical short-lived HMAC assertion binding Telegram user ID to pg_current_xact_id(); a narrowly scoped SECURITY DEFINER function verifies it and inserts one private context row keyed by backend PID and transaction ID. RLS getter reads only the current transaction row. No raw caller-settable GUC is trusted.",
+    "no_changes": "No database data, migrations, roles, ACLs, Docker volumes/containers or application source files were changed.",
+    "design_document": "project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md"
+  }
 }

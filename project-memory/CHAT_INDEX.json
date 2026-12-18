@@ -97,6 +97,21 @@
         "Docker rebuild, health/readiness и commit f747ec6"
       ],
       "status": "recorded_summary"
+    },
+    {
+      "id": "2026-12-19-postgresql-rls-security-audit",
+      "title": "Аудит PostgreSQL grants и проектирование RLS-контекста",
+      "file": "conversations/2026-12-19-postgresql-rls-security-audit.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Read-only inspection of PostgreSQL roles, memberships, schemas and effective privileges",
+        "Confirmed broad app_owner default privileges for future app_api table and sequence access",
+        "Verified no business tables, application functions or RLS policies exist yet",
+        "Detected inherited TEMP privilege through PUBLIC and confirmed pgcrypto is available but not installed",
+        "Designed signed per-transaction HMAC identity context stored in a private table; raw GUC is not trusted",
+        "Documented least-privilege grants, FORCE RLS, SECURITY DEFINER hardening and adversarial test requirements"
+      ],
+      "status": "recorded_summary"
     }
   ]
 }

@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Исправленная последовательность: 1-35 - «Оценка репозитория DiaryTrader» (основной диалог и продолжения 1-34); 36 - основной диалог «Локальный ИИ для кодинга»; 37-102 - продолжения «Локальный ИИ для кодинга (1)-(66)»; 103 и далее - другие диалоги проекта. Содержимое импортированных диалогов сохранено без изменений; прежние неверные номера исправлены. Незаполненные места остаются placeholders."
   },
-  "save_count": 74,
+  "save_count": 75,
   "conversations": [
     {
       "conversation_number": 1,
@@ -2219,6 +2219,55 @@
         }
       ],
       "notes": "Telegram initData verifier now rejects duplicate URL-decoded query parameter names and duplicate top-level user.id JSON properties, including escaped-equivalent keys. auth_date must be a safe integer. Added 11 adversarial tests. Full backend suite 104/104; typecheck, lint, build, npm audit (0 vulnerabilities), diff check PASS. Docker backend rebuilt and restarted; db/backend healthy; /health and /ready HTTP 200; jose@4.15.9 confirmed. Commit f747ec63e3a542bce47dadcbb21c09469b2d46d4 pushed to main. No database changes."
+    },
+    {
+      "conversation_number": 109,
+      "status": "indexed",
+      "conversation_id": "chat-2026-12-19-06",
+      "title": "Аудит PostgreSQL grants и проектирование RLS-контекста",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 75,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Давай"
+        },
+        {
+          "sequence": 2,
+          "save_number": 75,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Продолжаю с read-only аудитом PostgreSQL: проверяю миграции, роли, эффективные права, default privileges, объекты и возможный механизм безопасного RLS-контекста. Базу и Docker-данные не изменяю."
+        },
+        {
+          "sequence": 3,
+          "save_number": 75,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Подтверждена проблема в 0002_app_schema: app_api автоматически получает SELECT/INSERT/UPDATE/DELETE на все будущие таблицы и USAGE/SELECT на все будущие последовательности в app. Фактические роли ограничены: app_api и app_owner не имеют административных атрибутов и членств; app_api не владеет объектами, не имеет CREATE в app/public и не имеет доступа к app_meta. Бизнес-таблиц, функций и RLS-политик пока нет. app_api наследует TEMP из ACL PUBLIC на базе. pgcrypto доступен, но не установлен."
+        },
+        {
+          "sequence": 4,
+          "save_number": 75,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Подготовлен проект RLS-контекста: backend после проверки Telegram initData/JWT подписывает HMAC-утверждение с Telegram ID и идентификатором текущей транзакции; SECURITY DEFINER setter проверяет подпись и сохраняет контекст в закрытой таблице app_private по backend PID + transaction ID; getter отдаёт идентификатор только для текущей транзакции. GUC не используется как доверенный источник. Контекст устанавливается один раз на транзакцию; все запросы выполняются через один PoolClient. Это предложение, не реализация."
+        },
+        {
+          "sequence": 5,
+          "save_number": 75,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Создан project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md. Следующий шаг: отдельная forward migration для отзыва широких default privileges, тесты отсутствия автоматических grants, затем adversarial-тесты защищённого контекста и RLS. До проверки этих механизмов бизнес-таблицы не создавать. Изменений в БД и исходном коде не было."
+        }
+      ],
+      "notes": "Read-only PostgreSQL security audit completed against the local PostgreSQL 16 database. Confirmed migration 0002 grants app_api blanket SELECT/INSERT/UPDATE/DELETE on all future app tables and USAGE/SELECT on all future sequences through schema-specific default privileges. Current roles app_api/app_owner are restricted, have no memberships, app_api owns no objects, app_meta is inaccessible to app_api, and no business tables/functions or RLS policies exist. app_api inherits TEMP on the database from PUBLIC. pgcrypto is available but not installed. No DB, source-code, role, ACL, migration, volume or container changes were made. Added project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md with a proposed signed per-transaction HMAC identity assertion stored in a private table and read by SECURITY DEFINER functions; raw caller-settable GUC is explicitly not trusted."
     }
   ],
   "unassigned_conversations": [
