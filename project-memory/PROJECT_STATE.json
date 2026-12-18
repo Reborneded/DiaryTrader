@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0.0",
   "project": "DiaryTrader",
-  "updated_at": "2026-12-18",
+  "updated_at": "2026-12-19",
   "repository": {
     "full_name": "Reborneded/DiaryTrader",
     "url": "https://github.com/Reborneded/DiaryTrader",
     "primary_branch": "main",
-    "verified_head_commit": "325f6bb0d506f73919659839a3e47253de2d1355",
-    "verified_head_commit_message": "Update DiaryTrader backend and migration runner",
-    "verified_head_commit_date": "2026-12-17T21:25:51Z"
+    "verified_head_commit": "26e345a0254493eee88ae60f82c32610dab99662",
+    "verified_head_commit_message": "Remove temporary commit probe table via forward migration",
+    "verified_head_commit_date": "2026-12-18T20:39:20Z"
   },
   "purpose": "Telegram Mini App trading diary for recording and reviewing trades.",
   "product_constraints": {
@@ -135,28 +135,28 @@
     }
   },
   "current_work_stage": {
-    "name": "Stage 1 - technical remediation planning",
+    "name": "Stage 1 - controlled remediation",
     "plan_prepared": true,
-    "implementation_started": false,
+    "implementation_started": true,
     "tasks": [
-      "Synchronize backend package.json and package-lock.json; verify npm ci.",
-      "Inspect the local PostgreSQL Docker volume and migration history before deciding the fate of 0003_commit_probe.",
-      "Review PostgreSQL grants and default privileges.",
-      "Replace unsafe rollback behavior with a data-safe migration policy.",
-      "Fix backend scripts and include omitted tests.",
+      "Inspect PostgreSQL container, persistent volume and app_meta.schema_migrations read-only when Docker is available; do not apply migrations without explicit authorization.",
+      "Review and correct the jose package.json/package-lock.json mismatch after approval; verify clean npm ci.",
+      "Review PostgreSQL default privileges and design least-privilege grants together with future RLS policies.",
+      "Add strict JWT claim validation and adversarial Telegram initData tests.",
+      "Fix backend scripts and include omitted keys/startup tests in the standard test command.",
       "Correct CI branch trigger and add frontend/backend validation.",
-      "Reconcile root README, backend README, and AUTH_ARCHITECTURE_SPEC.md with actual code.",
+      "Reconcile root README and AUTH_ARCHITECTURE_SPEC.md with actual code.",
       "Address frontend validation, localStorage failure semantics, viewport scaling, and package metadata."
     ]
   },
   "unresolved_environment_state": {
-    "local_docker_postgres": "User said the PC was powered off; database is believed to persist, but current container/volume state has not been checked.",
+    "local_docker_postgres": "On 2026-12-19 Docker Desktop Linux engine was not running; docker compose ps could not connect to the Docker API. No DB query was made. Applied migration history remains unknown.",
     "test_proxy_port": {
       "known": "User supplied a PowerShell command that replaces the string 55678 with 40000 in .\\\\test-artifacts\\\\commit-ack-proxy-0004.mjs.",
       "interpretation": "This edits a test proxy artifact only; it does not itself change PostgreSQL configuration.",
       "unverified": "The exact listener/forwarding semantics of port 40000 have not been independently re-inspected in this conversation."
     },
-    "migration_0003": "Do not run migrations, delete, rename, or renumber 0003_commit_probe until local database migration history and any other applied environments are understood."
+    "migration_0003": "Migration 0003_commit_probe is retained unchanged. New migration 0004_remove_commit_probe was added and pushed; its up drops app.commit_probe IF EXISTS, and its down is a no-op (SELECT 1) so rollback does not recreate the diagnostic table. 0004 has NOT been applied to any database in this work. Inspect applied history read-only before any migration command."
   },
   "operating_rules": [
     "Read current source directly from GitHub before making technical claims about implementation.",
@@ -166,5 +166,5 @@
     "Do not edit GitHub source, database state, or push implementation changes without explicit user authorization.",
     "Keep DiaryTrader separate from the user's unrelated Reborned VPS project."
   ],
-  "next_step": "When the user next starts the local environment, inspect Docker Desktop/PostgreSQL container and volume read-only, then inspect applied migration history before deciding how to handle 0003_commit_probe."
+  "next_step": "When Docker Desktop is available, inspect the PostgreSQL container and app_meta.schema_migrations read-only. Do not apply 0004 until the user explicitly authorizes the DB change. Then review the jose lockfile mismatch and JWT claim validation."
 }
