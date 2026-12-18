@@ -47,6 +47,12 @@ export interface SuccessorKeyConfig {
   readonly keyBase64: string;
 }
 
+/** A dedicated AES-256-GCM key used only for short-lived login recovery escrow. */
+export interface LoginEscrowKeyConfig {
+  readonly kid: string;
+  readonly keyBase64: string;
+}
+
 /** Optional authentication configuration (S2). */
 export interface AuthConfig {
   /** Telegram bot token; the HMAC secret for `initData` verification. */
@@ -59,12 +65,22 @@ export interface AuthConfig {
   readonly jwtActiveKid: string;
   /** Successor keys; the first entry is the active encryption key. */
   readonly refreshSuccessorKeys: readonly SuccessorKeyConfig[];
+  /** Login escrow keys; the first entry is the active encryption key. */
+  readonly loginEscrowKeys: readonly LoginEscrowKeyConfig[];
+  /** Dedicated keyed fingerprint secret for verified Telegram initData. */
+  readonly initDataFingerprintKeyBase64: string;
+  /** Dedicated CSRF token signing key ID. */
+  readonly csrfSigningKeyId: string;
+  /** Dedicated 32-byte CSRF token signing key. */
+  readonly csrfSigningKeyBase64: string;
   /** Base64-encoded 32-byte key used to sign the cookie-probe cookie. */
   readonly probeKeyBase64: string;
   /** Key id for the database RLS-context HMAC key. */
   readonly rlsContextKeyId: string;
   /** Base64-encoded 32-byte database RLS-context HMAC key. */
   readonly rlsContextKeyBase64: string;
+  /** Explicit SameSite policy; deployment must verify supported Telegram WebViews. */
+  readonly cookieSameSite: 'lax' | 'strict' | 'none';
   /** Allowed origins for state-changing cookie-authenticated requests. */
   readonly allowedOrigins: readonly string[];
 }
@@ -111,6 +127,11 @@ const AUTH_PRESENCE_NAMES = [
   'JWT_PUBLIC_KEY_PEM',
   'JWT_ACTIVE_KID',
   'REFRESH_SUCCESSOR_KEYS',
+  'LOGIN_ESCROW_KEYS',
+  'INITDATA_FINGERPRINT_KEY_BASE64',
+  'CSRF_SIGNING_KEY_ID',
+  'CSRF_SIGNING_KEY_BASE64',
+  'AUTH_COOKIE_SAME_SITE',
   'PROBE_COOKIE_KEY_BASE64',
   'RLS_CONTEXT_HMAC_KEY_ID',
   'RLS_CONTEXT_HMAC_KEY_BASE64',
@@ -264,6 +285,29 @@ function parseSuccessorKeys(raw: string, problems: string[]): SuccessorKeyConfig
     }
     seen.add(kid);
     keys.push({ kid, keyBase64 });
+  }
+  return keys;
+}
+
+/** Parses LOGIN_ESCROW_KEYS (JSON array of { kid, keyBase64 }). */
+function parseLoginEscrowKeys(raw: string, problems: string[]): LoginEscrowKeyConfig[] {
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { problems.push('LOGIN_ESCROW_KEYS must be valid JSON'); return []; }
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    problems.push('LOGIN_ESCROW_KEYS must be a non-empty JSON array'); return [];
+  }
+  const keys: LoginEscrowKeyConfig[] = [];
+  const seen = new Set<string>();
+  for (const item of parsed) {
+    const record = (item ?? {}) as Record<string, unknown>;
+    const kid = typeof record.kid === 'string' ? record.kid.trim() : '';
+    const keyBase64 = typeof record.keyBase64 === 'string' ? record.keyBase64.trim() : '';
+    if (kid === '' || keyBase64 === '') { problems.push('LOGIN_ESCROW_KEYS entries must contain non-empty kid and keyBase64'); continue; }
+    if (!isValidKid(kid)) { problems.push('LOGIN_ESCROW_KEYS kid has an invalid format'); continue; }
+    if (seen.has(kid)) { problems.push('LOGIN_ESCROW_KEYS kid values must be unique'); continue; }
+    const decoded = decodeBase64Strict(keyBase64);
+    if (decoded === undefined || decoded.length !== 32) { problems.push('LOGIN_ESCROW_KEYS entries must contain a base64-encoded 32-byte key'); continue; }
+    seen.add(kid); keys.push({ kid, keyBase64 });
   }
   return keys;
 }
@@ -453,6 +497,19 @@ function readAuthConfig(
   const refreshSuccessorKeys =
     successorRaw === undefined ? [] : parseSuccessorKeys(successorRaw, problems);
 
+  const loginEscrowRaw = readOptionalValue(env, 'LOGIN_ESCROW_KEYS');
+  if (loginEscrowRaw === undefined) problems.push('LOGIN_ESCROW_KEYS is required');
+  const loginEscrowKeys = loginEscrowRaw === undefined ? [] : parseLoginEscrowKeys(loginEscrowRaw, problems);
+  const initDataFingerprintKeyBase64 = readOptionalValue(env, 'INITDATA_FINGERPRINT_KEY_BASE64');
+  if (initDataFingerprintKeyBase64 === undefined) problems.push('INITDATA_FINGERPRINT_KEY_BASE64 is required');
+  else { const decoded = decodeBase64Strict(initDataFingerprintKeyBase64); if (decoded === undefined || decoded.length !== 32) problems.push('INITDATA_FINGERPRINT_KEY_BASE64 must be a base64-encoded 32-byte key'); }
+  const csrfSigningKeyId = readOptionalValue(env, 'CSRF_SIGNING_KEY_ID');
+  if (csrfSigningKeyId === undefined) problems.push('CSRF_SIGNING_KEY_ID is required');
+  else if (!isValidKid(csrfSigningKeyId)) problems.push('CSRF_SIGNING_KEY_ID has an invalid format');
+  const csrfSigningKeyBase64 = readOptionalValue(env, 'CSRF_SIGNING_KEY_BASE64');
+  if (csrfSigningKeyBase64 === undefined) problems.push('CSRF_SIGNING_KEY_BASE64 is required');
+  else { const decoded = decodeBase64Strict(csrfSigningKeyBase64); if (decoded === undefined || decoded.length !== 32) problems.push('CSRF_SIGNING_KEY_BASE64 must be a base64-encoded 32-byte key'); }
+
   const probeKeyBase64 = readOptionalValue(env, 'PROBE_COOKIE_KEY_BASE64');
   if (probeKeyBase64 === undefined) {
     problems.push('PROBE_COOKIE_KEY_BASE64 is required');
@@ -479,6 +536,11 @@ function readAuthConfig(
       problems.push('RLS_CONTEXT_HMAC_KEY_BASE64 must be a base64-encoded 32-byte key');
     }
   }
+
+  const cookieSameSiteRaw = readOptionalValue(env, 'AUTH_COOKIE_SAME_SITE');
+  const cookieSameSite = cookieSameSiteRaw === undefined ? undefined : cookieSameSiteRaw.toLowerCase();
+  if (cookieSameSite === undefined) problems.push('AUTH_COOKIE_SAME_SITE is required');
+  else if (!['lax', 'strict', 'none'].includes(cookieSameSite)) problems.push('AUTH_COOKIE_SAME_SITE must be lax, strict or none');
 
   const allowedOrigins = parseAllowedOrigins(
     readOptionalValue(env, 'ALLOWED_ORIGINS'),
@@ -515,7 +577,9 @@ function readAuthConfig(
     resolvedActiveKid === undefined ||
     probeKeyBase64 === undefined ||
     rlsContextKeyId === undefined ||
-    rlsContextKeyBase64 === undefined
+    rlsContextKeyBase64 === undefined || loginEscrowKeys.length === 0 ||
+    initDataFingerprintKeyBase64 === undefined || csrfSigningKeyId === undefined ||
+    csrfSigningKeyBase64 === undefined || cookieSameSite === undefined
   ) {
     return undefined;
   }
@@ -527,9 +591,14 @@ function readAuthConfig(
     jwtKeys,
     jwtActiveKid: resolvedActiveKid,
     refreshSuccessorKeys,
+    loginEscrowKeys,
+    initDataFingerprintKeyBase64,
+    csrfSigningKeyId,
+    csrfSigningKeyBase64,
     probeKeyBase64,
     rlsContextKeyId,
     rlsContextKeyBase64,
+    cookieSameSite: cookieSameSite as 'lax' | 'strict' | 'none',
     allowedOrigins,
   };
 }

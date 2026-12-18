@@ -22,9 +22,14 @@ const config: AuthConfig = {
   refreshSuccessorKeys: [
     { kid: 'successor', keyBase64: Buffer.alloc(32, 1).toString('base64') },
   ],
+  loginEscrowKeys: [{ kid: 'escrow', keyBase64: Buffer.alloc(32, 4).toString('base64') }],
+  initDataFingerprintKeyBase64: Buffer.alloc(32, 5).toString('base64'),
+  csrfSigningKeyId: 'csrf-v1',
+  csrfSigningKeyBase64: Buffer.alloc(32, 6).toString('base64'),
   probeKeyBase64: Buffer.alloc(32, 2).toString('base64'),
   rlsContextKeyId: 'rls-v1',
   rlsContextKeyBase64: Buffer.alloc(32, 3).toString('base64'),
+  cookieSameSite: 'lax',
   allowedOrigins: ['https://example.test'],
 };
 
@@ -118,4 +123,11 @@ test('rejects an iat more than the allowed clock skew in the future', async () =
   const now = Math.floor(Date.now() / 1000);
   const token = await makeToken(validPayload({ iat: now + 61, exp: now + 361 }));
   await assert.rejects(() => verifyAccessToken(keys, config, token), /too far in the future/);
+});
+
+test('rejects an access token issued more than five minutes plus clock skew ago', async () => {
+  const { keys } = await setup();
+  const now = Math.floor(Date.now() / 1000);
+  const token = await makeToken(validPayload({ iat: now - 361, exp: now - 61 }));
+  await assert.rejects(() => verifyAccessToken(keys, config, token));
 });

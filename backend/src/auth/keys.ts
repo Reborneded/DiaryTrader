@@ -38,6 +38,12 @@ export interface SuccessorKeyMaterial {
   readonly key: Buffer;
 }
 
+export interface LoginEscrowKeyMaterial {
+  readonly kid: string;
+  /** 32-byte AES-256-GCM key, never reused for successor encryption. */
+  readonly key: Buffer;
+}
+
 export interface AuthKeys {
   readonly jwtKeys: readonly JwtKeyMaterial[];
   readonly jwtKeyById: ReadonlyMap<string, JwtKeyMaterial>;
@@ -45,6 +51,12 @@ export interface AuthKeys {
   readonly successorKeys: readonly SuccessorKeyMaterial[];
   readonly successorKeyById: ReadonlyMap<string, SuccessorKeyMaterial>;
   readonly activeSuccessorKid: string;
+  readonly loginEscrowKeys: readonly LoginEscrowKeyMaterial[];
+  readonly loginEscrowKeyById: ReadonlyMap<string, LoginEscrowKeyMaterial>;
+  readonly activeLoginEscrowKid: string;
+  readonly initDataFingerprintKey: Buffer;
+  readonly csrfSigningKeyId: string;
+  readonly csrfSigningKey: Buffer;
   readonly probeKey: Buffer;
   readonly rlsContextKey: RlsContextSigningKey;
 }
@@ -160,6 +172,24 @@ export async function loadAuthKeys(config: AuthConfig): Promise<AuthKeys> {
     throw new AuthKeyError('Refresh successor key ids must be unique');
   }
 
+  if (config.loginEscrowKeys.length === 0) throw new AuthKeyError('At least one login escrow key is required');
+  const loginEscrowKeys: LoginEscrowKeyMaterial[] = config.loginEscrowKeys.map((key) => {
+    if (!/^[A-Za-z0-9._-]{1,64}$/.test(key.kid)) throw new AuthKeyError('Login escrow key id has an invalid format');
+    const decoded = decodeBase64Strict(key.keyBase64);
+    if (decoded === undefined || decoded.length !== 32) {
+      throw new AuthKeyError('Login escrow key ' + key.kid + ' must be a 32-byte AES-256 key');
+    }
+    return { kid: key.kid, key: decoded };
+  });
+  const loginEscrowKeyById = new Map(loginEscrowKeys.map((key) => [key.kid, key] as const));
+  if (loginEscrowKeyById.size !== loginEscrowKeys.length) throw new AuthKeyError('Login escrow key ids must be unique');
+  const activeLoginEscrow = loginEscrowKeys[0] as LoginEscrowKeyMaterial;
+  const initDataFingerprintKey = decodeBase64Strict(config.initDataFingerprintKeyBase64);
+  if (initDataFingerprintKey === undefined || initDataFingerprintKey.length !== 32) throw new AuthKeyError('INITDATA_FINGERPRINT_KEY_BASE64 must be a 32-byte key');
+  if (!/^[A-Za-z0-9._-]{1,64}$/.test(config.csrfSigningKeyId)) throw new AuthKeyError('CSRF_SIGNING_KEY_ID has an invalid format');
+  const csrfSigningKey = decodeBase64Strict(config.csrfSigningKeyBase64);
+  if (csrfSigningKey === undefined || csrfSigningKey.length !== 32) throw new AuthKeyError('CSRF_SIGNING_KEY_BASE64 must be a 32-byte key');
+
   const probeKey = decodeBase64Strict(config.probeKeyBase64);
   if (probeKey === undefined || probeKey.length !== 32) {
     throw new AuthKeyError('PROBE_COOKIE_KEY_BASE64 must be a 32-byte key');
@@ -188,6 +218,12 @@ export async function loadAuthKeys(config: AuthConfig): Promise<AuthKeys> {
     successorKeys,
     successorKeyById,
     activeSuccessorKid: activeSuccessor.kid,
+    loginEscrowKeys,
+    loginEscrowKeyById,
+    activeLoginEscrowKid: activeLoginEscrow.kid,
+    initDataFingerprintKey,
+    csrfSigningKeyId: config.csrfSigningKeyId,
+    csrfSigningKey,
     probeKey,
     rlsContextKey: { keyId: config.rlsContextKeyId, secret: rlsContextSecret },
   };

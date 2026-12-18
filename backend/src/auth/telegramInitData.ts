@@ -49,6 +49,8 @@ export interface TelegramUserData {
 export interface VerifiedInitData {
   readonly user: TelegramUserData;
   readonly authDate: number;
+  /** Canonical sorted Telegram data-check string, retained only in process memory. */
+  readonly dataCheckString?: string;
 }
 
 export class InitDataError extends Error {
@@ -284,6 +286,7 @@ export function verifyInitData(
 
   return {
     authDate,
+    dataCheckString,
     user: {
       id: assertValidTelegramId(idResult.value),
       username: optionalString(userRecord, 'username'),

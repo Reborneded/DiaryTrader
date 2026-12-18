@@ -22,6 +22,13 @@ function authEnvironment(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
     REFRESH_SUCCESSOR_KEYS: JSON.stringify([
       { kid: 'successor', keyBase64: Buffer.alloc(32, 1).toString('base64') },
     ]),
+    LOGIN_ESCROW_KEYS: JSON.stringify([
+      { kid: 'escrow', keyBase64: Buffer.alloc(32, 4).toString('base64') },
+    ]),
+    INITDATA_FINGERPRINT_KEY_BASE64: Buffer.alloc(32, 5).toString('base64'),
+    CSRF_SIGNING_KEY_ID: 'csrf-v1',
+    CSRF_SIGNING_KEY_BASE64: Buffer.alloc(32, 6).toString('base64'),
+    AUTH_COOKIE_SAME_SITE: 'lax',
     PROBE_COOKIE_KEY_BASE64: Buffer.alloc(32, 2).toString('base64'),
     RLS_CONTEXT_HMAC_KEY_ID: 'rls-v1',
     RLS_CONTEXT_HMAC_KEY_BASE64: Buffer.alloc(32, 3).toString('base64'),
@@ -204,4 +211,16 @@ test('loadConfig rejects an invalid migration URL scheme', () => {
       }),
     /MIGRATIONS_DATABASE_URL must start with/,
   );
+});
+
+test('rejects a malformed login escrow key list', () => {
+  assert.throws(() => loadConfig(authEnvironment({ LOGIN_ESCROW_KEYS: 'not-json' })), /LOGIN_ESCROW_KEYS must be valid JSON/);
+});
+
+test('rejects a malformed initData fingerprint key', () => {
+  assert.throws(() => loadConfig(authEnvironment({ INITDATA_FINGERPRINT_KEY_BASE64: 'invalid' })), /INITDATA_FINGERPRINT_KEY_BASE64 must be a base64-encoded 32-byte key/);
+});
+
+test('rejects a malformed CSRF signing key id', () => {
+  assert.throws(() => loadConfig(authEnvironment({ CSRF_SIGNING_KEY_ID: 'bad|kid' })), /CSRF_SIGNING_KEY_ID has an invalid format/);
 });

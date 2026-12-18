@@ -182,3 +182,146 @@ export async function withTelegramRlsContext<T>(
     client.release(destroyClient ? true : undefined);
   }
 }
+
+
+export interface LoginRecoveryIdentity {
+  readonly sessionId: string;
+  readonly userId: string;
+  readonly telegramUserId: string;
+  readonly initialRefreshTokenId: string;
+}
+
+export type TelegramLoginContextOutcome<T> =
+  | { readonly kind: 'created'; readonly value: T }
+  | { readonly kind: 'recovered'; readonly value: T };
+
+/**
+ * Atomically claims a verified initData fingerprint before creating a user or
+ * session. A conflicting request can recover the same initial credential pair
+ * only when both independent client proof hashes still match and the original
+ * refresh token has not yet been rotated.
+ */
+export async function withTelegramLoginContext<T>(
+  pool: Pool,
+  verified: VerifiedInitData,
+  signingKey: RlsContextSigningKey,
+  fingerprint: string,
+  idempotencyKeyHash: Buffer,
+  recoverySecretHash: Buffer,
+  create: (client: PoolClient, userId: string) => Promise<T>,
+  recover: (client: PoolClient, identity: LoginRecoveryIdentity) => Promise<T>,
+): Promise<TelegramLoginContextOutcome<T>> {
+  if (
+    !/^[0-9a-f]{64}$/.test(fingerprint) ||
+    idempotencyKeyHash.length !== 32 ||
+    recoverySecretHash.length !== 32
+  ) {
+    throw new Error('Invalid Telegram login recovery context');
+  }
+
+  const client = await pool.connect();
+  let transactionStarted = false;
+  let commitAttempted = false;
+  let destroyClient = false;
+
+  try {
+    try {
+      await client.query('BEGIN');
+      transactionStarted = true;
+    } catch (error) {
+      destroyClient = true;
+      throw error;
+    }
+
+    await client.query(
+      "SELECT set_config('app.bootstrap_initdata_fingerprint', $1, true)",
+      [fingerprint],
+    );
+
+    const claim = await client.query(
+      "INSERT INTO app.auth_initdata_replays " +
+      "(fingerprint, idempotency_key_hash, recovery_secret_hash, status, expires_at) " +
+      "VALUES ($1, $2, $3, 'pending', LEAST(statement_timestamp() + interval '5 minutes', to_timestamp($4::double precision))) " +
+      'ON CONFLICT (fingerprint) DO NOTHING RETURNING fingerprint',
+      [
+        fingerprint,
+        idempotencyKeyHash,
+        recoverySecretHash,
+        verified.authDate + 300,
+      ],
+    );
+
+    if (claim.rowCount === 1) {
+      const userId = await resolveTelegramUser(client, verified, signingKey);
+      await installRlsContext(client, userId, verified.user.id, signingKey);
+      const value = await create(client, userId);
+
+      commitAttempted = true;
+      await client.query('COMMIT');
+      transactionStarted = false;
+      return { kind: 'created', value };
+    }
+
+    // Non-locking candidate discovery only. The callback then locks session,
+    // refresh-token row, and replay row in the global order.
+    const candidateResult = await client.query<{
+      session_id: string;
+      initial_refresh_token_id: string;
+    }>(
+      'SELECT session_id::text, initial_refresh_token_id::text ' +
+      'FROM app.auth_initdata_replays WHERE fingerprint = $1',
+      [fingerprint],
+    );
+    const candidate = candidateResult.rows[0];
+    if (candidate === undefined) {
+      throw new Error('Authentication required');
+    }
+
+    const identityResult = await client.query<{
+      session_id: string;
+      user_id: string;
+      telegram_user_id: string;
+    }>(
+      'SELECT session_id::text, user_id::text, telegram_user_id::text ' +
+      'FROM app_security.lookup_login_recovery_session($1, $2, $3)',
+      [fingerprint, idempotencyKeyHash, recoverySecretHash],
+    );
+    const resolved = identityResult.rows[0];
+    if (resolved === undefined || resolved.session_id !== candidate.session_id) {
+      throw new Error('Authentication required');
+    }
+
+    const identity: LoginRecoveryIdentity = {
+      sessionId: resolved.session_id,
+      userId: resolved.user_id,
+      telegramUserId: resolved.telegram_user_id,
+      initialRefreshTokenId: candidate.initial_refresh_token_id,
+    };
+    await installRlsContext(
+      client,
+      identity.userId,
+      identity.telegramUserId,
+      signingKey,
+    );
+    const value = await recover(client, identity);
+
+    commitAttempted = true;
+    await client.query('COMMIT');
+    transactionStarted = false;
+    return { kind: 'recovered', value };
+  } catch (error) {
+    if (commitAttempted) {
+      destroyClient = true;
+    } else if (transactionStarted) {
+      try {
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+      } catch {
+        destroyClient = true;
+      }
+    }
+    throw error;
+  } finally {
+    client.release(destroyClient ? true : undefined);
+  }
+}

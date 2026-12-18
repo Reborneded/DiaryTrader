@@ -39,10 +39,15 @@ function makeAuthConfig(
     refreshSuccessorKeys: [
       { kid: 'successor', keyBase64: Buffer.alloc(32, 1).toString('base64') },
     ],
-    probeKeyBase64: Buffer.alloc(32, 2).toString('base64'),
+    loginEscrowKeys: [{ kid: 'escrow', keyBase64: Buffer.alloc(32, 4).toString('base64') }],
+  initDataFingerprintKeyBase64: Buffer.alloc(32, 5).toString('base64'),
+  csrfSigningKeyId: 'csrf-v1',
+  csrfSigningKeyBase64: Buffer.alloc(32, 6).toString('base64'),
+  probeKeyBase64: Buffer.alloc(32, 2).toString('base64'),
     rlsContextKeyId: 'rls-v1',
     rlsContextKeyBase64: Buffer.alloc(32, 3).toString('base64'),
-    allowedOrigins: ['https://example.test'],
+    cookieSameSite: 'lax',
+  allowedOrigins: ['https://example.test'],
     ...overrides,
   };
 }

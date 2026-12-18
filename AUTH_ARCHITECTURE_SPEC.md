@@ -620,16 +620,37 @@ The following require explicit confirmation or deployment evidence:
 
 | Decision | Proposed value | Status |
 |---|---|---|
-| Telegram login retry | Unique keyed initData fingerprint; one session; same proof recovers initial refresh+binding pair from short-lived escrow only while the initial token remains current | Requires owner confirmation |
-| Login escrow synchronization | Escrow both initial refresh and binding credentials; invalidate in the same transaction as first rotation, logout, revoke, or expiry cleanup | Requires owner confirmation |
-| Refresh binding | Require matching cookie on every refresh; store digest and enforce binding_expires_at no later than absolute session expiry; clear on revoke | Proposed; WebView compatibility requires confirmation |
-| Refresh retry window | Existing 15 seconds maximum; binding cookie is required; request ID is correlation only | Requires owner confirmation |
-| Reuse detection | After retry window, revoke the affected session family; audit safely; no automatic account-wide revoke | Requires owner confirmation |
-| Access token revocation | 5-minute JWT; local verification for ordinary APIs, DB session check for refresh/logout/high-risk paths | Requires owner confirmation |
+| Telegram login retry | Unique keyed initData fingerprint; same proof recovers initial refresh+binding pair only while the initial token remains current | Implementation basis accepted 2026-12-19; recovery UX and Telegram WebView compatibility pending |
+| Login escrow synchronization | Escrow both initial refresh and binding credentials; invalidate in the same transaction as first rotation, logout, revoke, or expiry cleanup | Implemented and integration-tested; production key provisioning/retention pending |
+| Refresh binding | Require matching cookie on every refresh; store digest and enforce binding_expires_at no later than absolute session expiry; clear on revoke | Confirmed 2026-12-19; implemented and integration-tested; WebView compatibility pending |
+| Refresh retry window | 15 seconds maximum; binding cookie is required; request ID is correlation only | Confirmed 2026-12-19; implemented and integration-tested |
+| Reuse detection | After retry window, revoke only the affected session family; audit safely; no automatic account-wide revoke | Confirmed 2026-12-19; implemented and integration-tested |
+| Access token revocation | 5-minute JWT; local verification for ordinary APIs, DB session check for refresh/logout/high-risk paths | Confirmed 2026-12-19; JWT lifetime/claims enforced; middleware wiring pending |
 | Logout fallback | Separate access-JWT and refresh+binding logout routes; never accept caller-supplied session ID | Confirmed for specification |
 | Deployment topology | Same-origin HTTPS reverse proxy; frontend and API share one public origin | Confirmed 2026-12-19; concrete host/proxy details pending |
-| SameSite | Explicitly configured only after Telegram WebView behavior is verified | Pending; same-origin topology alone does not settle it |
+| SameSite | Explicitly configured only after Telegram WebView behavior is verified | Pending; AUTH_COOKIE_SAME_SITE is required and has no default |
 | RLS bootstrap | Narrow column grants + per-row bootstrap RLS using server-set verified Telegram ID; then transaction-local user context | Confirmed for specification; custom-GUC trust boundary requires acceptance |
-| CSRF lifecycle | Anonymous bootstrap; session-bound token on login/recovery; stable across refresh; reissue via safe GET; invalidate on revoke/expiry | Proposed; key provisioning and WebView/Origin compatibility require confirmation |
+| CSRF lifecycle | Anonymous bootstrap; session-bound token on login/recovery; stable across refresh; reissue via safe GET; invalidate on revoke/expiry | Crypto and HTTP boundary helpers implemented; routes, key provisioning and WebView/Origin verification pending |
 | Audit logging | Minimal critical audit rows in the state transaction plus sanitized operational logs; no outbox | Proposed; retention and operator access require confirmation |
-| Rate limiting | Prefer centralized ingress; otherwise atomic PostgreSQL counters using existing dependency; no new cache until justified | Proposed; thresholds require tuning |
+| Rate limiting | Prefer centralized ingress; otherwise atomic PostgreSQL counters using existing dependency; no new cache until justified | Blocked on owner decision: reverse-proxy shared limits or PostgreSQL counters |
+
+## 18. Implementation status (2026-12-19)
+
+### Implemented locally
+
+- Migrations 0010-0012 are applied after 0001-0009. Migration 0010 adds sessions, refresh_tokens, auth_initdata_replays and append-only auth_audit_events with ENABLE + FORCE RLS and narrow app_api grants.
+- Migration 0011 adds explicit maintenance RLS policies for app_owner only. app_owner remains NOBYPASSRLS; app_api receives no maintenance policy.
+- Migration 0012 adds three narrow app_owner-owned SECURITY DEFINER lookup functions: access JWT user/session identity, refresh-token plus binding-cookie identity, and login-recovery proof identity. PUBLIC EXECUTE is revoked and app_api receives exact EXECUTE grants only.
+- Backend modules implement keyed initData fingerprints, independent 256-bit refresh-binding values, AES-256-GCM login recovery escrow for both initial cookies, anonymous and session-bound signed CSRF tokens, identity-context wrappers, session creation, refresh rotation, bounded retry recovery, session-family replay revocation and logout.
+- HTTP boundary helpers implement exact Origin allowlisting, duplicate-header/cookie rejection, strict flat JSON parsing, host-only cookies without Domain, explicit SameSite, HttpOnly refresh/binding cookies and a readable CSRF cookie.
+- Access JWT remains ES256, five minutes maximum, and is intended for frontend memory only.
+- Local PostgreSQL integration tests cover initial login claim, lost-response recovery, first refresh, same-successor retry, replay after the retry window, family revocation, logout and tenant isolation.
+
+### Not yet activated
+
+- Auth HTTP routes are not yet wired into the router. No live Telegram login, refresh, logout or JWKS endpoint is available yet.
+- No production Telegram bot token or persistent auth secrets have been provisioned. Do not paste secrets into chat; configure them locally through approved secret storage.
+- AUTH_COOKIE_SAME_SITE is an explicit required setting with no default. Do not choose it until cookie and Origin behavior is tested in supported Telegram WebViews.
+- Rate-limit placement is unresolved. Before exposing auth routes, decide whether the reverse proxy will enforce shared limits for /api/v1/auth/*; otherwise implement PostgreSQL-backed shared counters.
+- Missing-Origin remains rejected by default. Any Telegram client exception requires evidence and a narrowly scoped compatibility test.
+- The local database is non-production. No business tables or permanent tenant policies have been created.

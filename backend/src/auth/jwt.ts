@@ -106,6 +106,9 @@ export async function verifyAccessToken(
   if (iat > nowSeconds + JWT_FUTURE_SKEW_SECONDS) {
     throw new Error('Access token was issued too far in the future');
   }
+  if (nowSeconds - iat > ACCESS_TOKEN_TTL_SECONDS + JWT_FUTURE_SKEW_SECONDS) {
+    throw new Error('Access token issuance time is too old');
+  }
 
   return { sub, sid };
 }
