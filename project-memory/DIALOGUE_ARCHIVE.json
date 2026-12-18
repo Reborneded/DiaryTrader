@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Точное время отправки старых сообщений может быть недоступно. Для таких записей timestamp отражает время регистрации в архиве, а original_timestamp_known=false."
   },
-  "save_count": 3,
+  "save_count": 4,
   "conversations": [
     {
       "conversation_id": "current-chat-2026-12-18-02",
@@ -81,6 +81,28 @@
           "timestamp": "2026-12-18",
           "original_timestamp_known": false,
           "content": "В архиве этот диалог называется **«Сохранение текущего диалога DiaryTrader»**."
+        }
+      ]
+    },
+    {
+      "conversation_id": "current-chat-2026-12-18-02",
+      "title": "Сохранение текущего диалога DiaryTrader",
+      "messages": [
+        {
+          "sequence": 7,
+          "save_number": 4,
+          "role": "user",
+          "timestamp": "2026-12-18",
+          "original_timestamp_known": false,
+          "content": "Нет. Короче, буду задавать по-другому.\nПервым делом, расшируй мне это current-chat-2026-12-18-02"
+        },
+        {
+          "sequence": 8,
+          "save_number": 4,
+          "role": "assistant",
+          "timestamp": "2026-12-18",
+          "original_timestamp_known": false,
+          "content": "`current-chat-2026-12-18-02` можно расшифровать так:\n\n- `current-chat` - текущий диалог;\n- `2026-12-18` - дата: 18 декабря 2026 года;\n- `02` - второй идентификатор чата, созданный для этой даты.\n\nТо есть это технический ID записи, а не название диалога. Понятное название этого диалога нужно хранить отдельно в поле `title`."
         }
       ]
     }
