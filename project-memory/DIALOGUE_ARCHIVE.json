@@ -3,17 +3,599 @@
   "project": "DiaryTrader",
   "description": "Единый хронологический архив сообщений пользователя и ответов ассистента. Новые пары сообщений добавляются в конец и при необходимости сортируются по timestamp.",
   "ordering": {
-    "primary": "timestamp",
-    "secondary": "sequence",
+    "primary": "conversation_number",
+    "secondary": "timestamp",
     "timezone": "Asia/Yekaterinburg",
-    "note": "Точное время отправки старых сообщений может быть недоступно. Для таких записей timestamp отражает время регистрации в архиве, а original_timestamp_known=false."
+    "note": "Основной порядок - исходный порядковый номер диалога. Места 1-83 созданы как placeholders и ожидают импорта исходных JSON. Диалог с номером 84 уже зарегистрирован. Временные метки без подтверждённого исходного времени помечаются original_timestamp_known=false."
   },
-  "save_count": 5,
+  "save_count": 6,
   "conversations": [
     {
+      "conversation_number": 1,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 2,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 3,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 4,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 5,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 6,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 7,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 8,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 9,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 10,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 11,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 12,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 13,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 14,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 15,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 16,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 17,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 18,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 19,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 20,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 21,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 22,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 23,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 24,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 25,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 26,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 27,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 28,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 29,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 30,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 31,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 32,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 33,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 34,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 35,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 36,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 37,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 38,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 39,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 40,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 41,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 42,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 43,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 44,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 45,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 46,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 47,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 48,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 49,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 50,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 51,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 52,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 53,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 54,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 55,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 56,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 57,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 58,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 59,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 60,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 61,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 62,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 63,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 64,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 65,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 66,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 67,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 68,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 69,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 70,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 71,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 72,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 73,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 74,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 75,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 76,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 77,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 78,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 79,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 80,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 81,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 82,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 83,
+      "status": "awaiting_import",
+      "conversation_id": null,
+      "title": null,
+      "messages": []
+    },
+    {
+      "conversation_number": 84,
+      "status": "indexed",
       "conversation_id": "chat-2026-12-18-02",
-      "title": "Сохранение и именование диалогов DiaryTrader",
-      "timestamp_precision": "date_only",
+      "title": "Архивирование и структурирование диалогов DiaryTrader",
       "messages": [
         {
           "sequence": 3,
@@ -39,28 +621,6 @@
           "content": "Сохраню текущий диалог в общий `DIALOGUE_ARCHIVE.json`, продолжив нумерацию с последней записи. Сначала проверю актуальную версию архива в GitHub, чтобы не затереть уже сохранённые записи.\n\nВ прикреплённом файле находится только ссылка на README ветки `testdev`, а не текстовая расшифровка чата. Поэтому сохраню доступные сообщения этой текущей переписки, отмечу время как архивное, а не исходное, и не буду приписывать чату отсутствующую историю.\n\nЗапись выполнена в GitHub."
         },
         {
-          "sequence": 9,
-          "save_number": 5,
-          "role": "user",
-          "timestamp": "2026-12-18",
-          "original_timestamp_known": false,
-          "content": "Ага, смотри. \nТеперь будет так\n\nДелаешь сортировку по датам чтобы было примерно так -       \"conversation_id\": \"chat-2026-12-18-02\",\n\"title\": \"(здесь название нашего диалога)\",\n\nЕсли ты не знаешь название диалога, то ты при первом моем сообщении в этом диалоге назвал чат \"Локальный ИИ для кодинга (48)\"\n\nПоэтому уточни, ты сам название можешь видеть? Или мне при каждом новом диалоге самому придется задавать тебе название?"
-        },
-        {
-          "sequence": 10,
-          "save_number": 5,
-          "role": "assistant",
-          "timestamp": "2026-12-18",
-          "original_timestamp_known": false,
-          "content": "Название чата, которое ChatGPT автоматически показывает в списке диалогов, мне напрямую не доступно. Я вижу сообщения и контекст переписки, поэтому могу сам придумать содержательное название по теме, но не могу проверить, совпадает ли оно с заголовком в интерфейсе.\n\nТебе не обязательно каждый раз задавать название. По умолчанию я буду сам формировать `title` по содержанию первых сообщений. Если ты сообщишь точное название, например «Локальный ИИ для кодинга (48)», использую именно его.\n\nТакже буду использовать формат ID `chat-ГГГГ-ММ-ДД-XX` и сортировать записи по дате, затем по порядковому номеру. Для этого диалога предлагаю ID `chat-2026-12-18-02`."
-        }
-      ]
-    },
-    {
-      "conversation_id": "current-chat-2026-12-18-02",
-      "title": "Сохранение текущего диалога DiaryTrader",
-      "messages": [
-        {
           "sequence": 5,
           "save_number": 3,
           "role": "user",
@@ -75,13 +635,7 @@
           "timestamp": "2026-12-18",
           "original_timestamp_known": false,
           "content": "В архиве этот диалог называется **«Сохранение текущего диалога DiaryTrader»**."
-        }
-      ]
-    },
-    {
-      "conversation_id": "current-chat-2026-12-18-02",
-      "title": "Сохранение текущего диалога DiaryTrader",
-      "messages": [
+        },
         {
           "sequence": 7,
           "save_number": 4,
@@ -97,9 +651,43 @@
           "timestamp": "2026-12-18",
           "original_timestamp_known": false,
           "content": "`current-chat-2026-12-18-02` можно расшифровать так:\n\n- `current-chat` - текущий диалог;\n- `2026-12-18` - дата: 18 декабря 2026 года;\n- `02` - второй идентификатор чата, созданный для этой даты.\n\nТо есть это технический ID записи, а не название диалога. Понятное название этого диалога нужно хранить отдельно в поле `title`."
+        },
+        {
+          "sequence": 9,
+          "save_number": 5,
+          "role": "user",
+          "timestamp": "2026-12-18",
+          "original_timestamp_known": false,
+          "content": "Ага, смотри. \nТеперь будет так\n\nДелаешь сортировку по датам чтобы было примерно так -       \"conversation_id\": \"chat-2026-12-18-02\",\n\"title\": \"(здесь название нашего диалога)\",\n\nЕсли ты не знаешь название диалога, то ты при первом моем сообщении в этом диалоге назвал чат \"Локальный ИИ для кодинга (48)\"\n\nПоэтому уточни, ты сам название можешь видеть? Или мне при каждом новом диалоге самому придется задавать тебе название?"
+        },
+        {
+          "sequence": 10,
+          "save_number": 5,
+          "role": "assistant",
+          "timestamp": "2026-12-18",
+          "original_timestamp_known": false,
+          "content": "Название чата, которое ChatGPT автоматически показывает в списке диалогов, мне напрямую не доступно. Я вижу сообщения и контекст переписки, поэтому могу сам придумать содержательное название по теме, но не могу проверить, совпадает ли оно с заголовком в интерфейсе.\n\nТебе не обязательно каждый раз задавать название. По умолчанию я буду сам формировать `title` по содержанию первых сообщений. Если ты сообщишь точное название, например «Локальный ИИ для кодинга (48)», использую именно его.\n\nТакже буду использовать формат ID `chat-ГГГГ-ММ-ДД-XX` и сортировать записи по дате, затем по порядковому номеру. Для этого диалога предлагаю ID `chat-2026-12-18-02`."
+        },
+        {
+          "sequence": 11,
+          "save_number": 6,
+          "role": "user",
+          "timestamp": "2026-12-18",
+          "original_timestamp_known": false,
+          "content": "Супер!\n\nНам надо привести project-memory/DIALOGUE_ARCHIVE.json к виду, чтобы все было по порядку. То есть, вот этот диалог сейчас 84 по счету. И он должен быть в будущем 84 по списку в этом файле, а перед ним позже попробую заполнить все остальные 83 диалога перед ним, но не просто я попробую, а ты сам заполнишь по порядку"
+        },
+        {
+          "sequence": 12,
+          "save_number": 6,
+          "role": "assistant",
+          "timestamp": "2026-12-18",
+          "original_timestamp_known": false,
+          "content": "Понял. Зафиксирую этот чат как диалог №84. Перед ним должны находиться диалоги №1-83. Сейчас их содержимое ещё не импортировано, поэтому я не буду выдумывать названия, ID или сообщения: оставлю 83 явно помеченных места ожидания. Когда ты передашь JSON-экспорты, я сам разберу их, восстановлю названия и даты из данных и заполню эти места в правильном порядке. Текущий диалог останется №84.\n\nТакже обнаружил, что предыдущие записи этого чата попали в архив под несколькими отдельными объектами. Объединю их в одну запись, чтобы история не дублировалась."
         }
       ]
-    },
+    }
+  ],
+  "unassigned_conversations": [
     {
       "conversation_id": "current-chat-2026-12-18",
       "title": "История проекта DiaryTrader и сохранение контекста",
@@ -120,7 +708,9 @@
           "original_timestamp_known": false,
           "content": "Принял этот порядок работы. Для всех следующих ответов по DiaryTrader буду сохранять в единый файл project-memory/DIALOGUE_ARCHIVE.json пару сообщений: последнее сообщение пользователя перед ответом и сам ответ ассистента. Каждая пара получает последовательный номер сохранения; внутри архива сообщения имеют порядковые номера и временные метки. Записи будут храниться в хронологическом порядке. Если точное исходное время сообщения недоступно, это будет явно отмечено, а не выдумано. После успешной записи на GitHub в конце ответа буду указывать: «Диалог сохранен на GitHub №N». Если запись на GitHub не удастся, не буду утверждать, что она сохранена. Старые JSON-файлы, которые ты принесёшь из прежних чатов, можно будет импортировать в этот архив с сохранением исходных дат/времени, если они присутствуют."
         }
-      ]
+      ],
+      "archive_status": "preserved_unassigned",
+      "note": "Старая запись сохранена отдельно. Номер среди 83 предыдущих диалогов пока не назначен, чтобы не выдумывать хронологию."
     }
   ]
 }
