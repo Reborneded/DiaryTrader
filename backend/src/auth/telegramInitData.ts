@@ -139,52 +139,44 @@ function readJsonString(
  * textual token is returned as-is. Only keys at the first nesting level are
  * considered.
  */
-function extractTopLevelId(jsonText: string): string | undefined {
+function extractTopLevelId(
+  jsonText: string,
+): { value: string | undefined; count: number } {
   let depth = 0;
   let i = 0;
+  let value: string | undefined;
+  let count = 0;
   while (i < jsonText.length) {
     const ch = jsonText[i];
-
     if (ch === '"') {
       const parsed = readJsonString(jsonText, i);
-      if (parsed === undefined) {
-        return undefined;
-      }
-
+      if (parsed === undefined) return { value: undefined, count: 0 };
       if (depth === 1 && parsed.value === 'id') {
         let j = parsed.end;
-        while (j < jsonText.length && /\s/.test(jsonText[j] as string)) {
-          j += 1;
-        }
+        while (j < jsonText.length && /\s/.test(jsonText[j] as string)) j += 1;
         if (jsonText[j] === ':') {
+          count += 1;
           j += 1;
-          while (j < jsonText.length && /\s/.test(jsonText[j] as string)) {
-            j += 1;
+          while (j < jsonText.length && /\s/.test(jsonText[j] as string)) j += 1;
+          if (count === 1) {
+            if (jsonText[j] === '"') {
+              value = readJsonString(jsonText, j)?.value;
+            } else {
+              let k = j;
+              while (k < jsonText.length && !/[,}\]\s]/.test(jsonText[k] as string)) k += 1;
+              value = jsonText.slice(j, k);
+            }
           }
-          if (jsonText[j] === '"') {
-            const value = readJsonString(jsonText, j);
-            return value?.value;
-          }
-          let k = j;
-          while (k < jsonText.length && !/[,}\]\s]/.test(jsonText[k] as string)) {
-            k += 1;
-          }
-          return jsonText.slice(j, k);
         }
       }
-
       i = parsed.end;
       continue;
     }
-
-    if (ch === '{' || ch === '[') {
-      depth += 1;
-    } else if (ch === '}' || ch === ']') {
-      depth -= 1;
-    }
+    if (ch === '{' || ch === '[') depth += 1;
+    else if (ch === '}' || ch === ']') depth -= 1;
     i += 1;
   }
-  return undefined;
+  return { value, count };
 }
 
 /** Validates a Telegram id token: positive decimal within the BIGINT range. */
@@ -218,6 +210,13 @@ export function verifyInitData(
   }
 
   const params = new URLSearchParams(initData);
+  const seenKeys = new Set<string>();
+  for (const [key] of params) {
+    if (seenKeys.has(key)) {
+      throw new InitDataError('initData contains duplicate parameters');
+    }
+    seenKeys.add(key);
+  }
   const providedHash = params.get('hash');
   if (providedHash === null || !HASH_HEX_PATTERN.test(providedHash)) {
     throw new InitDataError('initData has an invalid hash');
@@ -249,7 +248,7 @@ export function verifyInitData(
     throw new InitDataError('initData is missing a valid auth_date');
   }
   const authDate = Number(authDateRaw);
-  if (!Number.isFinite(authDate)) {
+  if (!Number.isSafeInteger(authDate)) {
     throw new InitDataError('initData is missing a valid auth_date');
   }
   if (nowSeconds - authDate > INIT_DATA_MAX_AGE_SECONDS) {
@@ -275,15 +274,18 @@ export function verifyInitData(
   }
   const userRecord = user as Record<string, unknown>;
 
-  const rawId = extractTopLevelId(userJson);
-  if (rawId === undefined || rawId === '') {
+  const idResult = extractTopLevelId(userJson);
+  if (idResult.count > 1) {
+    throw new InitDataError('initData user contains duplicate top-level id properties');
+  }
+  if (idResult.count !== 1 || idResult.value === undefined || idResult.value === '') {
     throw new InitDataError('initData user is missing the id');
   }
 
   return {
     authDate,
     user: {
-      id: assertValidTelegramId(rawId),
+      id: assertValidTelegramId(idResult.value),
       username: optionalString(userRecord, 'username'),
       firstName: optionalString(userRecord, 'first_name'),
       lastName: optionalString(userRecord, 'last_name'),
