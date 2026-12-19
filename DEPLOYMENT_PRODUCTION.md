@@ -4,7 +4,7 @@ Target: `https://dt.reborned.ru` on the existing Finnish VPS.
 
 This deployment is deliberately isolated from Reborned/Remnawave:
 - Docker project name: `diarytrader`
-- Docker network: `diarytrader_internal`
+- Docker network: `diarytrader_internal` (dedicated internal bridge, subnet `172.31.0.0/24`, gateway `172.31.0.1`).
 - PostgreSQL volume: `diarytrader_postgres_data`
 - Host loopback ports only: frontend `127.0.0.1:3100`, API `127.0.0.1:3101`
 - No public database port and no additional UFW rule.
@@ -121,9 +121,14 @@ receive only `app_api` credentials.
 - The bootstrap service uses a dedicated utility image with PostgreSQL client
   installed at build time, so the private Docker network does not need outbound
   access. Still review the bootstrap SQL and test the first run before production.
-- Determine the actual Docker host-gateway address seen by the backend.
-  Set `TRUSTED_PROXY_CIDRS` to that exact peer CIDR only. The Nginx template
-  overwrites `X-Forwarded-For` with one client IP.
+- The dedicated Docker bridge is pinned to `172.31.0.0/24` with gateway
+  `172.31.0.1`; this range was checked against the VPS Docker networks and host
+  routes during the read-only preflight. The network has not been created yet.
+- After separately approving network creation, inspect the peer address actually
+  observed by the backend for requests forwarded by host Nginx. Only then set
+  `TRUSTED_PROXY_CIDRS` to that exact peer CIDR. Do not assume the bridge gateway
+  is the proxy peer. The Nginx template overwrites `X-Forwarded-For` with one
+  client IP.
 - The frontend now runs a signed, short-lived HttpOnly cookie round-trip
   probe before Telegram login. Verify its result and the selected `SameSite`
   policy in real Telegram Android/iOS WebViews; the template intentionally

@@ -149,6 +149,10 @@ networks:
     name: diarytrader_internal
     driver: bridge
     internal: true
+    ipam:
+      config:
+        - subnet: 172.31.0.0/24
+          gateway: 172.31.0.1
 
 volumes:
   diarytrader_postgres_data:
