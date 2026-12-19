@@ -1,0 +1,67 @@
+{
+  "conversation_id": "2026-12-20-diarytrader-object-storage-provider-assessment",
+  "conversation_number": 159,
+  "title": "Анализ вариантов object storage для DiaryTrader",
+  "date": "2026-12-20",
+  "timezone": "Asia/Yekaterinburg",
+  "messages": [
+    {
+      "sequence": 1,
+      "role": "user",
+      "content": "Продолжай."
+    },
+    {
+      "sequence": 2,
+      "role": "assistant",
+      "content": "Продолжена проверка object storage для production DiaryTrader. Загруженный пользователем файл «Мой-проект-на-GitHub.txt» содержит ссылку на README.md ветки testdev, но в репозитории сейчас существуют только main и production-deploy; ref testdev не найден. README ветки production-deploy подтверждает, что серверный CRUD сделок и migration 0018 уже подготовлены, но production migration ещё не применена; скриншоты используют MinIO SDK и S3-compatible storage."
+    },
+    {
+      "sequence": 3,
+      "role": "assistant",
+      "content": "MinIO Community Edition не рекомендуется для нового production: публичные Docker Hub образы удалены, репозиторий Community Edition архивирован, оставшиеся старые Quay images не являются поддерживаемой долгосрочной базой. Garage single-node с replication_factor=1 официально предназначен только для тестов, без redundancy."
+    },
+    {
+      "sequence": 4,
+      "role": "assistant",
+      "content": "Рассмотрен RustFS как self-hosted S3-compatible кандидат: official stable 1.0.7, supports SigV4, multipart and presigned URLs; however single-node single-disk mode has no redundancy. Compatibility documentation says MinIO SDKs work in general, but exact DiaryTrader operations must be tested. RustFS admin API differs from MinIO, so current MinIO-specific provisioner cannot be assumed compatible."
+    },
+    {
+      "sequence": 5,
+      "role": "assistant",
+      "content": "Рассмотрен Cloudflare R2 как managed S3 option: official S3 API, region auto, 10 GB-month free tier, 1M Class A and 10M Class B free monthly, no egress fees; standard storage listed as $0.015/GB-month currently, with increase to $0.0185/GB-month for new subscriptions from 2027-01-01. R2 requires Cloudflare account and R2 subscription. Exact compatibility with current MinIO JS SDK/presigned URL generation must be tested before choosing."
+    },
+    {
+      "sequence": 6,
+      "role": "assistant",
+      "content": "Рекомендация на данном этапе: не запускать MinIO/Garage и не менять VPS. Наиболее перспективные варианты для дальнейшего теста: Cloudflare R2 as primary storage with Backblaze B2 for encrypted Restic backups (separate providers), or RustFS pinned to a verified stable version with B2 off-site backup after adapting backup procedure. Need validate exact S3 operations and backup/restore before selection. No code, VPS services, containers or volumes changed in this turn."
+    }
+  ],
+  "findings": {
+    "repo_branches": [
+      "main",
+      "production-deploy"
+    ],
+    "testdev_ref_exists": false,
+    "production_deploy_branch": "production-deploy",
+    "current_source_commit": "153dc90f666f50d5e7a2c132d4794032c5290a49",
+    "minio_ce_recommended_for_new_production": false,
+    "garage_single_node_production_approved": false,
+    "rustfs_candidate": "1.0.7 stable",
+    "cloudflare_r2_candidate": true,
+    "cloudflare_r2_exact_minio_sdk_compatibility_tested": false,
+    "production_stack_started": false,
+    "source_changed": false,
+    "vps_changed": false
+  },
+  "sources": [
+    "https://github.com/Reborneded/DiaryTrader/tree/production-deploy",
+    "https://github.com/Reborneded/DiaryTrader/blob/production-deploy/README.md",
+    "https://github.com/Reborneded/DiaryTrader/blob/production-deploy/deploy/backup/README.md",
+    "https://github.com/rustfs/rustfs/releases",
+    "https://docs.rustfs.com/en/administration/protocols/s3",
+    "https://developers.cloudflare.com/r2/api/s3/api/",
+    "https://developers.cloudflare.com/r2/pricing/",
+    "https://github.com/deuxfleurs-org/garage/blob/main-v2/doc/book/reference-manual/configuration.md"
+  ],
+  "notes": "Research and source inspection only. No provider selected, no credentials requested or created, no deployment started. Do not equate provider compatibility with successful app integration; test upload, presign, read, delete, CORS/browser flow and full restore before production."
+}
