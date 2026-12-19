@@ -263,6 +263,22 @@
         "Migration 0014 applied locally; Docker healthy; auth routes still do not call limiter; production proxy CIDRs and cleanup schedule pending"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-auth-http-routes",
+      "title": "Подключение HTTP-маршрутов Telegram-аутентификации",
+      "file": "conversations/2026-12-19-auth-http-routes.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Production router wires GET csrf, POST telegram login/recovery, POST refresh, POST logout and GET JWKS",
+        "Session-aware CSRF bootstrap preserves an active session CSRF cookie; login recovery accepts anonymous or session proof",
+        "PostgreSQL-backed IP and identity/credential rate-limit policies are enforced by the HTTP routes",
+        "Logout supports verified access JWT and refresh+binding fallback when the access token is expired or unusable",
+        "Backend suite: 186 passed, 0 failed, 5 skipped; typecheck, lint, build and diff check pass",
+        "Source commit cf0f08a pushed; Docker containers remain healthy but backend was not rebuilt with new code",
+        "Production auth secrets, Telegram WebView SameSite validation, trusted proxy CIDRs, counter cleanup and isolated PostgreSQL HTTP integration remain pending"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }

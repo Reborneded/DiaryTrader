@@ -1,0 +1,40 @@
+{
+  "conversation_number": 120,
+  "conversation_id": "chat-2026-12-19-auth-http-routes",
+  "title": "Подключение HTTP-маршрутов Telegram-аутентификации",
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 86,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Давай."
+    },
+    {
+      "sequence": 2,
+      "save_number": 86,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Продолжаю подключение HTTP-аутентификации. Проверка репозитория подтвердила, что сейчас в production-router зарегистрированы только /health и /ready; auth-сервисы и защитные HTTP-адаптеры существуют отдельно, но ещё не связаны с маршрутами.\n\nСначала сверяю реальные интерфейсы сессий, CSRF, JWT и Telegram-проверки. Это важно, чтобы подключить уже реализованную логику, а не написать параллельную или несовместимую реализацию."
+    },
+    {
+      "sequence": 3,
+      "save_number": 86,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Подключил основные маршруты и общие механизмы защиты: CSRF bootstrap, Telegram login с восстановлением потерянного ответа, refresh с ротацией токена, logout и JWKS. Rate limiter теперь вызывается непосредственно из HTTP-обработчиков, а идентификаторы передаются в PostgreSQL только в виде HMAC-хешей.\n\nПервые проверки прошли: typecheck и lint без ошибок, тесты - 184 успешных, 5 пропущены из-за отсутствия отдельной тестовой PostgreSQL-базы. Перед фиксацией проверяю ещё один важный сценарий: повторное получение CSRF-токена не должно случайно ломать уже действующую сессию."
+    },
+    {
+      "sequence": 4,
+      "save_number": 86,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Подключение HTTP-аутентификации завершено на уровне исходников и отправлено в GitHub.\n\n**Подключено**\n- GET /api/v1/auth/csrf - выдача анонимного CSRF-токена; при действующей сессии повторно выдаёт её CSRF-токен и не ломает refresh/logout.\n- POST /api/v1/auth/telegram - проверка Telegram initData, ограничение запросов по IP и Telegram ID, создание сессии и восстановление потерянного ответа.\n- POST /api/v1/auth/refresh - проверка обеих refresh-cookie, CSRF и ротация сессии.\n- POST /api/v1/auth/logout - выход по access JWT или по refresh + binding cookie, если access JWT истёк или недействителен.\n- GET /api/v1/auth/jwks - публикация только публичных ключей.\n- Rate limiter подключён к соответствующим HTTP-маршрутам. Идентификаторы хешируются HMAC до передачи в PostgreSQL.\n\n**Проверки**\n- npm test: 186 passed, 0 failed, 5 skipped.\n- npm run typecheck, npm run lint, npm run build: PASS.\n- git diff --check: PASS.\n- Docker backend и PostgreSQL остаются healthy; /health и /ready возвращают HTTP 200.\n- Отдельные PostgreSQL integration tests пропущены: изолированная тестовая БД не настроена.\n\n**Что важно**\n- Исходники закоммичены и отправлены в origin/main: cf0f08a5a393b53caced90b9d9eb8d589ad7956a.\n- Локальная main совпадает с origin/main, рабочая директория чистая.\n- Работающий Docker backend не пересобирался с новым кодом. Поэтому новые auth-маршруты ещё не запущены в контейнере.\n- Маршруты подключаются только при наличии полной auth-конфигурации и загруженных ключей. Постоянные секреты Telegram/auth ещё не provisioned; AUTH_COOKIE_SAME_SITE остаётся нерешённым до проверки Telegram WebView. Trusted proxy CIDRs и расписание очистки rate-limit counters тоже остаются задачами перед запуском.\n- Миграции, данные PostgreSQL и Docker volumes не изменялись.\n\nСледующий технический этап - подготовить изолированную тестовую БД и провести HTTP/PostgreSQL integration-проверки, прежде чем активировать авторизацию для пользователей.\n\nДиалог сохранен на GitHub №120"
+    }
+  ],
+  "archive_status": "visible_messages_recorded"
+}
