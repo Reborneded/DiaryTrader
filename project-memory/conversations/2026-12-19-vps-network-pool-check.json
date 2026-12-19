@@ -37,4 +37,4 @@
     }
   ],
   "notes": "Продолжение read-only аудита VPS и подготовки production deployment. Проверены production Compose, env template, deployment guide и Nginx templates. Compose не задаёт IPAM subnet; trusted proxy CIDR должен быть установлен только после фактического определения peer. Docker info DefaultAddressPools вернул null. Чтение custom default-address-pools/bip из /etc/docker/daemon.json не завершено: первая команда завершилась shell syntax error, повторная команда ожидает подтверждения пользователя в Desktop Commander. Предложенная 172.31.0.0/24 пока не утверждена как окончательная. VPS и исходники не менялись."
-}\n
+}
