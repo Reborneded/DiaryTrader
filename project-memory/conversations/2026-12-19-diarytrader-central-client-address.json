@@ -67,7 +67,31 @@
       "timestamp": "2026-12-19",
       "original_timestamp_known": false,
       "content": "The actual production backend socket peer is still unverified because no DiaryTrader backend container or PostgreSQL volume exists. No database was created and no migrations/bootstrap were run; Remnawave remains untouched."
+    },
+    {
+      "sequence": 9,
+      "save_number": 114,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Ran the full PostgreSQL-backed integration suite against a newly created disposable PostgreSQL 16 container using tmpfs storage only and a private localhost port. Applied migrations 0001 through 0017 as app_owner. Enabled RUN_POSTGRES_SECURITY_TESTS with TEST_DATABASE_URL as app_api, TEST_MIGRATIONS_DATABASE_URL as app_owner and TEST_MAINTENANCE_DATABASE_URL as app_maintenance. All 215 tests passed, 0 failed, 0 skipped. This included HTTP auth flows, PostgreSQL session storage and RLS grants, rate-limit atomicity and maintenance isolation, RLS context replay/spoofing resistance, session lifecycle and Telegram identity integration."
+    },
+    {
+      "sequence": 10,
+      "save_number": 114,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Stopped the disposable PostgreSQL container. Because its data directory was tmpfs and the container used --rm, the temporary database and data were removed. Verified the existing diarytrader-auth-test-db, diarytrader-dev-backend-1 and diarytrader-dev-db-1 containers remained running; no other containers were stopped. Git working tree remained clean after implementation and archive commits."
+    },
+    {
+      "sequence": 11,
+      "save_number": 114,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "The local PostgreSQL integration suite validates the code and schema on an isolated local database, but it does not prove the actual production Docker socket peer address. That remains unverified until the production backend is deployed or a matching isolated network probe is run. No production DB volume, migration, bootstrap, container or Nginx change was made."
     }
   ],
-  "notes": "Centralized request IP resolution implemented and pushed. Production backend peer verification and PostgreSQL-backed integration tests remain separate pending tasks requiring an isolated runtime/database decision. Do not initialize production database or start Compose without explicit approval."
+  "notes": "Centralized request IP resolution implemented and pushed. Typecheck and ESLint passed. Full PostgreSQL-backed suite ran on a disposable tmpfs PostgreSQL 16 container after migrations 0001-0017: 215 passed, 0 failed, 0 skipped. Temporary container was stopped and removed; its tmpfs data disappeared. Existing dev/test containers remain running. Production backend socket peer remains unverified. No production DB or VPS services changed."
 }

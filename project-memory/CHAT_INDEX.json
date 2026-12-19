@@ -724,8 +724,10 @@
         "WeakMap cache shared by route-level security controls",
         "malformed trusted proxy address headers rejected with HTTP 400",
         "tests cover trusted/untrusted peers, duplicate headers and caching",
-        "typecheck, lint and unit test suite passed",
-        "production backend socket peer remains unverified; no DB or VPS services changed"
+        "typecheck and ESLint passed",
+        "all 215 PostgreSQL-backed tests passed with 0 skipped on disposable tmpfs PostgreSQL 16",
+        "temporary test database container removed; existing development/test containers untouched",
+        "production backend socket peer remains unverified; no production DB or VPS services changed"
       ],
       "status": "visible_messages_recorded"
     }
