@@ -610,7 +610,7 @@ The following require explicit confirmation or deployment evidence:
 7. **Logout API shape:** two routes are specified: access-JWT logout and refresh+binding fallback for expired access JWT. Confirm route naming and whether both must require the same CSRF proof.
 8. **Deployment topology:** provide production and preview frontend/API origins, reverse proxy/TLS topology, trusted proxy configuration, and whether same-origin proxy is available.
 9. **Cookie behavior:** verify supported Telegram clients/WebViews, observed Origin and cookie transport, third-party-cookie behavior, and CSP/frame requirements before choosing SameSite, Domain, and missing-Origin policy.
-10. **Rate-limit placement and thresholds:** confirm centralized ingress capabilities and expected traffic. If absent, approve PostgreSQL-backed shared counters and their table/retention/access rules.
+10. **Rate-limit placement and thresholds:** the authoritative limiter is selected as PostgreSQL-backed shared counters in the backend. The current repository has no configured ingress rate-limit policy, and same-origin reverse-proxy topology alone does not prove that every backend path is centrally protected. Nginx `limit_req` may be added as an outer defense, but it does not replace backend enforcement. Store only keyed hashes of identifiers, isolate limiter storage from user tables/RLS, expose only a narrow atomic counter function to `app_api`, and define bounded cleanup. Exact limits/windows, trusted-proxy CIDRs and forwarded-client-IP parsing, retention/cleanup schedule, and 429 response contract remain deployment-tuning items. Never trust `X-Forwarded-For` unless the immediate peer is in an explicitly configured trusted-proxy range; otherwise use the socket peer address.
 11. **RLS bootstrap trust boundary:** narrow column grants and a row-scoped bootstrap RLS policy are the recommended mechanism and were selected for this specification. Before implementation, explicitly accept that transaction-local custom GUC is mutable by arbitrary SQL under `app_api`, or request stronger isolation with its additional role/pool complexity.
 12. **Data onboarding:** decide whether existing `localStorage` trades should remain local, be imported after authentication, or be discarded. Current local records use numeric `userId`; they are not a secure server identity mapping.
 13. **CSRF contract and key operations:** accept the proposed signed double-submit lifecycle, `X-CSRF-Token` header, anonymous bootstrap and session-bound deterministic re-issuance; define CSRF signing-key provisioning/rotation and the exact missing-Origin policy after Telegram client testing.
@@ -632,7 +632,15 @@ The following require explicit confirmation or deployment evidence:
 | RLS bootstrap | Narrow column grants + per-row bootstrap RLS using server-set verified Telegram ID; then transaction-local user context | Confirmed for specification; custom-GUC trust boundary requires acceptance |
 | CSRF lifecycle | Anonymous bootstrap; session-bound token on login/recovery; stable across refresh; reissue via safe GET; invalidate on revoke/expiry | Crypto and HTTP boundary helpers implemented; routes, key provisioning and WebView/Origin verification pending |
 | Audit logging | Minimal critical audit rows in the state transaction plus sanitized operational logs; no outbox | Proposed; retention and operator access require confirmation |
-| Rate limiting | Prefer centralized ingress; otherwise atomic PostgreSQL counters using existing dependency; no new cache until justified | Blocked on owner decision: reverse-proxy shared limits or PostgreSQL counters |
+| Rate limiting | PostgreSQL-backed shared counters are the authoritative backend control; Nginx `limit_req` is optional defense in depth; no process-local authoritative limiter | Architecture selected 2026-12-19; thresholds/windows, trusted-proxy configuration, cleanup and 429 contract remain pending |
+
+### Owner decision recorded 2026-12-19 - rate limiting
+
+- The backend will use PostgreSQL-backed shared counters as the authoritative rate limiter. This avoids dependence on an unverified proxy configuration and works across multiple backend instances.
+- Nginx `limit_req` is an optional outer layer only; backend enforcement remains mandatory even if ingress limits are later added. Do not use a process-local Map as the authoritative limiter.
+- Limiter state must be separate from user-owned tables and must not rely on user RLS. `app_api` should receive only the narrow operation needed to atomically consume a bucket; raw IPs, tokens, initData and session credentials must not be stored.
+- Client identifiers must be keyed hashes with a dedicated rate-limit key. Forwarded client IP is trusted only when the immediate socket peer matches an explicitly configured trusted-proxy CIDR; otherwise use the socket peer address.
+- Exact thresholds/windows, trusted-proxy CIDRs, cleanup/retention schedule and 429 response semantics are not yet selected. Do not invent production values or enable auth routes until these are configured and tested.
 
 ## 18. Implementation status (2026-12-19)
 
@@ -651,6 +659,6 @@ The following require explicit confirmation or deployment evidence:
 - Auth HTTP routes are not yet wired into the router. No live Telegram login, refresh, logout or JWKS endpoint is available yet.
 - No production Telegram bot token or persistent auth secrets have been provisioned. Do not paste secrets into chat; configure them locally through approved secret storage.
 - AUTH_COOKIE_SAME_SITE is an explicit required setting with no default. Do not choose it until cookie and Origin behavior is tested in supported Telegram WebViews.
-- Rate-limit placement is unresolved. Before exposing auth routes, decide whether the reverse proxy will enforce shared limits for /api/v1/auth/*; otherwise implement PostgreSQL-backed shared counters.
+- PostgreSQL-backed shared counters are selected as the authoritative backend rate limiter because no centrally enforced ingress limiter is configured or verified in the repository. Nginx `limit_req` may supplement it. The limiter implementation and deployment-tuned thresholds/windows, trusted-proxy CIDRs, cleanup schedule and 429 contract are still pending; auth routes remain disabled until these are complete.
 - Missing-Origin remains rejected by default. Any Telegram client exception requires evidence and a narrowly scoped compatibility test.
 - The local database is non-production. No business tables or permanent tenant policies have been created.

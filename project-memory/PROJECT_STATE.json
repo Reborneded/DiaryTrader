@@ -6,8 +6,8 @@
     "full_name": "Reborneded/DiaryTrader",
     "url": "https://github.com/Reborneded/DiaryTrader",
     "primary_branch": "main",
-    "verified_head_commit": "ee995edaea6277e50576c9ab9798499688210600",
-    "verified_head_commit_message": "Implement secure authentication session lifecycle",
+    "verified_head_commit": "42a2b7a347c7924f2f4a3bd929ba3adb01d9847b",
+    "verified_head_commit_message": "Record ChatGPT export review #115",
     "verified_head_commit_date": "2026-12-19"
   },
   "purpose": "Telegram Mini App trading diary for recording and reviewing trades.",
@@ -152,7 +152,7 @@
       "Correct CI branch trigger and add frontend/backend validation.",
       "Reconcile root README and AUTH_ARCHITECTURE_SPEC.md with actual implementation.",
       "Fix missing db:cleanup script target and review frontend validation, localStorage failure semantics, viewport scaling, and package metadata.",
-      "Next: settle shared rate-limit placement (reverse-proxy limit_req or PostgreSQL counters), test Telegram WebView Origin/cookie behavior, then wire auth routes and provision secrets locally."
+      "Selected: PostgreSQL-backed shared rate limiter as the authoritative backend control; Nginx limit_req is optional defense in depth. Next: implement isolated atomic counters with keyed identifiers, explicit trusted-proxy handling, bounded cleanup and deployment-tuned policies; then test Telegram WebView cookies/Origin, wire auth routes and provision secrets locally."
     ]
   },
   "unresolved_environment_state": {
@@ -168,7 +168,7 @@
     "postgresql_security_audit": "Migration 0005 revoked broad app_api default table/sequence grants. Migrations 0006-0008 implement private transaction-bound HMAC identity context binding verified Telegram numeric ID and internal UUID. app_api has only EXECUTE on exact setter/getter, no access to app_private/app_meta, no privileged attributes/memberships or owned relations. PostgreSQL integration probe passed and cleaned its random table/key. No business tables or permanent RLS policies. app_api still inherits TEMP from PUBLIC. See project-memory/POSTGRESQL_RLS_SECURITY_DESIGN.md.",
     "auth_configuration": "No persistent Telegram bot token or auth key material has been provisioned locally. Auth configuration now requires separate login escrow, initData fingerprint, CSRF signing, RLS context, JWT, successor encryption, probe and explicit AUTH_COOKIE_SAME_SITE settings. Do not paste secrets into chat or enable live login until locally provisioned.",
     "auth_cookie_topology": "Owner confirmed one public HTTPS origin with reverse proxy routing /api/ to backend. Host-only cookies without Domain, exact Origin validation and CSRF remain required. AUTH_COOKIE_SAME_SITE is explicit with no default and must remain unset until supported Telegram WebView cookie/Origin behavior is tested.",
-    "auth_rate_limiting": "Unresolved: confirm whether the production reverse proxy can enforce shared rate limits for /api/v1/auth/* (for example Nginx limit_req). If not, implement PostgreSQL-backed shared counters before enabling auth routes."
+    "auth_rate_limiting": "Architecture selected: PostgreSQL-backed shared counters are the authoritative backend limiter; Nginx limit_req may be an additional edge layer but is not relied upon. Current repository has no configured/verified ingress limiter. Implementation, dedicated HMAC key, trusted-proxy CIDRs and safe forwarded-IP parsing, exact thresholds/windows, bounded cleanup/retention, and 429 contract remain pending. Do not trust X-Forwarded-For unless the immediate peer is explicitly trusted. Auth routes remain disabled."
   },
   "operating_rules": [
     "Read current source directly from GitHub before making technical claims about implementation.",
@@ -178,7 +178,7 @@
     "Do not edit GitHub source, database state, or push implementation changes without explicit user authorization.",
     "Keep DiaryTrader separate from the user's unrelated Reborned VPS project."
   ],
-  "next_step": "Before wiring HTTP auth routes, decide whether the same-origin reverse proxy can enforce shared rate limits for /api/v1/auth/* (for example Nginx limit_req) or whether PostgreSQL counters are required. Then verify Origin/cookie behavior in supported Telegram WebViews, keep AUTH_COOKIE_SAME_SITE unset until evidence supports a value, wire GET csrf / Telegram login+recovery / refresh / logout / JWKS, and provision secrets locally. End-to-end login is not active.",
+  "next_step": "Implement the selected PostgreSQL-backed shared rate limiter: separate storage outside user RLS, narrow atomic app_api operation, dedicated keyed-hash secret, trusted-proxy CIDR handling, bounded cleanup, and configurable thresholds/windows plus 429 behavior. Then verify Origin/cookie behavior in supported Telegram WebViews, keep AUTH_COOKIE_SAME_SITE unset until evidence supports a value, wire GET csrf / Telegram login+recovery / refresh / logout / JWKS, and provision secrets locally. End-to-end login is not active.",
   "postgresql_security_audit": {
     "date": "2026-12-19",
     "audited_source_commit": "f747ec63e3a542bce47dadcbb21c09469b2d46d4",

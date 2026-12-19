@@ -1,0 +1,42 @@
+{
+  "id": "2026-12-19-rate-limit-architecture-decision",
+  "title": "??????? ??????????? ?????? rate limiter ??? Telegram auth",
+  "date": "2026-12-19",
+  "conversation_number": 116,
+  "user_request": "?????????",
+  "repository_inspection": {
+    "path": "C:\\DiaryTrader-git",
+    "branch": "main",
+    "inspected_head": "42a2b7a347c7924f2f4a3bd929ba3adb01d9847b",
+    "working_tree_before_changes": "clean",
+    "docker_compose": "backend/docker-compose.yml has only db and backend services; no Nginx service. Backend is bound to 127.0.0.1:3001."
+  },
+  "decision": {
+    "authoritative_rate_limiter": "PostgreSQL-backed shared counters in backend",
+    "ingress": "Nginx limit_req may be added as defense in depth; it does not replace backend enforcement.",
+    "storage": "Separate limiter storage outside user-owned tables/RLS; app_api should receive only a narrow atomic counter operation.",
+    "identifiers": "Store keyed hashes only; never raw IP, tokens, initData, cookies or session credentials.",
+    "trusted_proxy": "Trust forwarded client IP only when immediate peer is in explicitly configured trusted-proxy CIDR; otherwise use socket peer address."
+  },
+  "unresolved": [
+    "Implement the PostgreSQL counter schema/function/service and bounded cleanup.",
+    "Provision a dedicated rate-limit HMAC key locally; never paste it into chat or commit it.",
+    "Select exact per-endpoint thresholds and windows based on deployment/product needs.",
+    "Configure trusted proxy CIDRs and safe forwarded-IP parsing.",
+    "Define 429 response contract and operational retention/cleanup schedule.",
+    "Keep auth HTTP routes disabled until limiter and remaining cookie/Origin prerequisites are tested."
+  ],
+  "changes": {
+    "files": [
+      "AUTH_ARCHITECTURE_SPEC.md",
+      "project-memory/PROJECT_STATE.json",
+      "project-memory/CHAT_INDEX.json",
+      "project-memory/DIALOGUE_ARCHIVE.json",
+      "project-memory/conversations/2026-12-19-rate-limit-architecture-decision.json"
+    ],
+    "source_code": false,
+    "database": false,
+    "docker": false,
+    "tests": "No source code or database behavior changed; JSON validation and git diff --check are required before commit."
+  }
+}
