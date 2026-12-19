@@ -220,6 +220,19 @@
         "Auth routes не подключались"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "2026-12-19-dialogue-archive-cleanup",
+      "title": "Очистка DIALOGUE_ARCHIVE.json от посторонних сообщений",
+      "file": "conversations/2026-12-19-dialogue-archive-cleanup.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Удаление личных настроек и вопросов об аккаунтах сторонних AI-инструментов",
+        "Удаление не относящихся к проекту обсуждений Copilot, OpenCode, DeepSeek и OpenRouter",
+        "Сохранение сообщений с результатами аудита и разработки DiaryTrader",
+        "Удаление unassigned_conversations с мета-диалогами об архивации"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
