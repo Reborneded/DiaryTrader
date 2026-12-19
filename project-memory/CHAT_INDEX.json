@@ -297,6 +297,23 @@
         "Production auth secrets, Telegram WebView SameSite validation, trusted proxy CIDRs, counter cleanup schedule, concurrent HTTP tests and Docker backend rebuild remain pending"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-concurrent-http-refresh-replay",
+      "title": "???????????? HTTP-????? refresh ? replay",
+      "file": "conversations/2026-12-19-concurrent-http-refresh-replay.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Two simultaneous HTTP refresh requests return the same successor; one rotates and one uses bounded retry",
+        "Replay of a predecessor after the retry window returns HTTP 401 and revokes only the affected session family",
+        "Refresh-binding digest and CSRF nonce are cleared on replay revocation",
+        "Fallback logout with unusable Bearer token remains covered on a separate session",
+        "Full PostgreSQL-enabled backend suite: 192 passed, 0 failed, 0 skipped; typecheck, lint and build pass",
+        "Isolated test database cleanup verified; development Docker containers and database volume preserved",
+        "Source commit 8a67f2aee26d58d6845a8bc1cd56586de13c20d3 pushed to origin/main",
+        "Production auth activation remains pending"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
