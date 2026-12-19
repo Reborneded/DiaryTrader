@@ -593,6 +593,21 @@
         "Публичный запуск отложен: журнал сделок пока хранится в localStorage"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-bot-confirmation",
+      "title": "Продолжение production preflight: подтверждение Telegram-бота",
+      "file": "conversations/2026-12-19-diarytrader-bot-confirmation.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Пользователь подтвердил, что отдельный Telegram-бот DiaryTrader уже создан; токен в чат не передавался",
+        "Проверены production env templates: отдельные PostgreSQL роли и криптографические ключи; секреты не создавались",
+        "На VPS около 2,1 GiB RAM available; пять контейнеров Remnawave используют около 1,16 GiB",
+        "Изолированная сеть diarytrader_internal создана и пуста; Remnawave не изменялся",
+        "Локальная ветка production-deploy чистая, HEAD 84c8beb",
+        "Ожидается подтверждение Main App URL и Same-Origin Restriction в BotFather; WebView SameSite test остаётся обязательным"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }

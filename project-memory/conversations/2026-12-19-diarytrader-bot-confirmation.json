@@ -1,0 +1,33 @@
+{
+  "conversation_number": 140,
+  "status": "visible_messages_recorded",
+  "conversation_id": "chat-2026-12-19-diarytrader-bot-confirmation",
+  "title": "Продолжение production preflight: подтверждение Telegram-бота",
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 106,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Да"
+    },
+    {
+      "sequence": 2,
+      "save_number": 106,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Хорошо, отдельный Telegram-бот уже есть. Токен сюда не присылай - введём его непосредственно на VPS через защищённый ввод, чтобы он не попал в переписку или GitHub.\n\nПроверил конфигурацию проекта: для запуска нужны отдельные учётные данные PostgreSQL, несколько независимых криптографических ключей и токен бота. Они будут храниться только в закрытых файлах с правами `600`. Секреты для Reborned/Remnawave не затрагиваем."
+    },
+    {
+      "sequence": 3,
+      "save_number": 106,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "На VPS сейчас около 2,1 ГиБ доступной оперативной памяти. Пять контейнеров Remnawave работают; суммарно используют примерно 1,16 ГиБ. Выделенная внутренняя сеть DiaryTrader создана и пока пуста. Репозиторий находится на чистой ветке `production-deploy`, последний коммит - `84c8beb`.\n\nСам запуск пока не делал: сначала нужно закрыть вопросы авторизации и проверить поведение Telegram WebView, чтобы не получить неработающий вход или небезопасные настройки cookie.\n\n**Уже настроил в BotFather для этого бота Main App URL `https://dt.reborned.ru` и включил Same-Origin Restriction?**"
+    }
+  ],
+  "notes": "Пользователь подтвердил, что отдельный Telegram-бот DiaryTrader уже создан; токен в чат не передавался. На VPS повторно измерены ресурсы: около 2,1 GiB RAM available, контейнеры Remnawave суммарно около 1,16 GiB; сеть diarytrader_internal создана и пуста. Локальный репозиторий чистый на production-deploy, HEAD 84c8beb. Production stack не запускался. Ожидается подтверждение настройки Main App URL и Same-Origin Restriction в BotFather; токен должен вводиться только защищённым способом на VPS. Telegram WebView SameSite validation остаётся обязательной."
+}
