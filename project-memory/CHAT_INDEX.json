@@ -666,6 +666,21 @@
         "no containers, database volume, Nginx config or Remnawave services changed"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-proxy-db-readonly-review",
+      "title": "Read-only review of DiaryTrader proxy handling and database provisioning",
+      "file": "conversations/2026-12-19-diarytrader-proxy-db-readonly-review.json",
+      "date": "2026-12-19",
+      "topics": [
+        "backend startup does not automatically run migrations or bootstrap",
+        "current Nginx vhost is HTTP-only ACME; HTTPS reverse proxy is not configured",
+        "only Remnawave containers are running; DiaryTrader images, containers and PostgreSQL volume absent",
+        "internal DiaryTrader Docker bridge remains isolated and unattached",
+        "TRUSTED_PROXY_CIDRS validation located; exact source review pending approval",
+        "no production DB provisioning or service changes performed"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
