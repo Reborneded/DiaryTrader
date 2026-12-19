@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Environment configuration loading and validation.
  *
  * Responsibilities:
@@ -7,9 +7,9 @@
  *  - fail fast on invalid configuration.
  *
  * Connection separation (S1):
- *  - DATABASE_URL            → runtime role (app_api)
- *  - MIGRATIONS_DATABASE_URL → migration role (app_owner)
- *  - ADMIN_DATABASE_URL      → bootstrap/admin role (setup only)
+ *  - DATABASE_URL            в†’ runtime role (app_api)
+ *  - MIGRATIONS_DATABASE_URL в†’ migration role (app_owner)
+ *  - ADMIN_DATABASE_URL      в†’ bootstrap/admin role (setup only)
  *
  * Authentication (S2):
  *  - the optional {@link AuthConfig} block is parsed here when present;
@@ -95,6 +95,8 @@ export interface ObjectStorageConfig {
   readonly endpoint: string;
   readonly port: number;
   readonly useSsl: boolean;
+  /** S3 Signature V4 region (Garage commonly uses "garage"). */
+  readonly region: string;
   readonly accessKey: string;
   readonly secretKey: string;
   readonly bucket: string;
@@ -662,7 +664,7 @@ function readObjectStorageConfig(
   problems: string[],
 ): ObjectStorageConfig | undefined {
   const names = ['OBJECT_STORAGE_ENDPOINT', 'OBJECT_STORAGE_PORT', 'OBJECT_STORAGE_USE_SSL',
-    'OBJECT_STORAGE_ACCESS_KEY', 'OBJECT_STORAGE_SECRET_KEY', 'OBJECT_STORAGE_BUCKET'];
+    'OBJECT_STORAGE_REGION', 'OBJECT_STORAGE_ACCESS_KEY', 'OBJECT_STORAGE_SECRET_KEY', 'OBJECT_STORAGE_BUCKET'];
   const present = names.some((name) => readOptionalValue(env, name) !== undefined);
   if (!present) return undefined;
 
@@ -671,20 +673,22 @@ function readObjectStorageConfig(
   const secretKey = readOptionalValue(env, 'OBJECT_STORAGE_SECRET_KEY');
   const bucket = readOptionalValue(env, 'OBJECT_STORAGE_BUCKET');
   const port = readInt(env, 'OBJECT_STORAGE_PORT', 9000, 1, 65535, problems);
+  const region = readOptionalValue(env, 'OBJECT_STORAGE_REGION') ?? 'us-east-1';
   const sslRaw = readOptionalValue(env, 'OBJECT_STORAGE_USE_SSL') ?? 'false';
   if (endpoint === undefined) problems.push('OBJECT_STORAGE_ENDPOINT is required when object storage is configured');
   else if (!/^[A-Za-z0-9.-]+$/.test(endpoint)) problems.push('OBJECT_STORAGE_ENDPOINT must be a hostname without a scheme');
   if (accessKey === undefined) problems.push('OBJECT_STORAGE_ACCESS_KEY is required when object storage is configured');
-  else if (accessKey.length < 3 || accessKey.length > 20) problems.push('OBJECT_STORAGE_ACCESS_KEY must contain between 3 and 20 characters');
+  else if (accessKey.length < 3 || accessKey.length > 128 || /[^\x21-\x7E]/.test(accessKey)) problems.push('OBJECT_STORAGE_ACCESS_KEY must contain 3 to 128 visible ASCII characters');
   if (secretKey === undefined) problems.push('OBJECT_STORAGE_SECRET_KEY is required when object storage is configured');
-  else if (secretKey.length < 8 || secretKey.length > 40) problems.push('OBJECT_STORAGE_SECRET_KEY must contain between 8 and 40 characters');
+  else if (secretKey.length < 8 || secretKey.length > 128 || /[^\x21-\x7E]/.test(secretKey)) problems.push('OBJECT_STORAGE_SECRET_KEY must contain 8 to 128 visible ASCII characters');
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/.test(region)) problems.push('OBJECT_STORAGE_REGION must contain 1 to 63 letters, digits, dots, underscores or hyphens');
   if (bucket === undefined) problems.push('OBJECT_STORAGE_BUCKET is required when object storage is configured');
   else if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket)) problems.push('OBJECT_STORAGE_BUCKET has an invalid format');
   if (sslRaw !== 'true' && sslRaw !== 'false') problems.push('OBJECT_STORAGE_USE_SSL must be true or false');
   if (problems.length > 0 || endpoint === undefined || accessKey === undefined || secretKey === undefined || bucket === undefined) {
     return undefined;
   }
-  return { endpoint, port, useSsl: sslRaw === 'true', accessKey, secretKey, bucket };
+  return { endpoint, port, useSsl: sslRaw === 'true', region, accessKey, secretKey, bucket };
 }
 
 /**

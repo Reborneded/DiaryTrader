@@ -810,6 +810,23 @@
         "Disposable container and TEMP test data removed; no repository or production changes"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-s3-provider-adaptation",
+      "title": "Адаптация DiaryTrader к S3-провайдерам и Garage",
+      "file": "conversations/2026-12-19-diarytrader-s3-provider-adaptation.json",
+      "date": "2026-12-19",
+      "topics": [
+        "S3 Signature V4 region configurable; default us-east-1 preserves MinIO",
+        "Garage 26-character access key and 64-character secret accepted by generic safe validation",
+        "Garage key/bucket provisioning script grants read/write only, no owner, and fails safely for existing key names",
+        "Backend production Compose no longer hardcodes S3 endpoint, port, SSL and bucket; env file is source of provider settings",
+        "Real backend objectStorage functions passed Garage bucket check, JPEG upload, presigned read and delete",
+        "Backend typecheck, lint, build and 226-test suite: 218 passed, 0 failed, 8 PostgreSQL integration skips",
+        "Garage test container and temp files removed; production untouched",
+        "Production Compose still MinIO-specific; Garage deployment and backup/resilience require separate work"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }

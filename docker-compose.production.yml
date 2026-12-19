@@ -43,10 +43,6 @@ services:
       NODE_ENV: production
       PORT: 3001
       MIGRATIONS_DIR: /app/migrations
-      OBJECT_STORAGE_ENDPOINT: minio
-      OBJECT_STORAGE_PORT: 9000
-      OBJECT_STORAGE_USE_SSL: "false"
-      OBJECT_STORAGE_BUCKET: diarytrader-private
     depends_on:
       db:
         condition: service_healthy

@@ -149,7 +149,7 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     dbPoolMax: 5,
     auth,
     objectStorage: {
-      endpoint: 'minio', port: 9000, useSsl: false,
+      endpoint: 'minio', port: 9000, useSsl: false, region: 'us-east-1',
       accessKey: 'integration-access', secretKey: 'integration-secret',
       bucket: 'diarytrader-private',
     },

@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { assertAuthConfigured, assertObjectStorageConfigured, ConfigError, loadConfig } from '../src/config/env';
 
@@ -266,6 +266,7 @@ test('loadConfig parses complete private object storage configuration', () => {
     endpoint: 'minio',
     port: 9000,
     useSsl: false,
+    region: 'us-east-1',
     accessKey: 'test-app-key',
     secretKey: 'test-app-secret',
     bucket: 'diarytrader-private',
@@ -302,15 +303,42 @@ test('production requires private object storage', () => {
 });
 
 
-test('MinIO application credentials respect access and secret key length limits', () => {
+test('S3-compatible credentials accept Garage key lengths and custom signing region', () => {
+  const config = loadConfig({
+    DATABASE_URL: 'postgres://app_api:pw@localhost:5432/db',
+    OBJECT_STORAGE_ENDPOINT: 'garage',
+    OBJECT_STORAGE_PORT: '3900',
+    OBJECT_STORAGE_USE_SSL: 'false',
+    OBJECT_STORAGE_REGION: 'garage',
+    OBJECT_STORAGE_ACCESS_KEY: 'GK' + 'a'.repeat(24),
+    OBJECT_STORAGE_SECRET_KEY: 'b'.repeat(64),
+    OBJECT_STORAGE_BUCKET: 'diarytrader-private',
+  });
+  assert.equal(config.objectStorage?.region, 'garage');
+  assert.equal(config.objectStorage?.accessKey.length, 26);
+  assert.equal(config.objectStorage?.secretKey.length, 64);
+});
+
+test('object storage region rejects malformed values', () => {
+  assert.throws(() => loadConfig({
+    DATABASE_URL: 'postgres://app_api:pw@localhost:5432/db',
+    OBJECT_STORAGE_ENDPOINT: 'garage',
+    OBJECT_STORAGE_ACCESS_KEY: 'test-app-key',
+    OBJECT_STORAGE_SECRET_KEY: 'test-app-secret',
+    OBJECT_STORAGE_BUCKET: 'diarytrader-private',
+    OBJECT_STORAGE_REGION: 'garage region',
+  }), /OBJECT_STORAGE_REGION must contain/);
+});
+
+test('S3-compatible credentials respect generic length limits', () => {
   assert.throws(
     () => loadConfig({
       DATABASE_URL: 'postgres://app_api:pw@localhost:5432/db',
       OBJECT_STORAGE_ENDPOINT: 'minio',
-      OBJECT_STORAGE_ACCESS_KEY: 'x'.repeat(21),
+      OBJECT_STORAGE_ACCESS_KEY: 'x'.repeat(129),
       OBJECT_STORAGE_SECRET_KEY: 'short',
       OBJECT_STORAGE_BUCKET: 'diarytrader-private',
     }),
-    /OBJECT_STORAGE_ACCESS_KEY must contain between 3 and 20 characters/,
+    /OBJECT_STORAGE_ACCESS_KEY must contain 3 to 128 visible ASCII characters/,
   );
 });

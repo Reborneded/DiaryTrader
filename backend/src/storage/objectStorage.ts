@@ -1,5 +1,5 @@
 /**
- * Private MinIO object storage for trade screenshots.
+ * Private S3-compatible object storage for trade screenshots (MinIO, Garage, etc.).
  * Objects are never public; callers must first resolve trade ownership through RLS.
  */
 import { Client } from 'minio';
@@ -12,7 +12,7 @@ export function createObjectStorage(config: ObjectStorageConfig): Client {
     useSSL: config.useSsl,
     accessKey: config.accessKey,
     secretKey: config.secretKey,
-    region: 'us-east-1',
+    region: config.region,
   });
 }
 
