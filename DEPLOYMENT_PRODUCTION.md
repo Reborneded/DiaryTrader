@@ -8,7 +8,7 @@ This deployment is deliberately isolated from Reborned/Remnawave:
 - PostgreSQL volume: `diarytrader_postgres_data`
 - No published container ports. Host Nginx connects directly to fixed container
   addresses on the isolated bridge: API 172.31.0.10:3001, frontend
-  172.31.0.11:8080.
+  172.31.0.11:8080, private MinIO 172.31.0.12:9000.
 - No public database port and no additional UFW rule.
 - Do not use the Remnawave PostgreSQL instance, Redis/Valkey, network, volumes,
   containers, or Compose project.
@@ -32,6 +32,9 @@ behavior have been checked. Never run `docker compose down -v`.
 - `.env.migrations.example`: one-shot migration environment template.
 - `.env.rls-key.example`: one-shot RLS key provisioning template.
 - `.env.maintenance.example`: optional cleanup-job environment template.
+- `.env.minio-root.example`: private MinIO root credentials, used only by MinIO and its one-shot provisioner.
+- `.env.minio-app.example`: bucket-scoped MinIO application credentials, used by backend and provisioner.
+- `deploy/minio/trades-policy.json`: least-privilege bucket policy for trade screenshots.
 
 ## Required local secret files on VPS
 
@@ -55,6 +58,13 @@ Create these files in the deployment root. Do not commit them:
 6. `.env.maintenance` - optional, based on `.env.maintenance.example`; create
    only when cleanup jobs are enabled. Mount it only into a dedicated
    one-shot maintenance process, never into the backend API or migration job.
+7. `.env.minio-root` - based on `.env.minio-root.example`; contains only the
+   MinIO root username and password. It is mounted only into MinIO and the
+   one-shot bucket/user provisioner, never into the backend API.
+8. `.env.minio-app` - based on `.env.minio-app.example`; contains a separate
+   random application access key (3–20 characters) and secret (8–40 characters).
+   It is mounted into the backend and provisioner. The key is restricted to
+   the private screenshots bucket.
 
 Set permissions to owner-only (`chmod 600`). Use URL-safe hexadecimal
 passwords for PostgreSQL role passwords so the connection URLs need no
@@ -78,10 +88,10 @@ receive only `app_api` credentials.
 3. In the deployment root, create `.env` with a fresh admin password and
    owner-only permissions:
    `umask 077 && printf 'POSTGRES_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env && chmod 600 .env`
-   Then create `.env.bootstrap`, `.env.production`, `.env.migrations`, and
-   `.env.rls-key` from their templates. Create `.env.maintenance` only when
-   cleanup jobs are enabled. Do not start the production stack while required
-   placeholders remain.
+   Then create `.env.bootstrap`, `.env.production`, `.env.migrations`,
+   `.env.rls-key`, `.env.minio-root`, and `.env.minio-app` from their templates.
+   Create `.env.maintenance` only when cleanup jobs are enabled. Do not start
+   the production stack while required placeholders remain.
 4. Review the backend bootstrap SQL and the `db-bootstrap` profile. The
    bootstrap script creates only DiaryTrader application roles in the
    dedicated DiaryTrader database. Build its utility image:
@@ -156,9 +166,24 @@ receive only `app_api` credentials.
   the exact RLS context key configured in `.env.production` into
   `app_private.rls_context_keys` under the `app_owner` role. The API must not
   receive production traffic until this step succeeds.
-- Confirm that the current frontend still stores trade journal data in
-  localStorage. Production auth does not by itself provide cross-device
-  journal synchronization or server-side trade CRUD.
+- Migration `0018_trade_journal` creates the per-user trade table with forced
+  RLS. The backend exposes authenticated list/create/read/update/delete routes;
+  the frontend uses them after Telegram authentication and retries legacy
+  localStorage imports idempotently before clearing the local copy. Verify the
+  PostgreSQL integration test on the disposable security-test database before
+  applying this migration to production.
+- Trade screenshots are stored as private MinIO objects. MinIO and its console
+  have no published ports and live only on `diarytrader_internal`. The backend
+  receives only a bucket-scoped application credential; root credentials are
+  never injected into the API container. Presigned reads expire after one
+  hour. Keep `diarytrader_minio_data` alongside the database volume in
+  backups and rollback plans.
+- **MinIO image-source blocker:** MinIO's official Docker Hub repositories were
+  withdrawn in September 2026; its Quay images have also been reported as no
+  longer anonymously pullable. Compose now references the pinned Quay images,
+  but do not start production until image access is verified with a trusted
+  credential or an alternative S3-compatible service is explicitly approved.
+  Do not use an unverified third-party mirror.
 - Confirm rate-limit and cleanup maintenance schedules before enabling real
   users. When enabled, inject `.env.maintenance` only into a dedicated bounded
   cleanup process; never expose `app_maintenance` credentials to the API or
@@ -168,17 +193,19 @@ receive only `app_api` credentials.
 ## Resource budget
 
 Initial Compose limits: PostgreSQL 512 MiB, backend 512 MiB, frontend 128 MiB,
-the one-shot migration runner 512 MiB, and the RLS key provisioner 256 MiB.
-Both one-shot tasks execute before the API starts. These are conservative
-starting ceilings, not measured guarantees. Reassess with live `docker stats`
-before inviting users. Do not add Redis, Valkey, MinIO, or another database
-for this first deployment.
+MinIO 384 MiB, the one-shot MinIO provisioner 128 MiB, the migration runner
+512 MiB, and the RLS key provisioner 256 MiB.
+The one-shot migration, RLS key, and MinIO provisioning tasks execute before
+backend traffic is enabled. These are conservative starting ceilings, not
+measured guarantees. Reassess with live `docker stats` before inviting users.
+Do not add Redis, Valkey, or another database for this first deployment.
 
 ## Rollback
 
 Stop only DiaryTrader services:
-`docker compose -f docker-compose.production.yml stop frontend backend`
+`docker compose -f docker-compose.production.yml stop frontend backend minio`
 
-Do not remove the PostgreSQL volume. Do not use `down -v`, `volume prune`,
-or broad Docker cleanup commands. Keep database backups and migration
-rollback decisions separate from container rollback.
+Do not remove the PostgreSQL or MinIO volumes. Do not use `down -v`,
+`volume prune`, or broad Docker cleanup commands. Keep database and object
+storage backups and migration rollback decisions separate from container
+rollback.

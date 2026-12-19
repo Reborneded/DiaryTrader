@@ -10,6 +10,7 @@ import {
 } from 'react';
 import {
   ApiError,
+  authenticatedFetch,
   bootstrapCsrf,
   createEventId,
   createLoginProof,
@@ -27,6 +28,7 @@ interface AuthContextValue {
   status: AuthStatus;
   error: string | null;
   sendProductEvent: (eventType: 'app_opened' | 'section_viewed', sectionKey?: string) => Promise<void>;
+  requestApi: (path: string, init?: RequestInit) => Promise<Response>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -189,6 +191,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return refreshAccessToken();
   }, [refreshAccessToken]);
 
+  const requestApi = useCallback(async (path: string, init: RequestInit = {}): Promise<Response> => {
+    let token = await getValidAccessToken();
+    if (!token) throw new ApiError(401, 'UNAUTHENTICATED', 'Authentication required');
+
+    const send = async (accessToken: string): Promise<Response> => {
+      const csrfToken = csrfTokenRef.current;
+      if (!csrfToken) throw new ApiError(401, 'UNAUTHENTICATED', 'Authentication required');
+      return authenticatedFetch(path, accessToken, csrfToken, init);
+    };
+
+    let response = await send(token);
+    if (response.status === 401) {
+      token = await refreshAccessToken();
+      response = await send(token);
+    }
+    return response;
+  }, [getValidAccessToken, refreshAccessToken]);
+
   const sendProductEvent = useCallback(async (
     eventType: 'app_opened' | 'section_viewed',
     sectionKey?: string,
@@ -232,8 +252,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [status, sendProductEvent]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, error, sendProductEvent }),
-    [status, error, sendProductEvent],
+    () => ({ status, error, sendProductEvent, requestApi }),
+    [status, error, sendProductEvent, requestApi],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

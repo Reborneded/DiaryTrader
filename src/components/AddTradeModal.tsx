@@ -1,8 +1,8 @@
-import { useState, useRef, type ChangeEvent } from 'react';
+import { useState, useRef, useEffect, type ChangeEvent } from 'react';
 import { X, Camera, ArrowUpRight, ArrowDownRight, Image as ImageIcon } from 'lucide-react';
 import { useTelegram } from '../hooks/useTelegram';
 import { useI18n } from '../i18n/I18nProvider';
-import type { NewTradeInput, TradeResult } from '../types/trade';
+import type { NewTradeInput, Trade, TradeResult } from '../types/trade';
 import {
   DIRECTIONS,
   EXPIRATIONS,
@@ -23,12 +23,13 @@ import {
 interface AddTradeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: NewTradeInput) => void;
+  onSubmit: (data: NewTradeInput) => void | Promise<void>;
+  initialTrade?: Trade;
 }
 
 const RESULTS: readonly TradeResult[] = ['win', 'loss', 'pending'];
 
-export function AddTradeModal({ isOpen, onClose, onSubmit }: AddTradeModalProps) {
+export function AddTradeModal({ isOpen, onClose, onSubmit, initialTrade }: AddTradeModalProps) {
   const { hapticFeedback, hapticNotification } = useTelegram();
   const { t } = useI18n();
 
@@ -50,9 +51,36 @@ export function AddTradeModal({ isOpen, onClose, onSubmit }: AddTradeModalProps)
   });
   const [entryScreenshot, setEntryScreenshot] = useState<string | undefined>();
   const [resultScreenshot, setResultScreenshot] = useState<string | undefined>();
+  const [existingEntryScreenshot, setExistingEntryScreenshot] = useState<string | undefined>();
+  const [existingResultScreenshot, setExistingResultScreenshot] = useState<string | undefined>();
+  const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const entryInputRef = useRef<HTMLInputElement>(null);
   const resultInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setAsset(initialTrade?.asset ?? '');
+    setPlatform(initialTrade?.platform ?? '');
+    setMarket(initialTrade?.market ?? 'regular');
+    setTradeType(initialTrade?.tradeType ?? 'binary');
+    setTimeframe(initialTrade?.timeframe ?? 'M1');
+    setExpiration(initialTrade?.expiration ?? 'S5');
+    setDirection(initialTrade?.direction ?? 'up');
+    setAmount(initialTrade?.amount === undefined ? '' : String(initialTrade.amount));
+    setCurrency(initialTrade?.currency ?? 'USD');
+    setResult(initialTrade?.result ?? 'pending');
+    setReason(initialTrade?.reason ?? '');
+    const date = initialTrade ? new Date(initialTrade.openedAt) : new Date();
+    date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+    setOpenedAt(date.toISOString().slice(0, 16));
+    setEntryScreenshot(undefined);
+    setResultScreenshot(undefined);
+    setExistingEntryScreenshot(initialTrade?.entryScreenshot);
+    setExistingResultScreenshot(initialTrade?.resultScreenshot);
+    setSubmitError(null);
+  }, [isOpen, initialTrade]);
 
   const resultLabel = (r: TradeResult) =>
     r === 'win' ? t('trade.result.win') : r === 'loss' ? t('trade.result.loss') : t('trade.result.pending');
@@ -95,7 +123,7 @@ export function AddTradeModal({ isOpen, onClose, onSubmit }: AddTradeModalProps)
     hapticFeedback('light');
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!asset.trim()) {
       hapticNotification('warning');
       return;
@@ -106,35 +134,32 @@ export function AddTradeModal({ isOpen, onClose, onSubmit }: AddTradeModalProps)
       ? new Date().toISOString()
       : parsedOpenedAt.toISOString();
 
-    onSubmit({
-      asset: asset.trim().toUpperCase(),
-      platform: platform.trim(),
-      market,
-      tradeType,
-      timeframe,
-      expiration: tradeType === 'binary' ? expiration : undefined,
-      direction,
-      amount: amount.trim() ? Number(amount) : undefined,
-      currency: currency.trim() || undefined,
-      result,
-      reason: reason.trim(),
-      openedAt: openedAtIso,
-      entryScreenshot,
-      resultScreenshot,
-    });
-
-    hapticNotification('success');
-
-    // Сброс формы
-    setAsset('');
-    setPlatform('');
-    setReason('');
-    setAmount('');
-    setEntryScreenshot(undefined);
-    setResultScreenshot(undefined);
-    setDirection('up');
-    setResult('pending');
-    onClose();
+    setSaving(true);
+    setSubmitError(null);
+    try {
+      await onSubmit({
+        asset: asset.trim().toUpperCase(),
+        platform: platform.trim(),
+        market,
+        tradeType,
+        timeframe,
+        expiration: tradeType === 'binary' ? expiration : undefined,
+        direction,
+        amount: amount.trim() ? Number(amount) : undefined,
+        currency: currency.trim() || undefined,
+        result,
+        reason: reason.trim(),
+        openedAt: openedAtIso,
+        ...(entryScreenshot === undefined ? {} : { entryScreenshot }),
+        ...(resultScreenshot === undefined ? {} : { resultScreenshot }),
+      });
+      hapticNotification('success');
+      onClose();
+    } catch {
+      setSubmitError(t('trade.save.error'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -160,23 +185,24 @@ export function AddTradeModal({ isOpen, onClose, onSubmit }: AddTradeModalProps)
           <X size={20} />
         </button>
         <h2 className="text-lg font-bold" style={{ color: 'var(--text)' }}>
-          {t('trade.new')}
+          {initialTrade ? t('trade.edit') : t('trade.new')}
         </h2>
         <button
           onClick={handleSubmit}
-          disabled={!asset.trim()}
+          disabled={!asset.trim() || saving}
           className="px-4 py-2 rounded-xl text-sm font-medium transition-all"
           style={{
             backgroundColor: asset.trim() ? 'var(--primary)' : 'var(--surface-2)',
             color: asset.trim() ? 'var(--primary-contrast)' : 'var(--hint)',
           }}
         >
-          {t('common.save')}
+          {saving ? t('common.saving') : t('common.save')}
         </button>
       </div>
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 max-w-md mx-auto w-full">
+        {submitError && <p className="text-sm" style={{ color: 'var(--danger)' }}>{submitError}</p>}
         {/* Актив */}
         <div>
           <label className="text-xs font-medium uppercase tracking-wider mb-2 block" style={{ color: 'var(--hint)' }}>
@@ -417,9 +443,9 @@ export function AddTradeModal({ isOpen, onClose, onSubmit }: AddTradeModalProps)
               className="flex-1 aspect-square rounded-xl border border-dashed flex flex-col items-center justify-center gap-2 active:scale-95"
               style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--hint)' }}
             >
-              {entryScreenshot ? (
+              {(entryScreenshot || existingEntryScreenshot) ? (
                 <div className="relative w-full h-full">
-                  <img src={entryScreenshot} alt="" className="w-full h-full object-cover rounded-xl" />
+                  <img src={entryScreenshot ?? existingEntryScreenshot ?? ''} alt="" className="w-full h-full object-cover rounded-xl" />
                   <div className="absolute bottom-1 left-1 right-1 bg-black/60 text-[10px] text-white text-center py-0.5 rounded">
                     {t('trade.screenshot.entry')} ✓
                   </div>
@@ -438,9 +464,9 @@ export function AddTradeModal({ isOpen, onClose, onSubmit }: AddTradeModalProps)
               className="flex-1 aspect-square rounded-xl border border-dashed flex flex-col items-center justify-center gap-2 active:scale-95"
               style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--hint)' }}
             >
-              {resultScreenshot ? (
+              {(resultScreenshot || existingResultScreenshot) ? (
                 <div className="relative w-full h-full">
-                  <img src={resultScreenshot} alt="" className="w-full h-full object-cover rounded-xl" />
+                  <img src={resultScreenshot ?? existingResultScreenshot ?? ''} alt="" className="w-full h-full object-cover rounded-xl" />
                   <div className="absolute bottom-1 left-1 right-1 bg-black/60 text-[10px] text-white text-center py-0.5 rounded">
                     {t('trade.screenshot.result')} ✓
                   </div>

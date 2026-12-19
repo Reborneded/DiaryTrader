@@ -777,6 +777,23 @@
         "No source code or production services modified"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-trades-crud-implementation",
+      "title": "Реализация серверного CRUD и синхронизации журнала DiaryTrader",
+      "file": "conversations/2026-12-19-diarytrader-trades-crud-implementation.json",
+      "date": "2026-12-19",
+      "topics": [
+        "migration 0018 app.trades with forced RLS and least-privilege app_api grants",
+        "authenticated trade CRUD routes with verified JWT, Origin, CSRF and rate limits",
+        "cross-user RLS isolation and spoofed owner rejection verified on disposable PostgreSQL",
+        "idempotent localStorage legacy import and server-backed frontend journal",
+        "trade edit UI, loading/error states and seven-language translations",
+        "private S3/MinIO screenshot lifecycle with bucket-scoped credentials",
+        "backend typecheck, ESLint, build and PostgreSQL integration suite: 223 passed, 1 skipped",
+        "production deployment blocked pending trusted MinIO image source; no VPS changes"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }

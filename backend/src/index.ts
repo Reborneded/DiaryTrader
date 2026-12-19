@@ -5,18 +5,28 @@
  * HTTP server and wires graceful shutdown on SIGINT/SIGTERM.
  */
 
-import { assertAuthConfigured, loadConfig } from './config/env';
+import { assertAuthConfigured, assertObjectStorageConfigured, loadConfig } from './config/env';
 import { loadAuthKeys } from './auth/keys';
 import { createDatabase } from './db/pool';
 import { assertRuntimeRoleIsRestricted } from './db/guards';
 import { createServer } from './http/server';
 import { createLogger } from './lib/logger';
+import { assertObjectStorageBucket, createObjectStorage } from './storage/objectStorage';
 
 async function main(): Promise<void> {
   const config = loadConfig();
   const authConfig =
     config.nodeEnv === 'production' ? assertAuthConfigured(config) : config.auth;
   const authKeys = authConfig === undefined ? undefined : await loadAuthKeys(authConfig);
+  const objectStorageConfig = config.nodeEnv === 'production'
+    ? assertObjectStorageConfigured(config)
+    : config.objectStorage;
+  const objectStorage = objectStorageConfig === undefined
+    ? undefined
+    : createObjectStorage(objectStorageConfig);
+  if (objectStorage !== undefined && objectStorageConfig !== undefined) {
+    await assertObjectStorageBucket(objectStorage, objectStorageConfig.bucket);
+  }
 
   const logger = createLogger(config.logLevel);
   const db = createDatabase(config);
@@ -32,6 +42,7 @@ async function main(): Promise<void> {
     db,
     logger,
     ...(authKeys === undefined ? {} : { authKeys }),
+    ...(objectStorage === undefined ? {} : { objectStorage }),
   });
 
   await new Promise<void>((resolve, reject) => {

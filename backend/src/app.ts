@@ -14,6 +14,7 @@ import type { AuthKeys } from './auth/keys';
 import type { AppConfig } from './config/env';
 import type { Database } from './db/pool';
 import type { Logger } from './lib/logger';
+import type { Client as MinioClient } from 'minio';
 import { createRouter } from './http/routes';
 import { errorHandler } from './http/middlewares/errorHandler';
 import { notFoundHandler } from './http/middlewares/notFound';
@@ -23,6 +24,7 @@ export interface AppDependencies {
   readonly config: AppConfig;
   readonly db: Database;
   readonly authKeys?: AuthKeys;
+  readonly objectStorage?: MinioClient;
   readonly logger?: Logger;
 }
 

@@ -150,6 +150,27 @@ export async function loginWithTelegram(
   throw new ApiError(503, 'LOGIN_UNAVAILABLE', 'Login is temporarily unavailable');
 }
 
+export async function readApiJson<T>(response: Response): Promise<T> {
+  return readJson<T>(response);
+}
+
+export async function authenticatedFetch(
+  path: string,
+  accessToken: string,
+  csrfToken: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const headers = new Headers(init.headers);
+  headers.set('Authorization', 'Bearer ' + accessToken);
+  headers.set('X-CSRF-Token', csrfToken);
+  return fetch(API_BASE + path, {
+    ...init,
+    headers,
+    credentials: 'include',
+    cache: 'no-store',
+  });
+}
+
 export async function postAnalyticsEvent(
   accessToken: string,
   csrfToken: string,

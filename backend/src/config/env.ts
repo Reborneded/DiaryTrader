@@ -91,6 +91,15 @@ export interface AuthConfig {
   readonly allowedOrigins: readonly string[];
 }
 
+export interface ObjectStorageConfig {
+  readonly endpoint: string;
+  readonly port: number;
+  readonly useSsl: boolean;
+  readonly accessKey: string;
+  readonly secretKey: string;
+  readonly bucket: string;
+}
+
 export interface AppConfig {
   readonly nodeEnv: NodeEnv;
   readonly port: number;
@@ -102,6 +111,8 @@ export interface AppConfig {
   /** Bootstrap/admin connection. Optional; used only for role setup. */
   readonly adminDatabaseUrl?: string;
   readonly dbPoolMax: number;
+  /** Optional private S3-compatible object storage. Required in production. */
+  readonly objectStorage?: ObjectStorageConfig;
   /** Optional authentication configuration; absent when not provided. */
   readonly auth?: AuthConfig;
 }
@@ -646,6 +657,36 @@ function readAuthConfig(
   };
 }
 
+function readObjectStorageConfig(
+  env: NodeJS.ProcessEnv,
+  problems: string[],
+): ObjectStorageConfig | undefined {
+  const names = ['OBJECT_STORAGE_ENDPOINT', 'OBJECT_STORAGE_PORT', 'OBJECT_STORAGE_USE_SSL',
+    'OBJECT_STORAGE_ACCESS_KEY', 'OBJECT_STORAGE_SECRET_KEY', 'OBJECT_STORAGE_BUCKET'];
+  const present = names.some((name) => readOptionalValue(env, name) !== undefined);
+  if (!present) return undefined;
+
+  const endpoint = readOptionalValue(env, 'OBJECT_STORAGE_ENDPOINT');
+  const accessKey = readOptionalValue(env, 'OBJECT_STORAGE_ACCESS_KEY');
+  const secretKey = readOptionalValue(env, 'OBJECT_STORAGE_SECRET_KEY');
+  const bucket = readOptionalValue(env, 'OBJECT_STORAGE_BUCKET');
+  const port = readInt(env, 'OBJECT_STORAGE_PORT', 9000, 1, 65535, problems);
+  const sslRaw = readOptionalValue(env, 'OBJECT_STORAGE_USE_SSL') ?? 'false';
+  if (endpoint === undefined) problems.push('OBJECT_STORAGE_ENDPOINT is required when object storage is configured');
+  else if (!/^[A-Za-z0-9.-]+$/.test(endpoint)) problems.push('OBJECT_STORAGE_ENDPOINT must be a hostname without a scheme');
+  if (accessKey === undefined) problems.push('OBJECT_STORAGE_ACCESS_KEY is required when object storage is configured');
+  else if (accessKey.length < 3 || accessKey.length > 20) problems.push('OBJECT_STORAGE_ACCESS_KEY must contain between 3 and 20 characters');
+  if (secretKey === undefined) problems.push('OBJECT_STORAGE_SECRET_KEY is required when object storage is configured');
+  else if (secretKey.length < 8 || secretKey.length > 40) problems.push('OBJECT_STORAGE_SECRET_KEY must contain between 8 and 40 characters');
+  if (bucket === undefined) problems.push('OBJECT_STORAGE_BUCKET is required when object storage is configured');
+  else if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket)) problems.push('OBJECT_STORAGE_BUCKET has an invalid format');
+  if (sslRaw !== 'true' && sslRaw !== 'false') problems.push('OBJECT_STORAGE_USE_SSL must be true or false');
+  if (problems.length > 0 || endpoint === undefined || accessKey === undefined || secretKey === undefined || bucket === undefined) {
+    return undefined;
+  }
+  return { endpoint, port, useSsl: sslRaw === 'true', accessKey, secretKey, bucket };
+}
+
 /**
  * Validates and returns the application configuration.
  * Throws {@link ConfigError} listing all detected problems.
@@ -676,6 +717,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
 
   const auth = readAuthConfig(env, nodeEnv, problems);
+  const objectStorage = readObjectStorageConfig(env, problems);
 
   if (problems.length > 0) {
     throw new ConfigError(`Invalid configuration:\n- ${problems.join('\n- ')}`);
@@ -690,15 +732,24 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     migrationsDatabaseUrl,
     adminDatabaseUrl,
     dbPoolMax,
+    objectStorage,
     auth,
   };
 }
 
+/** Returns private object-storage configuration, failing closed in production. */
+export function assertObjectStorageConfigured(config: AppConfig): ObjectStorageConfig {
+  if (config.objectStorage === undefined) {
+    throw new ConfigError(
+      'Private object storage is required in production. Set: OBJECT_STORAGE_ENDPOINT, OBJECT_STORAGE_PORT, OBJECT_STORAGE_USE_SSL, OBJECT_STORAGE_ACCESS_KEY, OBJECT_STORAGE_SECRET_KEY, OBJECT_STORAGE_BUCKET',
+    );
+  }
+  return config.objectStorage;
+}
+
 /**
- * Returns the authentication configuration, failing closed in production when
- * it is absent. Used at process startup so that a production deployment never
- * runs with authentication silently disabled, while `loadConfig` itself stays
- * usable with a minimal (S1-only) configuration.
+ * Returns authentication configuration, failing closed in production when it
+ * is absent. `loadConfig` remains usable with minimal non-auth configurations.
  */
 export function assertAuthConfigured(config: AppConfig): AuthConfig {
   if (config.auth === undefined) {

@@ -21,9 +21,10 @@ const DATE_LOCALES: Record<Language, Locale> = {
 interface TradeListProps {
   trades: Trade[];
   onDelete: (id: string) => void;
+  onEdit: (trade: Trade) => void;
 }
 
-export function TradeList({ trades, onDelete }: TradeListProps) {
+export function TradeList({ trades, onDelete, onEdit }: TradeListProps) {
   const { t, language } = useI18n();
 
   if (trades.length === 0) {
@@ -103,7 +104,7 @@ export function TradeList({ trades, onDelete }: TradeListProps) {
             </div>
             <div className="space-y-3">
               {dateTrades.map((trade) => (
-                <TradeCard key={trade.id} trade={trade} onDelete={onDelete} />
+                <TradeCard key={trade.id} trade={trade} onDelete={onDelete} onEdit={onEdit} />
               ))}
             </div>
           </div>

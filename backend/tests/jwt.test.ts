@@ -109,7 +109,9 @@ test('rejects non-integer timestamps', async (t) => {
 test('rejects an expiration that is not after issuance', async () => {
   const { keys } = await setup();
   const now = Math.floor(Date.now() / 1000);
-  const token = await makeToken(validPayload({ iat: now + 1, exp: now + 1 }));
+  // Keep both claims comfortably in the future so jose's expiration check
+  // cannot win the race before the custom exp > iat invariant is evaluated.
+  const token = await makeToken(validPayload({ iat: now + 30, exp: now + 20 }));
   await assert.rejects(() => verifyAccessToken(keys, config, token), /invalid timestamps/);
 });
 
@@ -123,7 +125,8 @@ test('rejects an access-token lifetime above five minutes', async () => {
 test('rejects an iat more than the allowed clock skew in the future', async () => {
   const { keys } = await setup();
   const now = Math.floor(Date.now() / 1000);
-  const token = await makeToken(validPayload({ iat: now + 61, exp: now + 361 }));
+  // Leave a full-minute margin beyond the allowed skew to avoid a second-boundary race.
+  const token = await makeToken(validPayload({ iat: now + 120, exp: now + 420 }));
   await assert.rejects(() => verifyAccessToken(keys, config, token), /too far in the future/);
 });
 

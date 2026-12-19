@@ -1,19 +1,22 @@
 # DiaryTrader Backend - PostgreSQL, Telegram auth и HTTP API
 
 Backend DiaryTrader (Telegram Mini App) с PostgreSQL, серверной Telegram-аутентификацией и HTTP API.
-Базовые этапы S0/S1 расширены сессиями, защитой запросов, rate limiting и минимальной продуктовой аналитикой.
+Базовые этапы S0/S1 расширены сессиями, защитой запросов, rate limiting, продуктовой аналитикой и серверным торговым журналом.
 
 > **Текущее состояние backend.** Реализованы HTTP-сервер, миграции, разделение
 > ролей PostgreSQL, fail-closed runtime-проверки, Telegram initData verification,
-> сессии с refresh rotation, CSRF, rate limiting, auth HTTP routes и минимальный
-> ingestion продуктовых событий. Auth routes подключаются только при полной
-> валидной auth-конфигурации. CRUD сделок, серверное хранение торговых записей,
-> административная аналитика и production-развёртывание пока не реализованы.
+> сессии с refresh rotation, CSRF, rate limiting, auth routes, product analytics
+> и CRUD сделок. Migration `0018_trade_journal` создаёт таблицу `app.trades` с
+> forced RLS. CRUD/RLS и screenshot lifecycle проверены на disposable PostgreSQL
+> с mock S3 storage. Production migration и запуск сервисов ещё не выполнялись.
+> Приватные скриншоты хранятся через MinIO SDK; доступ к production image source
+> MinIO требует отдельного решения.
 
 ## Требования
 
 - Node.js >= 20.11
 - PostgreSQL 16 (локально — через Docker Compose)
+- S3-compatible storage для скриншотов; в production планируется приватный MinIO
 - `psql >= 15` — требуется для bootstrap (используется `\getenv`)
 - Docker и Docker Compose (опционально, для локального стека)
 
@@ -169,7 +172,7 @@ export MIGRATIONS_DATABASE_URL=postgres://app_owner:...@127.0.0.1:5432/diarytrad
 npm run migrate:up
 ```
 
-Порядок: **bootstrap → миграции → запуск backend**.
+Порядок: **bootstrap → миграции → запуск backend**. В production для старта backend также требуется настроенное приватное object storage; локальный DEV-режим может работать без него, но upload скриншотов будет недоступен.
 
 ### Проверка отсутствия лишних привилегий
 
@@ -208,13 +211,15 @@ For manual execution or a separate scheduler, provide MAINTENANCE_DATABASE_URL u
 
 Migration 0017 adds cleanup_expired_product_events with a 90-day retention window, fixed search_path, batch-size validation (1..10000), and FOR UPDATE SKIP LOCKED. Only app_maintenance can execute the function; it has no direct table privileges.
 
+Migration 0018 adds `app.trades` with an internal UUID owner FK, a per-user idempotency key for legacy imports, bounded trade fields, private screenshot object keys, forced RLS, and least-privilege `app_api` grants. The authenticated routes are `GET/POST /api/v1/trades` and `GET/PATCH/DELETE /api/v1/trades/:id`. The backend never accepts a client-supplied owner ID; the owner is derived from the verified access token and transaction-bound RLS context.
+
 For manual execution or a separate scheduler, set MAINTENANCE_DATABASE_URL and run npm run db:cleanup:product-events (or npm run db:cleanup:product-events:dist). The command verifies current_user and applies bounded batches. No scheduler is installed automatically.
 
 ## Production
 
 Те же шаги: bootstrap администратором → миграции под `app_owner` → запуск backend под `app_api`. Секреты задавайте через окружение или секрет-хранилище, не в файлах.
 
-Миграции `0001_init` и `0002_app_schema` создают базовую инфраструктуру. `0003_commit_probe` была временной диагностической миграцией и оставлена в истории для совместимости. Миграция `0004_remove_commit_probe` удаляет созданную ею тестовую таблицу. Бизнес-таблицы и пользовательские данные пока не создаются.
+Миграции `0001`–`0017` создают базовую инфраструктуру, auth/session state, RLS context, rate limiting и product analytics. Migration `0018_trade_journal` добавляет торговые записи с forced RLS. Все миграции до `0018` включительно применены и проверены на disposable PostgreSQL; production database не изменялась.
 
 ## Endpoints
 
@@ -222,6 +227,11 @@ For manual execution or a separate scheduler, set MAINTENANCE_DATABASE_URL and r
 |-------|-----------|------------|-------|
 | GET   | `/health` | Liveness — процесс запущен | `200 { "status": "ok" }` |
 | GET   | `/ready`  | Readiness — доступна БД | `200 { "status": "ready" }` или `503 { "status": "not_ready" }` |
+| GET | `/api/v1/trades` | Список сделок текущего пользователя |
+| GET | `/api/v1/trades/:id` | Одна собственная сделка |
+| POST | `/api/v1/trades` | Создание сделки / idempotent legacy import |
+| PATCH | `/api/v1/trades/:id` | Изменение собственной сделки |
+| DELETE | `/api/v1/trades/:id` | Удаление собственной сделки и скриншотов |
 
 Ответы намеренно содержат только грубый статус и не раскрывают версии,
 имена хостов, строки подключения и прочие детали инфраструктуры.
@@ -242,7 +252,17 @@ For manual execution or a separate scheduler, set MAINTENANCE_DATABASE_URL and r
 | `MIGRATIONS_DATABASE_URL` | нет | —      | Подключение для миграций (роль `app_owner`); обязательно только для `migrate:*` |
 | `ADMIN_DATABASE_URL` | нет  | —              | Административное подключение; используется только bootstrap |
 | `DB_POOL_MAX`  | нет         | `10`           | Размер пула подключений |
+| `OBJECT_STORAGE_ENDPOINT` | production | — | S3-compatible storage hostname, without scheme |
+| `OBJECT_STORAGE_PORT` | production | `9000` | S3-compatible storage port |
+| `OBJECT_STORAGE_USE_SSL` | production | `false` | Use TLS for object storage |
+| `OBJECT_STORAGE_ACCESS_KEY` | production | — | Bucket-scoped application credential |
+| `OBJECT_STORAGE_SECRET_KEY` | production | — | Bucket-scoped application secret |
+| `OBJECT_STORAGE_BUCKET` | production | — | Private screenshots bucket |
 | `MIGRATIONS_DIR` | нет       | `./migrations` | Каталог миграций |
+
+MinIO application credentials follow MinIO limits: access key 3–20 characters,
+secret key 8–40 characters. Keep root credentials in `.env.minio-root`; never
+copy them into `.env.production` or the backend container.
 
 Переменные только для bootstrap (не используются runtime-процессом):
 `APP_DB_NAME`, `APP_OWNER_PASSWORD`, `APP_API_PASSWORD`, `APP_MAINTENANCE_PASSWORD`.
@@ -264,8 +284,9 @@ backend/
 │   ├── db/tracking.ts           # идентификаторы таблицы учёта (app_meta)
 │   ├── http/
 │   │   ├── server.ts            # создание HTTP-сервера
-│   │   ├── routes/              # маршруты (health, test-only)
+│   │   ├── routes/              # health, auth, analytics, trades
 │   │   └── middlewares/         # обработка ошибок и 404
+│   ├── storage/                 # приватное S3/MinIO object storage
 │   ├── app.ts                   # фабрика приложения
 │   └── index.ts                 # точка входа + fail-closed guard + graceful shutdown
 ├── db/bootstrap/                # SQL для первоначальной настройки (администратор)
@@ -273,7 +294,7 @@ backend/
 │   ├── 02_grants.sql            # гранты уровня БД, harden public
 │   ├── 03_migration_tracking.sql# перенос таблицы учёта в app_meta
 │   └── bootstrap.sh             # обёртка (проверка окружения и версии psql)
-├── migrations/                  # SQL-миграции (0001 пустая, 0002 — схема app)
+├── migrations/                  # SQL-миграции (0001–0018, включая app.trades)
 ├── tests/                       # тесты на node:test
 ├── tsconfig.json
 ├── tsconfig.test.json           # проверка типов для tests/

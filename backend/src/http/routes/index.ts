@@ -14,6 +14,7 @@ import type { AppDependencies } from '../../app';
 import { healthRoutes } from './health';
 import { authRoutes } from './auth';
 import { analyticsRoutes } from './analytics';
+import { tradesRoutes } from './trades';
 import { testRoutes } from './test';
 
 export type RouteHandler = (
@@ -28,7 +29,7 @@ export function createRouter(deps: AppDependencies): Router {
   const routes: RouteHandler[] = [healthRoutes];
 
   if (deps.config.auth !== undefined && deps.authKeys !== undefined) {
-    routes.push(authRoutes, analyticsRoutes);
+    routes.push(authRoutes, analyticsRoutes, tradesRoutes);
   }
 
   if (deps.config.nodeEnv === 'test') {

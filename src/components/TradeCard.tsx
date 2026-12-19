@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { ru, enUS, tr, es, ptBR, id as idLocale, zhCN } from 'date-fns/locale';
-import { Trash2, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Trash2, ArrowUpRight, ArrowDownRight, Pencil } from 'lucide-react';
 import type { Locale } from 'date-fns';
 import type { Trade } from '../types/trade';
 import { useI18n } from '../i18n/I18nProvider';
@@ -24,13 +24,15 @@ const DATE_LOCALES: Record<Language, Locale> = {
 
 interface TradeCardProps {
   trade: Trade;
-  onDelete: (id: string) => void;
+  onDelete: (id: string) => void | Promise<void>;
+  onEdit: (trade: Trade) => void;
 }
 
-export function TradeCard({ trade, onDelete }: TradeCardProps) {
+export function TradeCard({ trade, onDelete, onEdit }: TradeCardProps) {
   const { t, language } = useI18n();
   const [showConfirm, setShowConfirm] = useState(false);
   const [showImage, setShowImage] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState(false);
 
   const isUp = trade.direction === 'up';
   const directionLabel = t(DIRECTION_LABEL_KEYS[trade.direction]);
@@ -51,9 +53,15 @@ export function TradeCard({ trade, onDelete }: TradeCardProps) {
         ? t('trade.result.loss')
         : t('trade.result.pending');
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (showConfirm) {
-      onDelete(trade.id);
+      try {
+        await onDelete(trade.id);
+        setShowConfirm(false);
+        setDeleteError(false);
+      } catch {
+        setDeleteError(true);
+      }
     } else {
       setShowConfirm(true);
       setTimeout(() => setShowConfirm(false), 3000);
@@ -66,6 +74,7 @@ export function TradeCard({ trade, onDelete }: TradeCardProps) {
         className="relative rounded-2xl p-4 border transition-all active:scale-[0.98]"
         style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
       >
+        {deleteError && <p className="text-xs mb-2" style={{ color: 'var(--danger)' }}>{t('trade.delete.error')}</p>}
         {/* Верхняя строка: актив и направление */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -92,8 +101,20 @@ export function TradeCard({ trade, onDelete }: TradeCardProps) {
             </div>
           </div>
 
-          <button
-            onClick={handleDelete}
+          <div className="flex items-center gap-1 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => onEdit(trade)}
+              className="w-8 h-8 rounded-full flex items-center justify-center"
+              style={{ backgroundColor: 'var(--surface-2)', color: 'var(--hint)' }}
+              aria-label={t('common.edit')}
+            >
+              <Pencil size={14} />
+            </button>
+            <button
+            type="button"
+            onClick={() => { setDeleteError(false); void handleDelete(); }}
+            aria-label={t('common.delete')}
             className="w-8 h-8 rounded-full flex items-center justify-center transition-all flex-shrink-0"
             style={{
               backgroundColor: showConfirm ? 'var(--danger)' : 'var(--surface-2)',
@@ -101,7 +122,8 @@ export function TradeCard({ trade, onDelete }: TradeCardProps) {
             }}
           >
             <Trash2 size={14} />
-          </button>
+            </button>
+          </div>
         </div>
 
         {/* Мета: платформа, рынок, таймфрейм, экспирация, время */}

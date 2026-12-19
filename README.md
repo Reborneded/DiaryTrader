@@ -2,7 +2,7 @@
 
 DiaryTrader - приложение для ведения дневника торговых сделок внутри Telegram. Проект включает React frontend и отдельный Node.js/TypeScript backend с PostgreSQL.
 
-**Текущий статус:** Telegram-аутентификация подключена к frontend на уровне клиентского потока: проверенный сервером initData, access JWT в памяти, refresh через HttpOnly cookies и session CSRF. Backend-маршруты активируются только при наличии корректной auth-конфигурации. Локальная среда пока не настроена production-секретами, поэтому реальный Telegram-вход не считается развёрнутым. Сделки по-прежнему хранятся в localStorage и не синхронизируются с сервером.
+**Текущий статус:** Telegram-аутентификация реализована на frontend и backend: проверка initData, access JWT в памяти, refresh через HttpOnly cookies и session CSRF. Для авторизованного Telegram-пользователя реализованы серверные CRUD-маршруты сделок, PostgreSQL-таблица с forced RLS и интеграция frontend с API. Старые записи из localStorage импортируются идемпотентно; локальная копия удаляется только после подтверждения сохранения каждой записи сервером. Production auth и миграция 0018 ещё не применялись на VPS. Приватное S3-хранилище скриншотов подключено через MinIO SDK; источник production-образов MinIO требует отдельного решения.
 
 ## Возможности frontend
 
@@ -15,14 +15,13 @@ DiaryTrader - приложение для ведения дневника тор
 - **Telegram-аутентификация** - серверная проверка initData, короткоживущий access JWT и обновление сессии через HttpOnly cookies; активация зависит от backend auth-конфигурации.
 - **Локальный режим** - возможность открыть приложение вне Telegram с демонстрационным пользователем.
 
-### Текущее хранение данных
+### Хранение данных
 
-На данный момент сделки сохраняются в `localStorage` браузера.
-
-- Данные не синхронизируются между устройствами.
-- Скриншоты хранятся локально в виде Data URL.
-- В локальном журнале Telegram userId используется только как клиентский ключ; он не заменяет серверную проверку личности и не даёт доступ к backend данным.
-- Серверное хранение сделок в PostgreSQL ещё не реализовано.
+- В авторизованном Telegram-режиме сделки хранятся в `app.trades` PostgreSQL. Владелец записи определяется backend из проверенной сессии, а доступ ограничивается forced RLS.
+- Реализованы list/create/read/update/delete, пагинация и проверка Origin/CSRF для изменений.
+- При первом входе локальные записи импортируются с `legacyId`, поэтому повторный импорт безопасен. Каждая запись удаляется из localStorage только после успешного ответа сервера.
+- В локальном DEV-режиме без Telegram сохраняется прежнее хранение в `localStorage`.
+- Скриншоты передаются в приватное S3-совместимое хранилище; backend выдаёт короткоживущие presigned URL. В production MinIO ещё не развёрнут.
 
 ## Технологический стек
 
@@ -45,6 +44,7 @@ DiaryTrader - приложение для ведения дневника тор
 - `pg` - PostgreSQL client
 - `jose` - JWT и криптографические операции
 - `node:http` - HTTP-сервер
+- `minio` SDK - приватное S3-совместимое хранение скриншотов сделок
 - Node.js Test Runner
 - ESLint
 
@@ -53,6 +53,7 @@ DiaryTrader - приложение для ведения дневника тор
 - Docker
 - Docker Compose
 - PostgreSQL
+- MinIO / S3-compatible object storage для приватных скриншотов
 - SQL bootstrap и миграции
 
 ## Структура проекта
@@ -186,7 +187,7 @@ Runtime-процесс использует `app_api` и проверяет ог
 
 ## Текущие API endpoints
 
-Backend предоставляет health/readiness endpoints, Telegram auth routes и endpoint сбора продуктовых событий. Auth и analytics routes монтируются только при наличии валидной auth-конфигурации.
+Backend предоставляет health/readiness endpoints, Telegram auth routes, product analytics и защищённый API торговых сделок. Auth, analytics и trades routes монтируются только при наличии валидной auth-конфигурации.
 
 | Метод | Endpoint | Назначение |
 |---|---|---|
@@ -198,10 +199,15 @@ Backend предоставляет health/readiness endpoints, Telegram auth rou
 | POST | `/api/v1/auth/logout` | Завершение сессии |
 | GET | `/api/v1/auth/jwks` | Публичные JWT-ключи |
 | POST | `/api/v1/analytics/events` | Приём app_opened и section_viewed событий |
+| GET | `/api/v1/trades` | Список сделок текущего пользователя с пагинацией |
+| GET | `/api/v1/trades/:id` | Получение своей сделки |
+| POST | `/api/v1/trades` | Создание сделки и идемпотентный legacy import |
+| PATCH | `/api/v1/trades/:id` | Изменение своей сделки |
+| DELETE | `/api/v1/trades/:id` | Удаление своей сделки и её приватных скриншотов |
 
 Тестовый маршрут `/__test__/error` доступен только в тестовом окружении.
 
-Backend source включает Telegram initData verification, HTTP auth endpoints, управление серверными сессиями и базовый endpoint продуктовой аналитики. При этом frontend пока не подключён к серверной авторизации: он всё ещё использует localStorage и временный DEV_FALLBACK_USER вне Telegram. Поэтому пользовательский login flow и отправка app_opened/section_viewed из интерфейса ещё не включены. API торговых сделок и серверное хранение сделок также не реализованы.
+Backend source включает Telegram initData verification, HTTP auth endpoints, управление серверными сессиями, product analytics и CRUD сделок. В Telegram-режиме frontend использует AuthProvider для авторизованных запросов и синхронизирует журнал с backend. В локальном режиме без Telegram остаётся DEV fallback и localStorage. Production-развёртывание ещё не выполнено.
 
 ## Текущий статус разработки
 
@@ -209,20 +215,24 @@ Backend source включает Telegram initData verification, HTTP auth endpoi
 |---|---|
 | React frontend | Реализован базовый интерфейс |
 | Telegram Web App integration | Базовая интеграция |
-| Локальное хранение сделок | Реализовано |
-| Node.js backend | Реализован базовый каркас |
+| Локальное хранение сделок (DEV fallback) | Реализовано |
+| Серверный CRUD сделок | Реализован; ожидает production migration |
+| RLS для сделок | Migration 0018 подготовлена; проверена на disposable PostgreSQL |
+| Идемпотентный импорт localStorage | Реализован |
+| Приватное object storage скриншотов | S3/MinIO SDK интегрирован; production MinIO image source pending |
+| Node.js backend | Auth, analytics и trade CRUD реализованы |
 | PostgreSQL | Docker-инфраструктура и bootstrap |
 | Разделение ролей PostgreSQL | Реализовано |
-| SQL-миграции | Базовая инфраструктура реализована |
+| SQL-миграции | 0001–0018 подготовлены; применены на disposable PostgreSQL |
 | Проверки runtime-роли | Реализованы |
 | Auth-криптографические модули | Реализованы в backend source |
-| Telegram server-side authentication (backend) | Реализована в backend source; frontend integration и production activation pending |
-| Управление серверными сессиями (backend) | Реализовано в backend source; frontend integration pending |
-| Product analytics event ingestion (backend) | Реализован endpoint и PostgreSQL storage; frontend event sender pending |
+| Telegram server-side authentication | Реализована на backend и интегрирована с frontend; production activation pending |
+| Управление серверными сессиями | Реализовано на backend и frontend |
+| Product analytics event ingestion | Endpoint и frontend event sender реализованы |
 | Admin analytics API и UI | Не реализованы |
-| API торговых сделок | Не реализовано |
-| Серверное хранение сделок | Не реализовано |
-| RLS и бизнес-таблицы сделок | Auth/analytics RLS реализованы; торговые таблицы pending |
+| API торговых сделок | Реализованы GET/POST/PATCH/DELETE |
+| Серверное хранение сделок | Migration 0018 подготовлена, не применена в production |
+| RLS и бизнес-таблицы сделок | Forced RLS для app.trades; integration test прошёл на disposable PostgreSQL |
 
 ## Архитектурная документация
 

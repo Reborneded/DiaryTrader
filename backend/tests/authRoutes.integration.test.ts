@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHmac, generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { Client, Pool } from 'pg';
+import type { Client as MinioClient } from 'minio';
 import { test } from 'node:test';
 import { loadAuthKeys } from '../src/auth/keys';
 import type { AuthConfig, AppConfig } from '../src/config/env';
@@ -112,6 +113,12 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
   const pool = new Pool({ connectionString: databaseUrl, max: 5 });
   const auth = authConfig();
   const authKeys = await loadAuthKeys(auth);
+  const storedObjects = new Map<string, Buffer>();
+  const objectStorage = {
+    putObject: async (_bucket: string, key: string, data: Buffer) => { storedObjects.set(key, Buffer.from(data)); },
+    presignedGetObject: async (_bucket: string, key: string) => 'https://private-storage.example/' + key + '?signature=test',
+    removeObject: async (_bucket: string, key: string) => { storedObjects.delete(key); },
+  } as unknown as MinioClient;
   const telegramUserId =
     (randomBytes(8).readBigUInt64BE() % 9_000_000_000_000_000_000n + 1n).toString();
   const ipIdentifier = normalizeIpAddress('127.0.0.1');
@@ -122,11 +129,14 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.logoutIp, ipIdentifier),
     hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.jwksIp, ipIdentifier),
     hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.analyticsEventIp, ipIdentifier),
+    hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.tradesIp, ipIdentifier),
   ];
   let server: ReturnType<typeof createServer> | undefined;
   let ownerConnected = false;
   let keyInserted = false;
   let userId: string | undefined;
+  let otherUserId: string | undefined;
+  let otherTelegramUserId: string | undefined;
   let sessionId: string | undefined;
   let initialRefreshToken: string | undefined;
 
@@ -138,6 +148,11 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     migrationsDatabaseUrl,
     dbPoolMax: 5,
     auth,
+    objectStorage: {
+      endpoint: 'minio', port: 9000, useSsl: false,
+      accessKey: 'integration-access', secretKey: 'integration-secret',
+      bucket: 'diarytrader-private',
+    },
   };
 
   try {
@@ -157,7 +172,7 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
       },
       close: async () => pool.end(),
     };
-    server = createServer({ config, db, authKeys });
+    server = createServer({ config, db, authKeys, objectStorage });
     await new Promise<void>((resolve, reject) => {
       server?.once('error', reject);
       server?.listen(0, '127.0.0.1', () => resolve());
@@ -226,7 +241,137 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     initialRefreshToken = loginCookies.get('dt_refresh');
     const loginCsrf = loginCookies.get('dt_csrf');
     assert.ok(loginCsrf);
-    rateLimitBuckets.push(hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.analyticsEventSession, sessionId));
+    rateLimitBuckets.push(
+      hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.analyticsEventSession, sessionId),
+      hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.tradesSession, sessionId),
+    );
+
+    const testJpeg = 'data:image/jpeg;base64,' + Buffer.from([0xff, 0xd8, 0xff, 0x00, 0xff, 0xd9]).toString('base64');
+    const tradeBody = {
+      platform: 'Pocket Option', market: 'otc', tradeType: 'binary', asset: 'EUR/USD',
+      timeframe: 'M1', expiration: 'S5', direction: 'up', amount: 1.5,
+      currency: 'USD', result: 'win', reason: 'integration test',
+      openedAt: new Date().toISOString(), entryScreenshot: testJpeg,
+    };
+    const tradeHeaders = {
+      Origin: ORIGIN,
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + login.accessToken,
+      Cookie: 'dt_csrf=' + loginCsrf,
+      'X-CSRF-Token': loginCsrf,
+    };
+    const noCsrfHeaders: Record<string, string> = { ...tradeHeaders };
+    delete noCsrfHeaders['X-CSRF-Token'];
+    const noCsrfTradeResponse = await fetch(baseUrl + '/api/v1/trades', {
+      method: 'POST', headers: noCsrfHeaders, body: JSON.stringify(tradeBody),
+    });
+    assert.equal(noCsrfTradeResponse.status, 403);
+    const noOriginHeaders: Record<string, string> = { ...tradeHeaders };
+    delete noOriginHeaders.Origin;
+    const noOriginTradeResponse = await fetch(baseUrl + '/api/v1/trades', {
+      method: 'POST', headers: noOriginHeaders, body: JSON.stringify(tradeBody),
+    });
+    assert.equal(noOriginTradeResponse.status, 403);
+    const invalidTradeResponse = await fetch(baseUrl + '/api/v1/trades', {
+      method: 'POST', headers: tradeHeaders, body: JSON.stringify({ ...tradeBody, market: 'forex' }),
+    });
+    assert.equal(invalidTradeResponse.status, 400);
+
+    const createTradeResponse = await fetch(baseUrl + '/api/v1/trades', {
+      method: 'POST', headers: tradeHeaders, body: JSON.stringify({ ...tradeBody, legacyId: 'legacy-import-001' }),
+    });
+    assert.equal(createTradeResponse.status, 201, await createTradeResponse.clone().text());
+    const createdTrade = await createTradeResponse.json() as { id: string; userId: number; asset: string; entryScreenshot?: string };
+    assert.match(createdTrade.id, /^[0-9a-f-]{36}$/i);
+    assert.equal(createdTrade.userId, Number(telegramUserId));
+    assert.equal(createdTrade.asset, 'EUR/USD');
+    assert.match(createdTrade.entryScreenshot ?? '', /^https:\/\/private-storage\.example\//);
+    assert.equal(storedObjects.size, 1);
+    const duplicateLegacyImportResponse = await fetch(baseUrl + '/api/v1/trades', {
+      method: 'POST', headers: tradeHeaders,
+      body: JSON.stringify({ ...tradeBody, legacyId: 'legacy-import-001' }),
+    });
+    assert.equal(duplicateLegacyImportResponse.status, 201);
+    const duplicateLegacyTrade = await duplicateLegacyImportResponse.json() as { id: string };
+    assert.equal(duplicateLegacyTrade.id, createdTrade.id);
+    assert.equal(storedObjects.size, 1);
+
+    const spoofedOwnerResponse = await fetch(baseUrl + '/api/v1/trades', {
+      method: 'POST', headers: tradeHeaders,
+      body: JSON.stringify({ ...tradeBody, userId: 999999 }),
+    });
+    assert.equal(spoofedOwnerResponse.status, 400);
+
+    const firstTradeListResponse = await fetch(baseUrl + '/api/v1/trades?limit=10', {
+      headers: { Authorization: 'Bearer ' + login.accessToken, Cookie: 'dt_csrf=' + loginCsrf },
+    });
+    assert.equal(firstTradeListResponse.status, 200, await firstTradeListResponse.clone().text());
+    const firstTradeList = await firstTradeListResponse.json() as { items: Array<{ id: string }> };
+    assert.deepEqual(firstTradeList.items.map((item) => item.id), [createdTrade.id]);
+
+    const isolationTelegramUserId =
+      (randomBytes(8).readBigUInt64BE() % 9_000_000_000_000_000_000n + 1n).toString();
+    otherTelegramUserId = isolationTelegramUserId;
+    const isolationCsrfResponse = await fetch(baseUrl + '/api/v1/auth/csrf', {
+      method: 'POST', headers: { Origin: ORIGIN },
+    });
+    assert.equal(isolationCsrfResponse.status, 200);
+    const isolationCsrf = await isolationCsrfResponse.json() as { csrfToken: string };
+    const isolationAnonymousCookies = cookieMap(setCookies(isolationCsrfResponse));
+    const isolationLoginResponse = await fetch(baseUrl + '/api/v1/auth/telegram', {
+      method: 'POST',
+      headers: {
+        Origin: ORIGIN, 'Content-Type': 'application/json',
+        Cookie: cookieHeader(isolationAnonymousCookies), 'X-CSRF-Token': isolationCsrf.csrfToken,
+      },
+      body: JSON.stringify({
+        initData: signedInitData(isolationTelegramUserId),
+        idempotencyKey: randomBytes(32).toString('base64url'),
+        recoverySecret: randomBytes(32).toString('base64url'),
+      }),
+    });
+    assert.equal(isolationLoginResponse.status, 200, await isolationLoginResponse.clone().text());
+    const isolationLogin = await isolationLoginResponse.json() as { accessToken: string };
+    const isolationClaims = await verifyAccessToken(authKeys, auth, isolationLogin.accessToken);
+    otherUserId = isolationClaims.sub;
+    const isolationCookies = cookieMap(setCookies(isolationLoginResponse));
+    rateLimitBuckets.push(
+      hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.loginIdentity, 'telegram:' + isolationTelegramUserId),
+      hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.tradesSession, isolationClaims.sid),
+      hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.logoutSession, isolationClaims.sid),
+    );
+    const isolationTradeListResponse = await fetch(baseUrl + '/api/v1/trades', {
+      headers: {
+        Authorization: 'Bearer ' + isolationLogin.accessToken,
+        Cookie: 'dt_csrf=' + isolationCookies.get('dt_csrf'),
+      },
+    });
+    assert.equal(isolationTradeListResponse.status, 200, await isolationTradeListResponse.clone().text());
+    const isolationTradeList = await isolationTradeListResponse.json() as { items: unknown[] };
+    assert.deepEqual(isolationTradeList.items, []);
+    const crossUserReadResponse = await fetch(baseUrl + '/api/v1/trades/' + createdTrade.id, {
+      headers: {
+        Authorization: 'Bearer ' + isolationLogin.accessToken,
+        Cookie: 'dt_csrf=' + isolationCookies.get('dt_csrf'),
+      },
+    });
+    assert.equal(crossUserReadResponse.status, 404);
+
+    const updateTradeResponse = await fetch(baseUrl + '/api/v1/trades/' + createdTrade.id, {
+      method: 'PATCH', headers: tradeHeaders,
+      body: JSON.stringify({ ...tradeBody, reason: 'updated integration test', entryScreenshot: null, resultScreenshot: testJpeg }),
+    });
+    assert.equal(updateTradeResponse.status, 200, await updateTradeResponse.clone().text());
+    const updatedTrade = await updateTradeResponse.json() as { reason: string };
+    assert.equal(updatedTrade.reason, 'updated integration test');
+    assert.equal(storedObjects.size, 1);
+    const deleteTradeResponse = await fetch(baseUrl + '/api/v1/trades/' + createdTrade.id, {
+      method: 'DELETE', headers: tradeHeaders,
+    });
+    assert.equal(deleteTradeResponse.status, 200, await deleteTradeResponse.clone().text());
+    assert.deepEqual(await deleteTradeResponse.json(), { deleted: true });
+    assert.equal(storedObjects.size, 0);
+
     const appOpenedEventId = randomUUID();
     const appOpenedResponse = await fetch(baseUrl + '/api/v1/analytics/events', {
       method: 'POST',
@@ -620,6 +765,37 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
         ).catch(() => undefined);
         await owner.query('DELETE FROM app.sessions WHERE user_id = $1::uuid', [userId]).catch(() => undefined);
         await owner.query('DELETE FROM app_private.users WHERE id = $1::uuid', [userId]).catch(() => undefined);
+      }
+      if (otherUserId !== undefined) {
+        await owner.query('DELETE FROM app.product_events WHERE actor_user_id = $1::uuid', [otherUserId]).catch(() => undefined);
+        await owner.query(
+          'DELETE FROM app.auth_audit_events WHERE actor_user_id = $1::uuid OR session_id IN (SELECT id FROM app.sessions WHERE user_id = $1::uuid)',
+          [otherUserId],
+        ).catch(() => undefined);
+        await owner.query(
+          'DELETE FROM app.auth_initdata_replays WHERE user_id = $1::uuid OR session_id IN (SELECT id FROM app.sessions WHERE user_id = $1::uuid)',
+          [otherUserId],
+        ).catch(() => undefined);
+        await owner.query(
+          'DELETE FROM app.refresh_tokens WHERE session_id IN (SELECT id FROM app.sessions WHERE user_id = $1::uuid)',
+          [otherUserId],
+        ).catch(() => undefined);
+        await owner.query('DELETE FROM app.sessions WHERE user_id = $1::uuid', [otherUserId]).catch(() => undefined);
+        await owner.query('DELETE FROM app_private.users WHERE id = $1::uuid', [otherUserId]).catch(() => undefined);
+      } else if (otherTelegramUserId !== undefined) {
+        const discoveredOther = await owner.query<{ id: string }>(
+          'SELECT id::text FROM app_private.users WHERE telegram_user_id = $1::bigint',
+          [otherTelegramUserId],
+        ).catch(() => ({ rows: [] as Array<{ id: string }> }));
+        if (discoveredOther.rows[0] !== undefined) {
+          const discoveredId = discoveredOther.rows[0].id;
+          await owner.query('DELETE FROM app.product_events WHERE actor_user_id = $1::uuid', [discoveredId]).catch(() => undefined);
+          await owner.query('DELETE FROM app.auth_audit_events WHERE actor_user_id = $1::uuid', [discoveredId]).catch(() => undefined);
+          await owner.query('DELETE FROM app.auth_initdata_replays WHERE user_id = $1::uuid', [discoveredId]).catch(() => undefined);
+          await owner.query('DELETE FROM app.refresh_tokens WHERE session_id IN (SELECT id FROM app.sessions WHERE user_id = $1::uuid)', [discoveredId]).catch(() => undefined);
+          await owner.query('DELETE FROM app.sessions WHERE user_id = $1::uuid', [discoveredId]).catch(() => undefined);
+          await owner.query('DELETE FROM app_private.users WHERE id = $1::uuid', [discoveredId]).catch(() => undefined);
+        }
       }
       if (rateLimitBuckets.length > 0) {
         await owner.query(

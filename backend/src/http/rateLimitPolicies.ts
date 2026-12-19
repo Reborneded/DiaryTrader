@@ -13,6 +13,8 @@ export const RATE_LIMIT_POLICIES = {
   jwksIp: 'auth.jwks.ip',
   analyticsEventIp: 'analytics.event.ip',
   analyticsEventSession: 'analytics.event.session',
+  tradesIp: 'trades.api.ip',
+  tradesSession: 'trades.api.session',
 } as const;
 
 export type RateLimitPolicyKey =

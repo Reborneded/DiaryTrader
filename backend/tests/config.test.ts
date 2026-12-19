@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assertAuthConfigured, ConfigError, loadConfig } from '../src/config/env';
+import { assertAuthConfigured, assertObjectStorageConfigured, ConfigError, loadConfig } from '../src/config/env';
 
 function authEnvironment(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   return {
@@ -249,4 +249,68 @@ test('trusted proxy CIDRs default to empty', () => {
 
 test('rejects a malformed CSRF signing key id', () => {
   assert.throws(() => loadConfig(authEnvironment({ CSRF_SIGNING_KEY_ID: 'bad|kid' })), /CSRF_SIGNING_KEY_ID has an invalid format/);
+});
+
+
+test('loadConfig parses complete private object storage configuration', () => {
+  const config = loadConfig({
+    DATABASE_URL: 'postgres://app_api:pw@localhost:5432/db',
+    OBJECT_STORAGE_ENDPOINT: 'minio',
+    OBJECT_STORAGE_PORT: '9000',
+    OBJECT_STORAGE_USE_SSL: 'false',
+    OBJECT_STORAGE_ACCESS_KEY: 'test-app-key',
+    OBJECT_STORAGE_SECRET_KEY: 'test-app-secret',
+    OBJECT_STORAGE_BUCKET: 'diarytrader-private',
+  });
+  assert.deepEqual(config.objectStorage, {
+    endpoint: 'minio',
+    port: 9000,
+    useSsl: false,
+    accessKey: 'test-app-key',
+    secretKey: 'test-app-secret',
+    bucket: 'diarytrader-private',
+  });
+});
+
+test('object storage configuration is all-or-nothing', () => {
+  assert.throws(
+    () => loadConfig({
+      DATABASE_URL: 'postgres://app_api:pw@localhost:5432/db',
+      OBJECT_STORAGE_ENDPOINT: 'minio',
+      OBJECT_STORAGE_ACCESS_KEY: 'test-app-key',
+    }),
+    /OBJECT_STORAGE_SECRET_KEY is required/,
+  );
+});
+
+test('object storage endpoint must be a hostname and bucket name must be valid', () => {
+  assert.throws(
+    () => loadConfig({
+      DATABASE_URL: 'postgres://app_api:pw@localhost:5432/db',
+      OBJECT_STORAGE_ENDPOINT: 'http://minio',
+      OBJECT_STORAGE_ACCESS_KEY: 'test-app-key',
+      OBJECT_STORAGE_SECRET_KEY: 'test-app-secret',
+      OBJECT_STORAGE_BUCKET: 'DiaryTrader',
+    }),
+    /OBJECT_STORAGE_ENDPOINT must be a hostname without a scheme/,
+  );
+});
+
+test('production requires private object storage', () => {
+  const config = loadConfig(authEnvironment());
+  assert.throws(() => assertObjectStorageConfigured(config), ConfigError);
+});
+
+
+test('MinIO application credentials respect access and secret key length limits', () => {
+  assert.throws(
+    () => loadConfig({
+      DATABASE_URL: 'postgres://app_api:pw@localhost:5432/db',
+      OBJECT_STORAGE_ENDPOINT: 'minio',
+      OBJECT_STORAGE_ACCESS_KEY: 'x'.repeat(21),
+      OBJECT_STORAGE_SECRET_KEY: 'short',
+      OBJECT_STORAGE_BUCKET: 'diarytrader-private',
+    }),
+    /OBJECT_STORAGE_ACCESS_KEY must contain between 3 and 20 characters/,
+  );
 });

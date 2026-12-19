@@ -22,6 +22,8 @@ pnpm-debug.log*
 !.env.migrations.example
 !.env.maintenance.example
 !.env.rls-key.example
+!.env.minio-root.example
+!.env.minio-app.example
 
 # Private keys and certificates
 *.pem
