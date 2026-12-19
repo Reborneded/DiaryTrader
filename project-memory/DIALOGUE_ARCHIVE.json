@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Сохранены сообщения, относящиеся к проекту DiaryTrader. Удалены посторонние обсуждения настройки личных аккаунтов и сторонних AI-инструментов, не содержащие проектных решений или результатов разработки. Исходная нумерация диалогов сохранена; последовательность сообщений внутри изменённых диалогов перенумерована."
   },
-  "save_count": 120,
+  "save_count": 123,
   "conversations": [
     {
       "conversation_number": 1,
@@ -3596,6 +3596,34 @@
         }
       ],
       "notes": "Research and source inspection only. No provider selected, no credentials requested or created, no deployment started. Do not equate provider compatibility with successful app integration; test upload, presign, read, delete, CORS/browser flow and full restore before production."
+    },
+    {
+      "conversation_number": 160,
+      "status": "visible_messages_recorded",
+      "conversation_id": "2026-12-20-diarytrader-cloudflare-r2-decision",
+      "title": "Объяснение роли Cloudflare R2 в инфраструктуре DiaryTrader",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 121,
+          "role": "user",
+          "content": "Продолжай."
+        },
+        {
+          "sequence": 2,
+          "save_number": 122,
+          "role": "user",
+          "content": "У меня нет аккаунта Cloudflare... Но зачем он нам?"
+        },
+        {
+          "sequence": 3,
+          "save_number": 123,
+          "role": "assistant",
+          "content": "Cloudflare не обязателен для DiaryTrader. Он рассматривался только как поставщик управляемого S3-совместимого object storage через Cloudflare R2, которое могло бы заменить MinIO/Garage для файлов приложения. Дополнительные возможности Cloudflare (CDN, DNS, проксирование) не являются причиной регистрироваться сейчас. У проекта уже есть Backblaze B2 bucket diarytrader-backup для резервных копий. Не создавать Cloudflare аккаунт только ради R2; сначала определить primary object storage и проверить его совместимость с текущим MinIO SDK, presigned URLs, CORS и восстановлением. Не смешивать primary storage и backup без отдельного решения. Никакие файлы, VPS или сервисы не изменялись."
+        }
+      ],
+      "file": "project-memory/conversations/2026-12-20-diarytrader-cloudflare-r2-decision.json",
+      "notes": "Cloudflare account is not required for DiaryTrader; R2 was only an optional managed S3 object-storage candidate. Existing Backblaze B2 backup bucket remains available. No provider selected and no infrastructure changes."
     }
   ]
 }
