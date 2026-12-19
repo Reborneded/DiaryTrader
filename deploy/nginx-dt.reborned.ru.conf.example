@@ -1,0 +1,50 @@
+# Install as /etc/nginx/sites-available/dt.reborned.ru only after:
+# 1) the dt.reborned.ru certificate exists;
+# 2) the frontend and backend answer on 127.0.0.1:3100 and :3101.
+# This file is intentionally separate from Reborned's existing server blocks.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name dt.reborned.ru;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name dt.reborned.ru;
+
+    ssl_certificate /etc/letsencrypt/live/dt.reborned.ru/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/dt.reborned.ru/privkey.pem;
+
+    server_tokens off;
+    client_max_body_size 2m;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header X-Frame-Options SAMEORIGIN always;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:3101;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+        proxy_send_timeout 30s;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+    }
+}
