@@ -6,12 +6,13 @@
  * identity/session services; this module does not implement a second auth path.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { RouteHandler } from './index';
 import type { AppDependencies } from '../../app';
 import { ACCESS_TOKEN_TTL_SECONDS, CSRF_HEADER_NAME, INIT_DATA_MAX_AGE_SECONDS } from '../../auth/constants';
 import { createAnonymousCsrfToken, createSessionCsrfToken, verifyAnonymousCsrfPair } from '../../auth/csrf';
 import { fingerprintVerifiedInitData } from '../../auth/initDataFingerprint';
+import { signProbeValue, verifyProbeCookie } from '../../auth/probe';
 import { buildJwks, signAccessToken, verifyAccessToken } from '../../auth/jwt';
 import { hashLoginRecoveryProof, hashRefreshToken, hashRefreshBinding } from '../../auth/tokens';
 import { verifyInitData } from '../../auth/telegramInitData';
@@ -31,6 +32,7 @@ import {
 import { withTelegramLoginContext } from '../../auth/telegramIdentity';
 import {
   AuthHttpError,
+  clearProbeCookie,
   clearSessionAuthCookies,
   parseAuthCookies,
   readJsonStringObject,
@@ -38,6 +40,7 @@ import {
   requireExactOrigin,
   setAnonymousCsrfCookie,
   setCsrfCookie,
+  setProbeCookie,
   setAuthResponseHeaders,
   setSessionAuthCookies,
 } from '../authSecurity';
@@ -102,7 +105,8 @@ export const authRoutes: RouteHandler = async (
   deps: AppDependencies,
 ): Promise<boolean> => {
   const path = pathnameOf(req);
-  const knownPath = path === '/api/v1/auth/csrf' ||
+  const knownPath = path === '/api/v1/auth/cookie-probe' ||
+    path === '/api/v1/auth/csrf' ||
     path === '/api/v1/auth/telegram' ||
     path === '/api/v1/auth/refresh' ||
     path === '/api/v1/auth/logout' ||
@@ -111,6 +115,27 @@ export const authRoutes: RouteHandler = async (
 
   const { config, keys } = requireAuth(deps);
   setAuthResponseHeaders(res);
+
+  if (req.method === 'POST' && path === '/api/v1/auth/cookie-probe') {
+    requireExactOrigin(req, config.allowedOrigins);
+    await enforceIpRateLimit(req, deps, RATE_LIMIT_POLICIES.csrfIp);
+    const cookies = parseAuthCookies(req);
+    if (cookies.probeValue !== undefined && verifyProbeCookie(keys, cookies.probeValue)) {
+      clearProbeCookie(res, config, deps.config.nodeEnv === 'production');
+      sendJson(res, 200, { supported: true });
+      return true;
+    }
+
+    const probeValue = randomBytes(32).toString('base64url');
+    setProbeCookie(
+      res,
+      config,
+      deps.config.nodeEnv === 'production',
+      signProbeValue(keys, probeValue),
+    );
+    sendJson(res, 200, { supported: false, retry: true });
+    return true;
+  }
 
   if ((req.method === 'GET' || req.method === 'POST') && path === '/api/v1/auth/csrf') {
     requireExactOrigin(req, config.allowedOrigins);

@@ -85,6 +85,26 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # One-shot provisioning of the private RLS HMAC key after migrations.
+  provision-rls-key:
+    image: diarytrader-backend:local
+    profiles: ["rls-key"]
+    restart: "no"
+    env_file:
+      - ./.env.rls-key
+    environment:
+      NODE_ENV: production
+    command: ["npm", "run", "db:provision-rls-key:dist"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - diarytrader_internal
+    mem_limit: 256m
+    cpus: 0.25
+    security_opt:
+      - no-new-privileges:true
+
   frontend:
     build:
       context: .

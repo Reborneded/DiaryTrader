@@ -27,7 +27,7 @@
  */
 
 import path from 'node:path';
-import { loadConfig } from '../config/env';
+import { loadMigrationConfig } from './migrationConfig';
 import { createPool } from './pool';
 import { loadMigrationSnapshot } from './migrations/files';
 import {
@@ -43,19 +43,12 @@ async function main(): Promise<void> {
     throw new Error(`Unknown migration direction: ${direction}. Use "up" or "down".`);
   }
 
-  const config = loadConfig();
-  const migrationsUrl = config.migrationsDatabaseUrl;
-  if (migrationsUrl === undefined) {
-    throw new Error(
-      'MIGRATIONS_DATABASE_URL is required to run migrations (app_owner connection).',
-    );
-  }
-
+  const config = loadMigrationConfig();
   const snapshot = await loadMigrationSnapshot(MIGRATIONS_DIR);
   const executed = await runMigrationCommand({
     direction,
     snapshot,
-    createPool: () => createPool(migrationsUrl, config.dbPoolMax),
+    createPool: () => createPool(config.connectionString, config.poolMax),
   });
 
   if (executed.length === 0) {

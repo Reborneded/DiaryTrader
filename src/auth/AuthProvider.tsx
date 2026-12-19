@@ -15,6 +15,7 @@ import {
   createLoginProof,
   loginWithTelegram,
   postAnalyticsEvent,
+  probeAuthCookies,
   refreshSession,
   type AuthResponse,
 } from './api';
@@ -43,6 +44,10 @@ function bootstrapTelegramSession(initData: string): Promise<BootstrapResult> {
 
   bootstrapInitData = initData;
   bootstrapPromise = (async () => {
+    const cookiesSupported = await probeAuthCookies();
+    if (!cookiesSupported) {
+      throw new ApiError(400, 'COOKIES_UNAVAILABLE', 'Authentication cookies are unavailable');
+    }
     const csrfToken = await bootstrapCsrf();
 
     try {
@@ -77,6 +82,9 @@ function bootstrapTelegramSession(initData: string): Promise<BootstrapResult> {
 }
 
 function authErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.code === 'COOKIES_UNAVAILABLE') {
+    return 'Telegram не сохраняет cookies для DiaryTrader. Обновите Telegram и повторно откройте приложение.';
+  }
   if (error instanceof ApiError && error.status === 401) {
     return 'Не удалось подтвердить Telegram-аккаунт. Закройте приложение и откройте его снова из Telegram.';
   }

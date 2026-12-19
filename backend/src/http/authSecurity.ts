@@ -8,6 +8,8 @@ import {
   COOKIE_PATH,
   CSRF_COOKIE_PATH,
   CSRF_COOKIE_NAME,
+  PROBE_COOKIE_NAME,
+  PROBE_COOKIE_MAX_AGE_SECONDS,
   REFRESH_BINDING_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
   MAX_JSON_BODY_BYTES,
@@ -29,6 +31,7 @@ export interface AuthCookies {
   readonly refreshToken?: string;
   readonly bindingValue?: string;
   readonly csrfToken?: string;
+  readonly probeValue?: string;
 }
 
 export interface AuthCookieCredentials {
@@ -41,6 +44,7 @@ export interface AuthCookieCredentials {
 
 const REFRESH_VALUE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const CSRF_VALUE_PATTERN = /^v1\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/;
+const PROBE_VALUE_PATTERN = /^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/;
 const COOKIE_NAME_PATTERN = /^[!#$%&'*+.^_|~0-9A-Za-z-]+$/;
 
 function rawHeaderValues(req: IncomingMessage, headerName: string): string[] {
@@ -132,6 +136,7 @@ export function parseAuthCookies(req: IncomingMessage): AuthCookies {
   const refreshToken = values.get(REFRESH_COOKIE_NAME);
   const bindingValue = values.get(REFRESH_BINDING_COOKIE_NAME);
   const csrfToken = values.get(CSRF_COOKIE_NAME);
+  const probeValue = values.get(PROBE_COOKIE_NAME);
 
   if (refreshToken !== undefined && !REFRESH_VALUE_PATTERN.test(refreshToken)) {
     throw new AuthHttpError(400, 'INVALID_COOKIE', 'Malformed authentication cookies');
@@ -142,11 +147,15 @@ export function parseAuthCookies(req: IncomingMessage): AuthCookies {
   if (csrfToken !== undefined && !CSRF_VALUE_PATTERN.test(csrfToken)) {
     throw new AuthHttpError(400, 'INVALID_COOKIE', 'Malformed authentication cookies');
   }
+  if (probeValue !== undefined && !PROBE_VALUE_PATTERN.test(probeValue)) {
+    throw new AuthHttpError(400, 'INVALID_COOKIE', 'Malformed authentication cookies');
+  }
 
   return {
     ...(refreshToken === undefined ? {} : { refreshToken }),
     ...(bindingValue === undefined ? {} : { bindingValue }),
     ...(csrfToken === undefined ? {} : { csrfToken }),
+    ...(probeValue === undefined ? {} : { probeValue }),
   };
 }
 
@@ -330,6 +339,40 @@ export function setAnonymousCsrfCookie(
     false,
     expiry,
     CSRF_COOKIE_PATH,
+  ));
+}
+
+export function setProbeCookie(
+  res: ServerResponse,
+  config: AuthConfig,
+  production: boolean,
+  value: string,
+): void {
+  const expiry = new Date(Date.now() + PROBE_COOKIE_MAX_AGE_SECONDS * 1000);
+  res.setHeader('Set-Cookie', cookieString(
+    PROBE_COOKIE_NAME,
+    value,
+    config,
+    production,
+    true,
+    expiry,
+    COOKIE_PATH,
+  ));
+}
+
+export function clearProbeCookie(
+  res: ServerResponse,
+  config: AuthConfig,
+  production: boolean,
+): void {
+  res.setHeader('Set-Cookie', cookieString(
+    PROBE_COOKIE_NAME,
+    '',
+    config,
+    production,
+    true,
+    new Date(0),
+    COOKIE_PATH,
   ));
 }
 

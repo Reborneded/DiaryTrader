@@ -52,6 +52,7 @@ function setup(): {
     csrfSigningKeyId: 'csrf-v1',
     csrfSigningKey: Buffer.alloc(32, 2),
     rateLimitHmacKey: Buffer.alloc(32, 3),
+    probeKey: Buffer.alloc(32, 4),
   } as unknown as AuthKeys;
   const deps: AppDependencies = { config, db, authKeys: keys };
   const headers = new Map<string, string | readonly string[]>();
@@ -84,6 +85,47 @@ function request(method: string, url: string, origin?: string): IncomingMessage 
     socket: { remoteAddress: '127.0.0.1' },
   } as unknown as IncomingMessage;
 }
+
+test('cookie probe confirms HttpOnly cookie round-trip and clears its short-lived cookie', async () => {
+  const first = setup();
+  await authRoutes(
+    request('POST', '/api/v1/auth/cookie-probe', 'https://app.example.test'),
+    first.response,
+    first.deps,
+  );
+  const firstCookie = String(first.headers.get('set-cookie'));
+  assert.match(firstCookie, /^dt_probe=[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43};/);
+  assert.match(firstCookie, /HttpOnly/);
+  assert.match(firstCookie, /SameSite=Lax/);
+  assert.match(firstCookie, /Max-Age=(?:59|60)/);
+  assert.match(firstCookie, /Path=\/api\/v1\/auth/);
+  assert.doesNotMatch(firstCookie, /Domain=/i);
+
+  const cookieValue = /^dt_probe=([^;]+)/.exec(firstCookie)?.[1];
+  assert.ok(cookieValue);
+  const second = setup();
+  const secondRequest = request('POST', '/api/v1/auth/cookie-probe', 'https://app.example.test');
+  (secondRequest as unknown as { rawHeaders: string[] }).rawHeaders = [
+    'Origin', 'https://app.example.test', 'Cookie', `dt_probe=${cookieValue}`,
+  ];
+  (secondRequest as unknown as { headers: Record<string, string> }).headers.cookie = `dt_probe=${cookieValue}`;
+  await authRoutes(secondRequest, second.response, second.deps);
+  assert.deepEqual(JSON.parse(second.getBody()), { supported: true });
+  assert.match(String(second.headers.get('set-cookie')), /Max-Age=0/);
+});
+
+test('cookie probe rejects an unlisted Origin', async () => {
+  const { deps, response } = setup();
+  await assert.rejects(
+    async () => authRoutes(
+      request('POST', '/api/v1/auth/cookie-probe', 'https://attacker.example'),
+      response,
+      deps,
+    ),
+    (error: unknown) => error instanceof Error && 'statusCode' in error &&
+      (error as { statusCode: number }).statusCode === 403,
+  );
+});
 
 test('GET /api/v1/auth/csrf issues a no-store anonymous CSRF token and cookie', async () => {
   const { deps, headers, response, getBody } = setup();

@@ -79,13 +79,15 @@ test('Origin must be one exact configured origin', () => {
 test('Cookie parser rejects duplicate names and malformed auth values', () => {
   const valid = request(
     ['Cookie', 'dt_refresh=' + 'a'.repeat(43) + '; dt_refresh_binding=' + 'b'.repeat(43) +
-      '; dt_csrf=v1.' + 'c'.repeat(43) + '.' + 'd'.repeat(43)],
+      '; dt_csrf=v1.' + 'c'.repeat(43) + '.' + 'd'.repeat(43) +
+      '; dt_probe=' + 'e'.repeat(43) + '.' + 'f'.repeat(43)],
     {},
   );
   const cookies = parseAuthCookies(valid);
   assert.equal(cookies.refreshToken, 'a'.repeat(43));
   assert.equal(cookies.bindingValue, 'b'.repeat(43));
   assert.equal(cookies.csrfToken, 'v1.' + 'c'.repeat(43) + '.' + 'd'.repeat(43));
+  assert.equal(cookies.probeValue, 'e'.repeat(43) + '.' + 'f'.repeat(43));
 
   assert.throws(
     () => parseAuthCookies(request(['Cookie', 'dt_refresh=' + 'a'.repeat(43) + '; dt_refresh=' + 'b'.repeat(43)])),
@@ -93,6 +95,10 @@ test('Cookie parser rejects duplicate names and malformed auth values', () => {
   );
   assert.throws(
     () => parseAuthCookies(request(['Cookie', 'dt_refresh=bad'])),
+    /Malformed authentication cookies/,
+  );
+  assert.throws(
+    () => parseAuthCookies(request(['Cookie', 'dt_probe=bad'])),
     /Malformed authentication cookies/,
   );
   assert.throws(

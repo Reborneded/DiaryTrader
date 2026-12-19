@@ -21,6 +21,7 @@ pnpm-debug.log*
 !.env.bootstrap.example
 !.env.migrations.example
 !.env.maintenance.example
+!.env.rls-key.example
 
 # Private keys and certificates
 *.pem

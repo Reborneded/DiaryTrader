@@ -73,6 +73,19 @@ export function createEventId(): string {
   ].join('-');
 }
 
+export async function probeAuthCookies(): Promise<boolean> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await fetch(API_BASE + '/auth/cookie-probe', {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    const payload = await readJson<{ supported: boolean }>(response);
+    if (payload.supported) return true;
+  }
+  return false;
+}
+
 export async function bootstrapCsrf(): Promise<string> {
   const response = await fetch(API_BASE + '/auth/csrf', {
     method: 'POST',

@@ -180,22 +180,44 @@ test('production Compose keeps privileged database credentials out of the API se
     'utf8',
   );
   const backendBlock = compose.match(/^ {2}backend:\n([\s\S]*?)(?=^ {2}migrate:)/m)?.[1];
-  const migrateBlock = compose.match(/^ {2}migrate:\n([\s\S]*?)(?=^ {2}frontend:)/m)?.[1];
+  const migrateBlock = compose.match(/^ {2}migrate:\n([\s\S]*?)(?=^ {2}provision-rls-key:)/m)?.[1];
+  const rlsKeyBlock = compose.match(/^ {2}provision-rls-key:\n([\s\S]*?)(?=^ {2}frontend:)/m)?.[1];
 
   assert.ok(backendBlock, 'backend service must exist');
   assert.ok(migrateBlock, 'one-shot migrate service must exist');
+  assert.ok(rlsKeyBlock, 'one-shot RLS key provisioning service must exist');
   assert.match(backendBlock, /\.\/\.env\.production/);
   assert.doesNotMatch(
     backendBlock,
-    /MIGRATIONS_DATABASE_URL|MAINTENANCE_DATABASE_URL|\.env\.migrations|\.env\.maintenance/,
+    /MIGRATIONS_DATABASE_URL|MAINTENANCE_DATABASE_URL|\.env\.migrations|\.env\.rls-key|\.env\.maintenance/,
   );
   assert.match(migrateBlock, /\.\/\.env\.migrations/);
+  assert.doesNotMatch(migrateBlock, /\.env\.production|\.env\.rls-key|\.env\.maintenance/);
+  assert.match(rlsKeyBlock, /\.\/\.env\.rls-key/);
+  assert.doesNotMatch(rlsKeyBlock, /\.env\.production|\.env\.migrations|\.env\.maintenance/);
 
   const productionEnv = await readFile(
     path.resolve(__dirname, '..', '..', '.env.production.example'),
     'utf8',
   );
   assert.doesNotMatch(productionEnv, /MIGRATIONS_DATABASE_URL|MAINTENANCE_DATABASE_URL/);
+
+  const migrationsEnv = await readFile(
+    path.resolve(__dirname, '..', '..', '.env.migrations.example'),
+    'utf8',
+  );
+  assert.match(migrationsEnv, /^MIGRATIONS_DATABASE_URL=postgres:\/\/app_owner:/m);
+  assert.doesNotMatch(migrationsEnv, /(?:^|\n)DATABASE_URL=/);
+  assert.doesNotMatch(migrationsEnv, /MAINTENANCE_DATABASE_URL/);
+
+  const rlsKeyEnv = await readFile(
+    path.resolve(__dirname, '..', '..', '.env.rls-key.example'),
+    'utf8',
+  );
+  assert.match(rlsKeyEnv, /^MIGRATIONS_DATABASE_URL=postgres:\/\/app_owner:/m);
+  assert.match(rlsKeyEnv, /^RLS_CONTEXT_HMAC_KEY_ID=/m);
+  assert.match(rlsKeyEnv, /^RLS_CONTEXT_HMAC_KEY_BASE64=/m);
+  assert.doesNotMatch(rlsKeyEnv, /(?:^|\n)DATABASE_URL=/);
 });
 
 test('bootstrap SQL uses valid, balanced dollar-quoted DO blocks', async () => {

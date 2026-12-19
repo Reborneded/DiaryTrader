@@ -28,6 +28,7 @@ behavior have been checked. Never run `docker compose down -v`.
 - `deploy/nginx-dt.reborned.ru.conf.example`: final host Nginx TLS template.
 - `.env.production.example`: restricted backend API environment template.
 - `.env.migrations.example`: one-shot migration environment template.
+- `.env.rls-key.example`: one-shot RLS key provisioning template.
 - `.env.maintenance.example`: optional cleanup-job environment template.
 
 ## Required local secret files on VPS
@@ -41,11 +42,15 @@ Create these files in the deployment root. Do not commit them:
 3. `.env.production` - based on `.env.production.example`; contains only the
    `app_api` runtime URL and authentication configuration. Never put owner or
    maintenance credentials in this file.
-4. `.env.migrations` - based on `.env.migrations.example`; contains the
-   `app_owner` migration URL and a restricted `app_api` URL required by the
-   current configuration loader. This file is mounted only into the one-shot
-   `migrate` service, never into the long-running backend API.
-5. `.env.maintenance` - optional, based on `.env.maintenance.example`; create
+4. `.env.migrations` - based on `.env.migrations.example`; contains only the
+   `app_owner` migration URL. The migration process has a dedicated minimal
+   configuration loader and does not receive `app_api` credentials. This file
+   is mounted only into the one-shot `migrate` service.
+5. `.env.rls-key` - based on `.env.rls-key.example`; contains only the
+   `app_owner` URL and the RLS context key ID/material. The key must match
+   `.env.production` exactly. Mount it only into the one-shot
+   `provision-rls-key` service after migrations.
+6. `.env.maintenance` - optional, based on `.env.maintenance.example`; create
    only when cleanup jobs are enabled. Mount it only into a dedicated
    one-shot maintenance process, never into the backend API or migration job.
 
@@ -57,8 +62,8 @@ one key for multiple purposes. Do not paste secrets into chat or GitHub.
 The PostgreSQL administrator password in `.env` must match the password
 embedded in `ADMIN_DATABASE_URL` in `.env.bootstrap`. The app role passwords
 must match the corresponding URLs in `.env.production`, `.env.migrations`,
-and (when enabled) `.env.maintenance`. The API container must receive only
-`app_api` credentials.
+`.env.rls-key`, and (when enabled) `.env.maintenance`. The API container must
+receive only `app_api` credentials.
 
 ## First deployment sequence (operator-reviewed)
 
@@ -70,12 +75,14 @@ and (when enabled) `.env.maintenance`. The API container must receive only
 3. In the deployment root, create `.env` with a fresh admin password and
    owner-only permissions:
    `umask 077 && printf 'POSTGRES_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env && chmod 600 .env`
-   Then create `.env.bootstrap`, `.env.production`, and `.env.migrations` from
-   their templates. Create `.env.maintenance` only when cleanup jobs are enabled.
-   Do not start the production stack while required placeholders remain.
+   Then create `.env.bootstrap`, `.env.production`, `.env.migrations`, and
+   `.env.rls-key` from their templates. Create `.env.maintenance` only when
+   cleanup jobs are enabled. Do not start the production stack while required
+   placeholders remain.
 4. Review the backend bootstrap SQL and the `db-bootstrap` profile. The
    bootstrap script creates only DiaryTrader application roles in the
-   dedicated DiaryTrader database.
+   dedicated DiaryTrader database. Build its utility image:
+   `docker compose -f docker-compose.production.yml build db-bootstrap`
 5. Start only the database:
    `docker compose -f docker-compose.production.yml up -d db`
 6. After confirming the database is healthy, run the one-time role bootstrap:
@@ -84,14 +91,21 @@ and (when enabled) `.env.maintenance`. The API container must receive only
    `app_owner` connection before starting the API service:
    `docker compose -f docker-compose.production.yml build backend`
    `docker compose -f docker-compose.production.yml --profile migrate run --rm migrate`
-   The one-shot `migrate` service receives `.env.migrations`; the long-running
-   `backend` service never receives the `app_owner` credentials.
-8. Start backend and frontend:
+   The one-shot `migrate` service receives only `.env.migrations` with the
+   `app_owner` URL. The long-running `backend` service never receives these
+   credentials.
+8. Provision the private RLS key before starting the API:
+   `docker compose -f docker-compose.production.yml --profile rls-key run --rm provision-rls-key`
+   This one-shot service receives `.env.rls-key`, verifies the database role,
+   inserts the key into `app_private.rls_context_keys`, and refuses to replace
+   existing key material. The key ID and value must exactly match
+   `.env.production`.
+9. Start backend and frontend:
    `docker compose -f docker-compose.production.yml up -d backend frontend`
-9. Check health and logs without printing environment variables:
+10. Check health and logs without printing environment variables:
    `docker compose -f docker-compose.production.yml ps`
    `docker compose -f docker-compose.production.yml logs --tail=100 backend`
-10. Issue the dedicated certificate without touching existing sites: create
+11. Issue the dedicated certificate without touching existing sites: create
     `/var/www/certbot`, install the temporary `deploy/nginx-dt-acme.conf.example`
     as a separate `dt.reborned.ru` site, run `nginx -t`, and reload Nginx.
     Then run `certbot certonly --webroot -w /var/www/certbot -d dt.reborned.ru`.
@@ -110,12 +124,14 @@ and (when enabled) `.env.maintenance`. The API container must receive only
 - Determine the actual Docker host-gateway address seen by the backend.
   Set `TRUSTED_PROXY_CIDRS` to that exact peer CIDR only. The Nginx template
   overwrites `X-Forwarded-For` with one client IP.
-- Verify the correct `SameSite` policy and cookie delivery in Telegram
-  Android/iOS WebViews. The template intentionally leaves this unresolved.
-- After migrations, provision the RLS context key in `app_private.rls_context_keys`
-  using the same decoded `RLS_CONTEXT_HMAC_KEY_BASE64` and key ID configured in
-  `.env.production`. The backend must not receive production traffic until this
-  database key and its matching runtime configuration are confirmed.
+- The frontend now runs a signed, short-lived HttpOnly cookie round-trip
+  probe before Telegram login. Verify its result and the selected `SameSite`
+  policy in real Telegram Android/iOS WebViews; the template intentionally
+  leaves the policy unresolved until those tests are complete.
+- After migrations, run the one-shot `provision-rls-key` profile. It inserts
+  the exact RLS context key configured in `.env.production` into
+  `app_private.rls_context_keys` under the `app_owner` role. The API must not
+  receive production traffic until this step succeeds.
 - Confirm that the current frontend still stores trade journal data in
   localStorage. Production auth does not by itself provide cross-device
   journal synchronization or server-side trade CRUD.
@@ -128,11 +144,11 @@ and (when enabled) `.env.maintenance`. The API container must receive only
 ## Resource budget
 
 Initial Compose limits: PostgreSQL 512 MiB, backend 512 MiB, frontend 128 MiB,
-and the one-shot migration runner 512 MiB. The migration runner executes before
-the API starts. These are conservative starting ceilings, not measured
-guarantees. Reassess with live `docker stats` before inviting users. Do not add
-Redis, Valkey,
-MinIO, or another database for this first deployment.
+the one-shot migration runner 512 MiB, and the RLS key provisioner 256 MiB.
+Both one-shot tasks execute before the API starts. These are conservative
+starting ceilings, not measured guarantees. Reassess with live `docker stats`
+before inviting users. Do not add Redis, Valkey, MinIO, or another database
+for this first deployment.
 
 ## Rollback
 
