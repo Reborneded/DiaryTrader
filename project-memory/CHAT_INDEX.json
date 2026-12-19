@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "project": "DiaryTrader",
-  "updated_at": "2026-12-20",
+  "updated_at": "2026-12-20T01:49:00+05:00",
   "coverage_note": "This index starts with the current conversation and known series titles reported by the user. It is not a complete export of the user's ChatGPT history.",
   "known_conversation_series_reported_by_user": [
     {
@@ -654,6 +654,19 @@
         "RustFS 1.0.7 evaluated as self-hosted S3 candidate; single-node still has no redundancy",
         "Cloudflare R2 evaluated as managed S3 candidate; pricing and exact MinIO SDK compatibility need validation",
         "Recommended no production startup until provider integration and restore are tested"
+      ],
+      "status": "visible_messages_recorded"
+    },
+    {
+      "id": "2026-12-20-diarytrader-cloudflare-r2-decision",
+      "title": "Объяснение роли Cloudflare R2 в инфраструктуре DiaryTrader",
+      "file": "project-memory/conversations/2026-12-20-diarytrader-cloudflare-r2-decision.json",
+      "date": "2026-12-20",
+      "topics": [
+        "Cloudflare is not required for DiaryTrader",
+        "Cloudflare R2 was considered only as optional managed S3-compatible primary object storage",
+        "Existing Backblaze B2 diarytrader-backup bucket remains the backup target",
+        "No provider selected; no source or VPS changes"
       ],
       "status": "visible_messages_recorded"
     }
