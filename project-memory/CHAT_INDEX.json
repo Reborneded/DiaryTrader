@@ -632,6 +632,7 @@
       "file": "project-memory/conversations/2026-12-20-diarytrader-production-readiness-audit.json",
       "date": "2026-12-20",
       "topics": [
+        "Confirmed default Compose validation fails because /opt/diarytrader/.env.minio-app is missing",
         "Read-only audit after syncing production deployment files to /opt/diarytrader",
         "Object storage configuration incomplete: missing MinIO/Garage env files and OBJECT_STORAGE_* values",
         "Prior Compose validation used a forced storage env-file override and did not prove default startup readiness",
