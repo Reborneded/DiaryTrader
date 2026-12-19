@@ -57,6 +57,7 @@ export interface AuthKeys {
   readonly initDataFingerprintKey: Buffer;
   readonly csrfSigningKeyId: string;
   readonly csrfSigningKey: Buffer;
+  readonly rateLimitHmacKey: Buffer;
   readonly probeKey: Buffer;
   readonly rlsContextKey: RlsContextSigningKey;
 }
@@ -190,6 +191,11 @@ export async function loadAuthKeys(config: AuthConfig): Promise<AuthKeys> {
   const csrfSigningKey = decodeBase64Strict(config.csrfSigningKeyBase64);
   if (csrfSigningKey === undefined || csrfSigningKey.length !== 32) throw new AuthKeyError('CSRF_SIGNING_KEY_BASE64 must be a 32-byte key');
 
+  const rateLimitHmacKey = decodeBase64Strict(config.rateLimitHmacKeyBase64);
+  if (rateLimitHmacKey === undefined || rateLimitHmacKey.length !== 32) {
+    throw new AuthKeyError('RATE_LIMIT_HMAC_KEY_BASE64 must be a 32-byte key');
+  }
+
   const probeKey = decodeBase64Strict(config.probeKeyBase64);
   if (probeKey === undefined || probeKey.length !== 32) {
     throw new AuthKeyError('PROBE_COOKIE_KEY_BASE64 must be a 32-byte key');
@@ -224,6 +230,7 @@ export async function loadAuthKeys(config: AuthConfig): Promise<AuthKeys> {
     initDataFingerprintKey,
     csrfSigningKeyId: config.csrfSigningKeyId,
     csrfSigningKey,
+    rateLimitHmacKey,
     probeKey,
     rlsContextKey: { keyId: config.rlsContextKeyId, secret: rlsContextSecret },
   };

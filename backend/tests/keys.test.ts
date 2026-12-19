@@ -43,6 +43,8 @@ function makeAuthConfig(
   initDataFingerprintKeyBase64: Buffer.alloc(32, 5).toString('base64'),
   csrfSigningKeyId: 'csrf-v1',
   csrfSigningKeyBase64: Buffer.alloc(32, 6).toString('base64'),
+  rateLimitHmacKeyBase64: Buffer.alloc(32, 8).toString('base64'),
+  trustedProxyCidrs: [],
   probeKeyBase64: Buffer.alloc(32, 2).toString('base64'),
     rlsContextKeyId: 'rls-v1',
     rlsContextKeyBase64: Buffer.alloc(32, 3).toString('base64'),
@@ -143,6 +145,11 @@ test('invalid successor AES key is rejected', async () => {
   await assert.rejects(() => loadAuthKeys(config), /32-byte AES-256 key/);
 });
 
+test('invalid rate-limit HMAC key is rejected', async () => {
+  const config = makeAuthConfig(undefined, { rateLimitHmacKeyBase64: 'not-base64' });
+  await assert.rejects(() => loadAuthKeys(config), /RATE_LIMIT_HMAC_KEY_BASE64/);
+});
+
 test('invalid probe key is rejected', async () => {
   const config = makeAuthConfig(undefined, { probeKeyBase64: 'not-base64' });
 
@@ -159,6 +166,7 @@ test('RLS context signing key is loaded as independent 32-byte key material', as
   const keys = await loadAuthKeys(makeAuthConfig());
   assert.equal(keys.rlsContextKey.keyId, 'rls-v1');
   assert.deepEqual(keys.rlsContextKey.secret, Buffer.alloc(32, 3));
+  assert.deepEqual(keys.rateLimitHmacKey, Buffer.alloc(32, 8));
 });
 
 test('invalid RLS context key id is rejected by the key loader', async () => {

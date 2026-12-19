@@ -32,6 +32,8 @@ const config: AuthConfig = {
   initDataFingerprintKeyBase64: Buffer.alloc(32, 5).toString('base64'),
   csrfSigningKeyId: 'csrf-v1',
   csrfSigningKeyBase64: Buffer.alloc(32, 6).toString('base64'),
+  rateLimitHmacKeyBase64: Buffer.alloc(32, 8).toString('base64'),
+  trustedProxyCidrs: [],
   probeKeyBase64: Buffer.alloc(32, 2).toString('base64'),
   rlsContextKeyId: 'rls-v1',
   rlsContextKeyBase64: Buffer.alloc(32, 3).toString('base64'),

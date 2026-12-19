@@ -51,6 +51,8 @@ function makeAuthConfig(): AuthConfig {
     initDataFingerprintKeyBase64: randomBytes(32).toString('base64'),
     csrfSigningKeyId: 'csrf-v1',
     csrfSigningKeyBase64: randomBytes(32).toString('base64'),
+    rateLimitHmacKeyBase64: Buffer.alloc(32, 8).toString('base64'),
+    trustedProxyCidrs: [],
     probeKeyBase64: randomBytes(32).toString('base64'),
     rlsContextKeyId: 'session-lifecycle-test',
     rlsContextKeyBase64: randomBytes(32).toString('base64'),

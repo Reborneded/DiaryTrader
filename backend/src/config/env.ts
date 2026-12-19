@@ -26,6 +26,8 @@
  * No secrets are ever logged. Error messages never echo variable values.
  */
 
+import { isValidIpCidr } from '../lib/clientAddress';
+
 export type NodeEnv = 'development' | 'test' | 'production';
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
@@ -73,6 +75,10 @@ export interface AuthConfig {
   readonly csrfSigningKeyId: string;
   /** Dedicated 32-byte CSRF token signing key. */
   readonly csrfSigningKeyBase64: string;
+  /** Independent 32-byte HMAC key for rate-limit bucket identifiers. */
+  readonly rateLimitHmacKeyBase64: string;
+  /** Explicitly trusted reverse-proxy CIDRs; empty means no forwarded IP trust. */
+  readonly trustedProxyCidrs: readonly string[];
   /** Base64-encoded 32-byte key used to sign the cookie-probe cookie. */
   readonly probeKeyBase64: string;
   /** Key id for the database RLS-context HMAC key. */
@@ -131,6 +137,7 @@ const AUTH_PRESENCE_NAMES = [
   'INITDATA_FINGERPRINT_KEY_BASE64',
   'CSRF_SIGNING_KEY_ID',
   'CSRF_SIGNING_KEY_BASE64',
+  'RATE_LIMIT_HMAC_KEY_BASE64',
   'AUTH_COOKIE_SAME_SITE',
   'PROBE_COOKIE_KEY_BASE64',
   'RLS_CONTEXT_HMAC_KEY_ID',
@@ -463,6 +470,25 @@ function parseAllowedOrigins(
   return origins;
 }
 
+function parseTrustedProxyCidrs(raw: string | undefined, problems: string[]): string[] {
+  if (raw === undefined) return [];
+  const parts = raw.split(',').map((value) => value.trim());
+  if (parts.some((value) => value === '')) {
+    problems.push('TRUSTED_PROXY_CIDRS must not contain empty entries');
+    return [];
+  }
+  const values = parts;
+  const result: string[] = [];
+  for (const value of values) {
+    if (!isValidIpCidr(value)) {
+      problems.push('TRUSTED_PROXY_CIDRS must contain valid IPv4/IPv6 CIDR ranges');
+      return [];
+    }
+    if (!result.includes(value)) result.push(value);
+  }
+  return result;
+}
+
 /** Validates an issuer/audience value. */
 function validateIssuerAudience(name: string, value: string, problems: string[]): string {
   if (value === '' || value.length > MAX_ISSUER_AUDIENCE_LENGTH) {
@@ -509,6 +535,21 @@ function readAuthConfig(
   const csrfSigningKeyBase64 = readOptionalValue(env, 'CSRF_SIGNING_KEY_BASE64');
   if (csrfSigningKeyBase64 === undefined) problems.push('CSRF_SIGNING_KEY_BASE64 is required');
   else { const decoded = decodeBase64Strict(csrfSigningKeyBase64); if (decoded === undefined || decoded.length !== 32) problems.push('CSRF_SIGNING_KEY_BASE64 must be a base64-encoded 32-byte key'); }
+
+  const rateLimitHmacKeyBase64 = readOptionalValue(env, 'RATE_LIMIT_HMAC_KEY_BASE64');
+  if (rateLimitHmacKeyBase64 === undefined) {
+    problems.push('RATE_LIMIT_HMAC_KEY_BASE64 is required');
+  } else {
+    const decoded = decodeBase64Strict(rateLimitHmacKeyBase64);
+    if (decoded === undefined || decoded.length !== 32) {
+      problems.push('RATE_LIMIT_HMAC_KEY_BASE64 must be a base64-encoded 32-byte key');
+    }
+  }
+
+  const trustedProxyCidrs = parseTrustedProxyCidrs(
+    readOptionalValue(env, 'TRUSTED_PROXY_CIDRS'),
+    problems,
+  );
 
   const probeKeyBase64 = readOptionalValue(env, 'PROBE_COOKIE_KEY_BASE64');
   if (probeKeyBase64 === undefined) {
@@ -579,7 +620,7 @@ function readAuthConfig(
     rlsContextKeyId === undefined ||
     rlsContextKeyBase64 === undefined || loginEscrowKeys.length === 0 ||
     initDataFingerprintKeyBase64 === undefined || csrfSigningKeyId === undefined ||
-    csrfSigningKeyBase64 === undefined || cookieSameSite === undefined
+    csrfSigningKeyBase64 === undefined || rateLimitHmacKeyBase64 === undefined || cookieSameSite === undefined
   ) {
     return undefined;
   }
@@ -595,6 +636,8 @@ function readAuthConfig(
     initDataFingerprintKeyBase64,
     csrfSigningKeyId,
     csrfSigningKeyBase64,
+    rateLimitHmacKeyBase64,
+    trustedProxyCidrs,
     probeKeyBase64,
     rlsContextKeyId,
     rlsContextKeyBase64,

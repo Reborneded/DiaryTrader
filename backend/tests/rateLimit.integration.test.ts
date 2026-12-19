@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { Client, Pool } from 'pg';
+import { test } from 'node:test';
+import { hashRateLimitIdentifier } from '../src/auth/rateLimiter';
+
+const databaseUrl = process.env.TEST_DATABASE_URL;
+const migrationsDatabaseUrl = process.env.TEST_MIGRATIONS_DATABASE_URL;
+const enabled =
+  process.env.RUN_POSTGRES_SECURITY_TESTS === '1' &&
+  databaseUrl !== undefined &&
+  migrationsDatabaseUrl !== undefined;
+
+test('PostgreSQL rate limiter enforces atomic shared counters and least-privilege access', {
+  skip: !enabled,
+}, async () => {
+  const owner = new Client({ connectionString: migrationsDatabaseUrl });
+  const poolA = new Pool({ connectionString: databaseUrl, max: 10 });
+  const poolB = new Pool({ connectionString: databaseUrl, max: 10 });
+  const policyKey = 'test.' + randomUUID().replace(/-/g, '');
+  const bucketHash = hashRateLimitIdentifier(
+    randomBytes(32),
+    policyKey,
+    '203.0.113.17',
+  );
+
+  try {
+    await owner.connect();
+    assert.equal(
+      (await owner.query<{ current_user: string }>('SELECT current_user')).rows[0]?.current_user,
+      'app_owner',
+    );
+    await owner.query(
+      'INSERT INTO app_rate_limit.policies ' +
+        '(policy_key, window_seconds, max_requests, retention_seconds) ' +
+        'VALUES ($1, 60, 5, 120)',
+      [policyKey],
+    );
+
+    const results = await Promise.all([
+      ...Array.from({ length: 10 }, () =>
+        poolA.query<{
+          allowed: boolean;
+          remaining: number;
+          retry_after_seconds: number;
+        }>(
+          'SELECT allowed, remaining, retry_after_seconds ' +
+            'FROM app_rate_limit.consume($1, $2)',
+          [policyKey, bucketHash],
+        ),
+      ),
+      ...Array.from({ length: 10 }, () =>
+        poolB.query<{
+          allowed: boolean;
+          remaining: number;
+          retry_after_seconds: number;
+        }>(
+          'SELECT allowed, remaining, retry_after_seconds ' +
+            'FROM app_rate_limit.consume($1, $2)',
+          [policyKey, bucketHash],
+        ),
+      ),
+    ]);
+
+    const decisions = results.map((result) => result.rows[0]);
+    assert.equal(decisions.filter((row) => row?.allowed === true).length, 5);
+    assert.equal(decisions.filter((row) => row?.allowed === false).length, 15);
+    assert.ok(decisions.every((row) =>
+      row !== undefined &&
+      Number.isInteger(row.remaining) &&
+      row.remaining >= 0 &&
+      Number.isInteger(row.retry_after_seconds) &&
+      row.retry_after_seconds >= 1,
+    ));
+
+    const stored = await owner.query<{
+      request_count: number;
+      bucket_hash: Buffer;
+    }>(
+      'SELECT request_count, bucket_hash FROM app_rate_limit.counters ' +
+        'WHERE bucket_hash = $1',
+      [bucketHash],
+    );
+    assert.equal(stored.rowCount, 1);
+    assert.equal(stored.rows[0]?.request_count, 6);
+    assert.deepEqual(stored.rows[0]?.bucket_hash, bucketHash);
+
+    await assert.rejects(
+      poolA.query('SELECT * FROM app_rate_limit.policies'),
+      /permission denied/,
+    );
+    await assert.rejects(
+      poolA.query('SELECT * FROM app_rate_limit.counters'),
+      /permission denied/,
+    );
+    await assert.rejects(
+      poolA.query('SELECT app_rate_limit.cleanup_expired(10)'),
+      /permission denied/,
+    );
+    await assert.rejects(
+      poolA.query(
+        'SELECT * FROM app_rate_limit.consume($1, $2)',
+        [policyKey, randomBytes(31)],
+      ),
+      /invalid rate-limit request/,
+    );
+    await assert.rejects(
+      poolA.query(
+        'SELECT * FROM app_rate_limit.consume($1, $2)',
+        ['missing.' + randomUUID().replace(/-/g, ''), randomBytes(32)],
+      ),
+      /rate-limit policy is not configured/,
+    );
+  } finally {
+    await owner.query(
+      'DELETE FROM app_rate_limit.counters WHERE bucket_hash = $1',
+      [bucketHash],
+    ).catch(() => undefined);
+    await owner.query(
+      'DELETE FROM app_rate_limit.policies WHERE policy_key = $1',
+      [policyKey],
+    ).catch(() => undefined);
+    await poolA.end();
+    await poolB.end();
+    await owner.end();
+  }
+});

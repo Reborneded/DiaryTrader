@@ -28,6 +28,7 @@ function authEnvironment(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
     INITDATA_FINGERPRINT_KEY_BASE64: Buffer.alloc(32, 5).toString('base64'),
     CSRF_SIGNING_KEY_ID: 'csrf-v1',
     CSRF_SIGNING_KEY_BASE64: Buffer.alloc(32, 6).toString('base64'),
+    RATE_LIMIT_HMAC_KEY_BASE64: Buffer.alloc(32, 7).toString('base64'),
     AUTH_COOKIE_SAME_SITE: 'lax',
     PROBE_COOKIE_KEY_BASE64: Buffer.alloc(32, 2).toString('base64'),
     RLS_CONTEXT_HMAC_KEY_ID: 'rls-v1',
@@ -219,6 +220,31 @@ test('rejects a malformed login escrow key list', () => {
 
 test('rejects a malformed initData fingerprint key', () => {
   assert.throws(() => loadConfig(authEnvironment({ INITDATA_FINGERPRINT_KEY_BASE64: 'invalid' })), /INITDATA_FINGERPRINT_KEY_BASE64 must be a base64-encoded 32-byte key/);
+});
+
+test('rejects a malformed rate-limit HMAC key', () => {
+  assert.throws(
+    () => loadConfig(authEnvironment({ RATE_LIMIT_HMAC_KEY_BASE64: 'invalid' })),
+    /RATE_LIMIT_HMAC_KEY_BASE64 must be a base64-encoded 32-byte key/,
+  );
+});
+
+test('rejects invalid trusted proxy CIDRs', () => {
+  assert.throws(
+    () => loadConfig(authEnvironment({ TRUSTED_PROXY_CIDRS: '127.0.0.1/99' })),
+    /TRUSTED_PROXY_CIDRS must contain valid IPv4\/IPv6 CIDR ranges/,
+  );
+});
+
+test('rejects empty entries in trusted proxy CIDR lists', () => {
+  assert.throws(
+    () => loadConfig(authEnvironment({ TRUSTED_PROXY_CIDRS: '127.0.0.1/32,,::1/128' })),
+    /TRUSTED_PROXY_CIDRS must not contain empty entries/,
+  );
+});
+
+test('trusted proxy CIDRs default to empty', () => {
+  assert.deepEqual(loadConfig(authEnvironment()).auth?.trustedProxyCidrs, []);
 });
 
 test('rejects a malformed CSRF signing key id', () => {

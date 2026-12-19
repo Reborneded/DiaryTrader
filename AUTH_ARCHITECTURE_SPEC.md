@@ -1,15 +1,14 @@
 # DiaryTrader Authorization Architecture Specification
 
-**Status:** architecture proposal; not implementation approval
-**Scope:** future authentication and authorization for the DiaryTrader Telegram Mini App and backend API
-**Implementation state:** no source code, SQL, tests, dependencies, Docker configuration, environment files, or commits are changed by this specification.
+**Status:** implementation specification with partially implemented backend foundations
+**Scope:** authentication and authorization for the DiaryTrader Telegram Mini App and backend API
+**Implementation state:** migrations 0010-0013 and authentication/session foundations are implemented locally. HTTP authentication routes remain disabled. The status section at the end distinguishes implemented code from pending deployment decisions and unverified integration behavior.
 
 ## 1. Purpose and boundaries
 
-This document defines a coherent target design for Telegram login, access JWTs, refresh-token sessions, PostgreSQL authorization and RLS, HTTP/browser security, revocation, rate limiting, and verification.
+This document defines the target design and implementation status for Telegram login, access JWTs, refresh-token sessions, PostgreSQL authorization and RLS, HTTP/browser security, revocation, rate limiting, and verification.
 
-It does not implement any endpoint, schema, policy, frontend API client, or operational configuration. Domain API design and migration of existing local trade data are related follow-up work, but are not specified as authentication behavior here.
-
+It is not a claim that the authentication system is operational end to end. Domain API design and migration of existing local trade data remain separate follow-up work.
 Security properties rely on HTTPS between clients, reverse proxies, and the backend; protected secret management; accurate system clocks; and the deployment decisions listed in §17. Telegram `initData` is a short-lived bearer credential. No replay scheme can make a stolen, unused, complete login request harmless if an attacker can race the legitimate client.
 
 ## 2. Current project state
@@ -422,13 +421,13 @@ Apply separate controls to:
 - Public health/JWKS routes: conservative edge-level limits; keep readiness probes operational.
 - Malformed/oversized requests: reject early, cap connections/body bytes, and rate-limit repeated failures.
 
-Multiple backend instances require a shared limiter. Preferred order:
+**Selected backend design:** PostgreSQL-backed fixed-window counters are authoritative across backend instances. Migration 0013 creates a separate app_rate_limit schema with owner-managed policy definitions and counter rows. app_api has schema usage and EXECUTE on one atomic consume(policy_key, bucket_hash) function only; it cannot read or directly mutate policies/counters. The function increments with an atomic upsert, clamps the stored count at max_requests + 1, returns allow/remaining/retry-after values, and fails closed if a policy is missing. Raw client identifiers never enter PostgreSQL.
 
-1. Use existing ingress/reverse proxy limits if deployment confirms they are centrally enforced and protect all instances.
-2. If no such control exists, implement a small PostgreSQL-backed fixed-window/token-bucket counter using atomic upsert and hashed identifiers, with TTL cleanup and least-privilege grants. Separate rate-limit operational tables from user data and do not use user RLS policies as a substitute for limiter access control.
-3. Add a dedicated cache service only if measured load or latency justifies new infrastructure/dependency.
+Bucket identifiers are HMAC-SHA-256 digests using an independent 32-byte RATE_LIMIT_HMAC_KEY_BASE64; the HMAC domain includes the policy key and length-delimited identifier. TRUSTED_PROXY_CIDRS defaults to empty. The socket peer is authoritative unless it matches an explicitly configured CIDR. Only then may a single, non-comma-separated X-Forwarded-For value be used. The trusted proxy must overwrite that header; ambiguous chains are rejected rather than guessed. IPv4, IPv6 and IPv4-mapped IPv6 addresses are normalized before hashing.
 
-An in-memory limiter is acceptable only as a supplemental per-process defense, not as the authoritative multi-instance limit. Exact thresholds, windows, trusted-proxy rules, and 429 behavior need deployment/product tuning; do not hardcode unvalidated values in this design.
+A bounded cleanup_expired(batch_size) function is owner-only and uses FOR UPDATE SKIP LOCKED; no runtime cleanup privilege is granted. The operational cleanup schedule remains to be configured.
+
+Nginx limit_req may be added as defense in depth, but backend enforcement is mandatory. Do not use a process-local Map as the authoritative multi-instance limiter. Policy thresholds/windows and retention are stored in the owner-managed policy table, not selected by app_api; no production policy values are seeded by migration 0013. Endpoint wiring, the HTTP 429/Retry-After contract, trusted proxy CIDRs and operational cleanup remain pending.
 
 ## 13. Audit logging
 
@@ -610,7 +609,7 @@ The following require explicit confirmation or deployment evidence:
 7. **Logout API shape:** two routes are specified: access-JWT logout and refresh+binding fallback for expired access JWT. Confirm route naming and whether both must require the same CSRF proof.
 8. **Deployment topology:** provide production and preview frontend/API origins, reverse proxy/TLS topology, trusted proxy configuration, and whether same-origin proxy is available.
 9. **Cookie behavior:** verify supported Telegram clients/WebViews, observed Origin and cookie transport, third-party-cookie behavior, and CSP/frame requirements before choosing SameSite, Domain, and missing-Origin policy.
-10. **Rate-limit placement and thresholds:** the authoritative limiter is selected as PostgreSQL-backed shared counters in the backend. The current repository has no configured ingress rate-limit policy, and same-origin reverse-proxy topology alone does not prove that every backend path is centrally protected. Nginx `limit_req` may be added as an outer defense, but it does not replace backend enforcement. Store only keyed hashes of identifiers, isolate limiter storage from user tables/RLS, expose only a narrow atomic counter function to `app_api`, and define bounded cleanup. Exact limits/windows, trusted-proxy CIDRs and forwarded-client-IP parsing, retention/cleanup schedule, and 429 response contract remain deployment-tuning items. Never trust `X-Forwarded-For` unless the immediate peer is in an explicitly configured trusted-proxy range; otherwise use the socket peer address.
+10. **Rate-limit placement and thresholds:** the authoritative limiter is selected as PostgreSQL-backed shared counters in the backend. The current repository has no configured ingress rate-limit policy, and same-origin reverse-proxy topology alone does not prove that every backend path is centrally protected. Nginx `limit_req` may be added as an outer defense, but it does not replace backend enforcement. Store only keyed hashes of identifiers, isolate limiter storage from user tables/RLS, expose only a narrow atomic counter function to `app_api`, and define bounded cleanup. Exact limits/windows, actual trusted-proxy CIDRs, retention/cleanup schedule and 429 response contract remain deployment-tuning items. CIDR validation and fail-closed forwarded-IP parsing are implemented; production CIDRs remain unset until actual proxy addresses are known. Never trust `X-Forwarded-For` unless the immediate peer is in an explicitly configured trusted-proxy range; otherwise use the socket peer address.
 11. **RLS bootstrap trust boundary:** narrow column grants and a row-scoped bootstrap RLS policy are the recommended mechanism and were selected for this specification. Before implementation, explicitly accept that transaction-local custom GUC is mutable by arbitrary SQL under `app_api`, or request stronger isolation with its additional role/pool complexity.
 12. **Data onboarding:** decide whether existing `localStorage` trades should remain local, be imported after authentication, or be discarded. Current local records use numeric `userId`; they are not a secure server identity mapping.
 13. **CSRF contract and key operations:** accept the proposed signed double-submit lifecycle, `X-CSRF-Token` header, anonymous bootstrap and session-bound deterministic re-issuance; define CSRF signing-key provisioning/rotation and the exact missing-Origin policy after Telegram client testing.
@@ -653,12 +652,16 @@ The following require explicit confirmation or deployment evidence:
 - HTTP boundary helpers implement exact Origin allowlisting, duplicate-header/cookie rejection, strict flat JSON parsing, host-only cookies without Domain, explicit SameSite, HttpOnly refresh/binding cookies and a readable CSRF cookie.
 - Access JWT remains ES256, five minutes maximum, and is intended for frontend memory only.
 - Local PostgreSQL integration tests cover initial login claim, lost-response recovery, first refresh, same-successor retry, replay after the retry window, family revocation, logout and tenant isolation.
+- Migration 0013 creates the isolated app_rate_limit schema, owner-managed policy registry, shared fixed-window counters, one atomic app_api consumption function and bounded owner-only cleanup. No raw client identifiers or user-owned RLS tables are involved.
+- backend/src/auth/rateLimiter.ts implements policy-scoped HMAC bucket identifiers and the narrow PostgreSQL call. backend/src/lib/clientAddress.ts validates IPv4/IPv6 CIDRs, normalizes IP addresses and ignores forwarded headers unless the immediate peer is trusted.
+- Authentication configuration now requires a separate 32-byte rate-limit HMAC key whenever the auth configuration is enabled. Trusted proxy CIDRs are validated and default to an empty list.
 
 ### Not yet activated
 
 - Auth HTTP routes are not yet wired into the router. No live Telegram login, refresh, logout or JWKS endpoint is available yet.
 - No production Telegram bot token or persistent auth secrets have been provisioned. Do not paste secrets into chat; configure them locally through approved secret storage.
 - AUTH_COOKIE_SAME_SITE is an explicit required setting with no default. Do not choose it until cookie and Origin behavior is tested in supported Telegram WebViews.
-- PostgreSQL-backed shared counters are selected as the authoritative backend rate limiter because no centrally enforced ingress limiter is configured or verified in the repository. Nginx `limit_req` may supplement it. The limiter implementation and deployment-tuned thresholds/windows, trusted-proxy CIDRs, cleanup schedule and 429 contract are still pending; auth routes remain disabled until these are complete.
+- Migration 0013 is applied to the local development database. The database concurrency/privilege integration test is present but was skipped because a dedicated isolated PostgreSQL test database is not configured in this environment.
+- Rate-limit foundation is implemented, but no policy rows are provisioned. Exact endpoint thresholds/windows and retention, trusted proxy CIDRs, cleanup schedule and HTTP 429/Retry-After behavior remain pending. The request router does not yet invoke the limiter; auth routes remain disabled until the full policy and integration path is tested.
 - Missing-Origin remains rejected by default. Any Telegram client exception requires evidence and a narrowly scoped compatibility test.
 - The local database is non-production. No business tables or permanent tenant policies have been created.

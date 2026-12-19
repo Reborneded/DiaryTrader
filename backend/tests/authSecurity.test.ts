@@ -32,6 +32,8 @@ function config(cookieSameSite: 'lax' | 'strict' | 'none' = 'lax'): AuthConfig {
     initDataFingerprintKeyBase64: Buffer.alloc(32).toString('base64'),
     csrfSigningKeyId: 'csrf-v1',
     csrfSigningKeyBase64: Buffer.alloc(32).toString('base64'),
+    rateLimitHmacKeyBase64: Buffer.alloc(32, 8).toString('base64'),
+    trustedProxyCidrs: [],
     probeKeyBase64: Buffer.alloc(32).toString('base64'),
     rlsContextKeyId: 'rls-v1',
     rlsContextKeyBase64: Buffer.alloc(32).toString('base64'),
