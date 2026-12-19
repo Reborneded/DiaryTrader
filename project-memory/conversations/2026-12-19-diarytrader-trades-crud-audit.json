@@ -1,0 +1,81 @@
+{
+  "conversation_number": 151,
+  "status": "visible_messages_recorded",
+  "conversation_id": "chat-2026-12-19-diarytrader-trades-crud-audit",
+  "title": "Аудит готовности backend CRUD журнала сделок",
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 117,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Пользователь одобрил следующий этап после proxy preflight: аудит и подготовку реализации backend CRUD для журнала сделок DiaryTrader."
+    },
+    {
+      "sequence": 2,
+      "save_number": 117,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Read-only аудит локального репозитория C:\\DiaryTrader-git на production-deploy. Git tree исходно чистый, HEAD c92f213. Изменения исходников не вносились."
+    },
+    {
+      "sequence": 3,
+      "save_number": 117,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Frontend src/hooks/useTrades.ts реализует add/delete/list только через localStorage key trader_diary_trades. Изменение сделки отсутствует. Trade содержит platform, market, tradeType, asset, timeframe, expiration, direction, amount, currency, result, reason, openedAt, entryScreenshot и resultScreenshot. Скриншоты хранятся как Data URL."
+    },
+    {
+      "sequence": 4,
+      "save_number": 117,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Backend routes/index.ts подключает health, auth и analytics. Маршрутов сделок и таблицы trades нет. Последняя SQL-миграция 0017_product_analytics_events. Миграция 0017 создаёт только product_events с forced RLS и не даёт runtime роли SELECT на эту таблицу."
+    },
+    {
+      "sequence": 5,
+      "save_number": 117,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Серверная идентичность использует внутренний UUID из проверенного access JWT и withAccessRlsContext; frontend Trade.userId является числовым Telegram ID. Новые API не должны принимать userId от клиента как владельца: owner берётся только из verified session/RLS identity. AuthProvider пока не экспортирует общий authenticated request helper; он держит access token и CSRF в refs и предоставляет только sendProductEvent."
+    },
+    {
+      "sequence": 6,
+      "save_number": 117,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Текущая форма добавляет сделку, TradeCard удаляет, редактирование не предусмотрено. Скриншоты - сжатые JPEG Data URL; production Compose не содержит MinIO/object storage. Синхронизация скриншотов требует отдельного решения по private object storage или другому безопасному хранению. Нельзя молча отбросить изображения при миграции."
+    },
+    {
+      "sequence": 7,
+      "save_number": 117,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Проверки текущего состояния: backend typecheck PASS; backend ESLint PASS; frontend typecheck PASS; frontend Vite build PASS. Полный backend npm test: 215 тестов, 206 passed, 1 failed, 8 skipped. Единственный failure - тест jwt.test.ts на границе iat future skew; отдельный повтор только этого теста прошёл. Вероятная причина - тест использует ровно +61s при разрешённом skew 60s, а асинхронная подготовка ключей может пересечь границу секунды. Исходники не менялись."
+    },
+    {
+      "sequence": 8,
+      "save_number": 117,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Подготовлен план реализации, но код пока не менялся: (1) backend strict trade DTO validation and CRUD routes; (2) migration 0018 app.trades with owner UUID FK, forced RLS, indexes, constrained fields and least-privilege grants; (3) route-level verified access JWT, exact Origin, CSRF on mutations, IP/session rate limits, withAccessRlsContext; (4) frontend AuthProvider authenticated request helper with memory-only access token and CSRF refresh/retry; (5) useTrades server-backed mode in Telegram authenticated session, retain DEV local mode; (6) edit UI and error/loading states; (7) safe localStorage import with idempotent legacy IDs and backup/preservation; (8) integration tests for CRUD, cross-user isolation, spoofed owner, invalid fields, CSRF/Origin, pagination and transaction context."
+    },
+    {
+      "sequence": 9,
+      "save_number": 117,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Outstanding design decision before implementation: screenshot storage. Current production Compose has no MinIO/object storage. Recommended separate private object storage with per-user authorization and metadata references; alternatively defer screenshot sync and preserve Data URLs locally until storage is ready. Production DB/containers/Nginx and Remnawave were not touched."
+    }
+  ],
+  "notes": "Read-only audit completed. No code modifications. Trade CRUD, trade schema and RLS are absent. LocalStorage is the only journal storage. Typecheck/lint/frontend build pass. Backend test suite has one boundary-sensitive JWT future-skew test failure that passed in isolation; eight PostgreSQL integration tests skipped because integration environment was not enabled. Plan prepared; implementation awaits explicit approval per backend/AGENTS.md."
+}

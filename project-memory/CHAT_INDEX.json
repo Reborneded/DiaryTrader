@@ -760,6 +760,23 @@
         "Production backend and PostgreSQL remain undeployed; public launch blocked by incomplete journal backend sync/CRUD"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-trades-crud-audit",
+      "title": "Аудит готовности backend CRUD журнала сделок",
+      "file": "conversations/2026-12-19-diarytrader-trades-crud-audit.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Read-only audit confirms frontend trades are localStorage-only; create/list/delete exist, edit does not",
+        "Backend has no trade routes or trades table; last migration is 0017_product_analytics_events",
+        "Trade ownership must come only from verified access JWT/internal UUID and transaction-bound RLS context, never client Telegram userId",
+        "Screenshot fields are compressed JPEG Data URLs; production Compose has no object storage, requiring a deliberate storage decision",
+        "Backend typecheck and lint, frontend typecheck and build pass",
+        "Backend tests: 215 total, 206 pass, 1 boundary-sensitive JWT future-skew failure, 8 PostgreSQL integration tests skipped; targeted failing test passed on isolated rerun",
+        "Prepared implementation plan for strict CRUD API, migration 0018 forced RLS, authenticated frontend API, safe localStorage import, edit UI and integration tests; awaiting approval per backend AGENTS instructions",
+        "No source code or production services modified"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
