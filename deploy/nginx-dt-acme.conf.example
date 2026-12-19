@@ -1,0 +1,19 @@
+# Temporary HTTP-only config used to issue the dedicated dt.reborned.ru
+# certificate via Certbot webroot. Replace it with the TLS config after
+# certbot certonly succeeds. Do not leave this as the final site config.
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name dt.reborned.ru;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 404;
+    }
+}
