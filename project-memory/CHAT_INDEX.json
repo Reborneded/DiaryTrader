@@ -651,6 +651,20 @@
         "local and production Compose validation; no containers started"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-safe-backend-proxy-check",
+      "title": "Безопасная проверка запуска backend и proxy peer DiaryTrader",
+      "file": "conversations/2026-12-19-diarytrader-safe-backend-proxy-check.json",
+      "date": "2026-12-19",
+      "topics": [
+        "production backend image and PostgreSQL volume absent",
+        "backend startup requires restricted app_api database role",
+        "Compose config and isolated Docker network verified",
+        "production DB and containers intentionally not started",
+        "real backend proxy peer remains unverified"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
