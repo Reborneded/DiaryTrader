@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Сохранены сообщения, относящиеся к проекту DiaryTrader. Удалены посторонние обсуждения настройки личных аккаунтов и сторонних AI-инструментов, не содержащие проектных решений или результатов разработки. Исходная нумерация диалогов сохранена; последовательность сообщений внутри изменённых диалогов перенумерована."
   },
-  "save_count": 112,
+  "save_count": 113,
   "conversations": [
     {
       "conversation_number": 1,
@@ -3759,6 +3759,63 @@
         }
       ],
       "notes": "Resolver implementation and DB guards reviewed. Nginx overwrites X-Forwarded-For with exactly $remote_addr in both proxy locations. Direct app.ts grep had no match; recursive call-site search remains pending, so integration is not yet verified. /opt/diarytrader/db does not exist; bootstrap SQL location still to be found. A recursive read-only search is awaiting user approval. No DB provisioning or services started."
+    },
+    {
+      "conversation_number": 147,
+      "status": "visible_messages_recorded",
+      "conversation_id": "chat-2026-12-19-diarytrader-proxy-resolver-bootstrap-followup",
+      "title": "Follow-up verification of DiaryTrader proxy resolver and DB bootstrap",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 113,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Approved the pending Desktop Commander read-only source search and asked to continue the preflight."
+        },
+        {
+          "sequence": 2,
+          "save_number": 113,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Retrieved the approved result. Recursive search found resolveClientAddress defined in backend/src/lib/clientAddress.ts and imported/called only in backend/src/http/rateLimitHttp.ts, specifically inside enforceIpRateLimit. No call was found in app.ts. This confirms resolver use for IP rate limiting, not a global client-address middleware."
+        },
+        {
+          "sequence": 3,
+          "save_number": 113,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Located bootstrap sources under backend/db/bootstrap: Dockerfile, bootstrap.sh, 01_roles.sql, 02_grants.sql and 03_migration_tracking.sql. Compose build context is ./backend and Dockerfile path is db/bootstrap/Dockerfile."
+        },
+        {
+          "sequence": 4,
+          "save_number": 113,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Inspected bootstrap Dockerfile and SQL scripts. The utility runs as non-root node user, installs postgresql-client, and is a one-shot profile service. 01_roles.sql creates/enforces restricted app_owner, app_api and app_maintenance roles and verifies privileged-role isolation. 02_grants.sql grants only required database privileges and verifies app_api cannot create in public. 03_migration_tracking.sql moves or merges migration history into app_meta while preserving legacy data and never dropping tables or rows. bootstrap.sh documents environment-only secrets, temporary owner-only libpq service file, cleanup trap and no secret logging; its full execution was not run."
+        },
+        {
+          "sequence": 5,
+          "save_number": 113,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "The Nginx template overwrites X-Forwarded-For with $remote_addr in both proxy locations. A disposable Node probe previously observed 172.31.0.1 as the bridge peer, but no actual DiaryTrader backend container exists, so the real backend socket peer is still unverified."
+        },
+        {
+          "sequence": 6,
+          "save_number": 113,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "No DiaryTrader containers, backend image, postgres:16-alpine image or diarytrader_postgres_data volume exist on the VPS. No database was created, no bootstrap/migrations were run, and no Remnawave services or Nginx configuration were changed. Actual backend proxy-peer verification requires an isolated database-backed backend runtime; production provisioning was not authorized."
+        }
+      ],
+      "notes": "Read-only preflight completed for resolver call site, Nginx header behavior and bootstrap source locations. resolveClientAddress is used by IP rate limiting only. Actual backend socket peer remains unverified because no backend/DB runtime exists. Do not start Compose, create the PostgreSQL volume or run bootstrap/migrations without explicit user approval. Existing Remnawave services remain untouched."
     }
   ]
 }

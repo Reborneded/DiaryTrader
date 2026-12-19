@@ -697,6 +697,21 @@
         "recursive source search for resolver integration and bootstrap SQL awaits approval"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-proxy-resolver-bootstrap-followup",
+      "title": "Follow-up verification of DiaryTrader proxy resolver and DB bootstrap",
+      "file": "conversations/2026-12-19-diarytrader-proxy-resolver-bootstrap-followup.json",
+      "date": "2026-12-19",
+      "topics": [
+        "resolveClientAddress is used only by HTTP IP rate limiting, not global middleware",
+        "Nginx overwrites X-Forwarded-For with $remote_addr in both proxy locations",
+        "bootstrap Dockerfile and three SQL scripts located under backend/db/bootstrap",
+        "bootstrap SQL enforces restricted app roles and migration tracking preservation",
+        "actual backend socket peer remains unverified without a running backend and database",
+        "no database volume, bootstrap, migrations or application containers created"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
