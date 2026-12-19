@@ -12,8 +12,7 @@ import {
   enforceRateLimit,
   hashRateLimitIdentifier,
 } from '../auth/rateLimiter';
-import { readSingleHeader } from './authSecurity';
-import { resolveClientAddress } from '../lib/clientAddress';
+import { getRequestClientAddress } from './clientAddress';
 
 function rateLimitKey(deps: AppDependencies): Buffer {
   const encoded = deps.config.auth?.rateLimitHmacKeyBase64;
@@ -47,11 +46,6 @@ export async function enforceIpRateLimit(
     throw new Error('Rate limiting requires authentication configuration');
   }
 
-  const forwardedFor = readSingleHeader(req, 'x-forwarded-for');
-  const address = resolveClientAddress(
-    req.socket.remoteAddress,
-    forwardedFor === undefined ? [] : [forwardedFor],
-    auth.trustedProxyCidrs,
-  );
+  const address = getRequestClientAddress(req, auth.trustedProxyCidrs);
   await enforceIdentifierRateLimit(deps, policyKey, address);
 }

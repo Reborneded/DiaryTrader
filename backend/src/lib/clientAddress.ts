@@ -2,6 +2,8 @@ import { isIP } from 'node:net';
 
 export class ClientAddressError extends Error {
   public override readonly name = 'ClientAddressError';
+  public readonly statusCode = 400;
+  public readonly code = 'INVALID_CLIENT_ADDRESS';
 }
 
 interface ParsedAddress {

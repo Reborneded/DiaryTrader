@@ -17,6 +17,7 @@ import type { Logger } from './lib/logger';
 import { createRouter } from './http/routes';
 import { errorHandler } from './http/middlewares/errorHandler';
 import { notFoundHandler } from './http/middlewares/notFound';
+import { resolveRequestClientAddress } from './http/clientAddress';
 
 export interface AppDependencies {
   readonly config: AppConfig;
@@ -38,6 +39,9 @@ export function createApp(deps: AppDependencies): RequestHandler {
     res: ServerResponse,
   ): Promise<void> {
     try {
+      // Resolve the client address once at the HTTP boundary. Every route and
+      // security control reads this cached, proxy-validated value.
+      resolveRequestClientAddress(req, deps.config.auth?.trustedProxyCidrs ?? []);
       const handled = await router(req, res);
       if (!handled) {
         notFoundHandler(req, res);

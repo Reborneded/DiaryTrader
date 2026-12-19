@@ -4,7 +4,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Pool } from 'pg';
 import { createApp } from '../src/app';
-import type { AppConfig } from '../src/config/env';
+import type { AppConfig, AuthConfig } from '../src/config/env';
 import type { Database } from '../src/db/pool';
 
 const baseConfig: AppConfig = {
@@ -26,8 +26,9 @@ function fakeDatabase(ready: boolean): Database {
 async function withServer(
   db: Database,
   fn: (baseUrl: string) => Promise<void>,
+  config: AppConfig = baseConfig,
 ): Promise<void> {
-  const app = createApp({ config: baseConfig, db });
+  const app = createApp({ config, db });
   const server = http.createServer((req, res) => {
     void app(req, res);
   });
@@ -74,5 +75,34 @@ test('unknown route returns a uniform 404 JSON body', async () => {
       code: 'NOT_FOUND',
       message: 'Resource not found',
     });
+  });
+});
+
+
+test('HTTP boundary rejects malformed forwarded chains from a trusted proxy', async () => {
+  const config: AppConfig = {
+    ...baseConfig,
+    auth: { trustedProxyCidrs: ['127.0.0.1/32'] } as unknown as AuthConfig,
+  };
+
+  await withServer(fakeDatabase(true), async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/health`, {
+      headers: { 'X-Forwarded-For': '203.0.113.1, 198.51.100.2' },
+    });
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), {
+      code: 'INVALID_CLIENT_ADDRESS',
+      message: 'Malformed forwarded client address',
+    });
+  }, config);
+});
+
+test('HTTP boundary ignores spoofed forwarding chains from untrusted peers', async () => {
+  await withServer(fakeDatabase(true), async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/health`, {
+      headers: { 'X-Forwarded-For': '203.0.113.1, 198.51.100.2' },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { status: 'ok' });
   });
 });

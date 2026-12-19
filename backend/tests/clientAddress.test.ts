@@ -1,5 +1,6 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { getRequestClientAddress, resolveRequestClientAddress } from '../src/http/clientAddress';
 import {
   ClientAddressError,
   isAddressInCidr,
@@ -81,5 +82,44 @@ test('rejects ambiguous or malformed forwarded addresses from trusted proxies', 
   assert.throws(
     () => resolveClientAddress(undefined, [], []),
     ClientAddressError,
+  );
+});
+
+
+test('request client address ignores forwarding headers from untrusted peers and caches the result', () => {
+  const req = {
+    socket: { remoteAddress: '198.51.100.10' },
+    rawHeaders: ['X-Forwarded-For', '203.0.113.99, 203.0.113.100'],
+    headers: { 'x-forwarded-for': '203.0.113.99, 203.0.113.100' },
+  } as unknown as import('node:http').IncomingMessage;
+
+  const resolved = resolveRequestClientAddress(req, ['127.0.0.1/32']);
+  assert.equal(resolved, 'ipv4:c633640a');
+  assert.equal(getRequestClientAddress(req, ['127.0.0.1/32']), resolved);
+});
+
+test('request client address uses one forwarded address from a trusted proxy', () => {
+  const req = {
+    socket: { remoteAddress: '::ffff:127.0.0.1' },
+    rawHeaders: ['X-Forwarded-For', '203.0.113.17'],
+    headers: { 'x-forwarded-for': '203.0.113.17' },
+  } as unknown as import('node:http').IncomingMessage;
+
+  assert.equal(
+    resolveRequestClientAddress(req, ['127.0.0.0/8']),
+    'ipv4:cb007111',
+  );
+});
+
+test('request client address rejects duplicate forwarded headers from a trusted proxy', () => {
+  const req = {
+    socket: { remoteAddress: '127.0.0.1' },
+    rawHeaders: ['X-Forwarded-For', '203.0.113.1', 'X-Forwarded-For', '203.0.113.2'],
+    headers: { 'x-forwarded-for': ['203.0.113.1', '203.0.113.2'] },
+  } as unknown as import('node:http').IncomingMessage;
+
+  assert.throws(
+    () => resolveRequestClientAddress(req, ['127.0.0.1/32']),
+    /Malformed request/,
   );
 });
