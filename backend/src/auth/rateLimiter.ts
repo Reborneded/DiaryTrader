@@ -13,6 +13,7 @@ export interface RateLimitDecision {
 export class RateLimitExceededError extends Error {
   public override readonly name = 'RateLimitExceededError';
   public readonly statusCode = 429;
+  public readonly code = 'RATE_LIMITED';
   public readonly retryAfterSeconds: number;
 
   public constructor(retryAfterSeconds: number) {

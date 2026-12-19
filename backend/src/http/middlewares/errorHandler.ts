@@ -12,6 +12,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 export interface HttpError extends Error {
   statusCode?: number;
   code?: string;
+  retryAfterSeconds?: number;
 }
 
 export interface ErrorBody {
@@ -43,6 +44,17 @@ export function errorHandler(
       : 500;
 
   // Client errors may surface their message; server errors are always generic.
+  if (
+    statusCode === 429 &&
+    !res.headersSent &&
+    Number.isInteger(err.retryAfterSeconds) &&
+    (err.retryAfterSeconds as number) >= 1 &&
+    (err.retryAfterSeconds as number) <= 86400
+  ) {
+    res.setHeader('Retry-After', String(err.retryAfterSeconds));
+    res.setHeader('Cache-Control', 'no-store');
+  }
+
   const isClientError = statusCode < 500;
   const body: ErrorBody = {
     code: err.code ?? (isClientError ? 'BAD_REQUEST' : 'INTERNAL_ERROR'),

@@ -8,6 +8,8 @@ import type { AppConfig } from '../src/config/env';
 import type { Database } from '../src/db/pool';
 import type { Logger } from '../src/lib/logger';
 import { SIMULATED_INTERNAL_MESSAGE } from '../src/http/routes/test';
+import { RateLimitExceededError } from '../src/auth/rateLimiter';
+import { errorHandler } from '../src/http/middlewares/errorHandler';
 
 const baseConfig: AppConfig = {
   nodeEnv: 'test',
@@ -60,6 +62,24 @@ async function withServer(
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 }
+
+test('rate-limit response includes a standard Retry-After header', () => {
+  const headers = new Map<string, string>();
+  let statusCode = 0;
+  let body = '';
+  const response = {
+    headersSent: false,
+    set statusCode(value: number) { statusCode = value; },
+    setHeader(name: string, value: string) { headers.set(name.toLowerCase(), value); },
+    end(value?: string) { body = value ?? ''; },
+  } as unknown as http.ServerResponse;
+
+  errorHandler(new RateLimitExceededError(17), {} as http.IncomingMessage, response);
+  assert.equal(statusCode, 429);
+  assert.equal(headers.get('retry-after'), '17');
+  assert.equal(headers.get('cache-control'), 'no-store');
+  assert.deepEqual(JSON.parse(body), { code: 'RATE_LIMITED', message: 'Too many requests' });
+});
 
 test('internal error yields 500 with a safe JSON body and no leaked internals', async () => {
   const { logger, lines } = capturingLogger();

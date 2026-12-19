@@ -22,6 +22,23 @@ test('migration 0013 isolates shared rate-limit state and exposes only atomic co
   assert.match(up, /FOR UPDATE SKIP LOCKED/);
 });
 
+test('migration 0014 provisions conservative endpoint-specific auth policies', async () => {
+  const up = await readFile(join(migrations, '0014_auth_rate_limit_policies.up.sql'), 'utf8');
+  for (const key of ['auth.csrf.ip','auth.login.ip','auth.login.identity','auth.refresh.ip','auth.refresh.credential','auth.logout.ip','auth.logout.session','auth.jwks.ip']) {
+    assert.ok(up.includes("'" + key + "'"), 'missing policy ' + key);
+  }
+  assert.match(up, /auth\.login\.identity'\s*,\s*900\s*,\s*5\s*,\s*86400/);
+  assert.match(up, /auth\.refresh\.credential'\s*,\s*300\s*,\s*10\s*,\s*86400/);
+});
+
+test('migration 0014 down removes only the seeded auth policy keys', async () => {
+  const down = await readFile(join(migrations, '0014_auth_rate_limit_policies.down.sql'), 'utf8');
+  assert.match(down, /DELETE FROM app_rate_limit\.policies/);
+  assert.match(down, /auth\.csrf\.ip/);
+  assert.match(down, /auth\.jwks\.ip/);
+  assert.doesNotMatch(down, /DELETE FROM app_rate_limit\.counters/);
+});
+
 test('migration 0013 down removes only the rate-limit objects', async () => {
   const down = await readFile(join(migrations, '0013_shared_rate_limiter.down.sql'), 'utf8');
 
