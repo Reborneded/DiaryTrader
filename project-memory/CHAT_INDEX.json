@@ -730,6 +730,22 @@
         "production backend socket peer remains unverified; no production DB or VPS services changed"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-proxy-peer-verification",
+      "title": "Проверка фактического Nginx proxy peer для DiaryTrader",
+      "file": "conversations/2026-12-19-diarytrader-proxy-peer-verification.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Temporary nginx:alpine echo container attached to diarytrader_internal at 172.31.0.10; no published ports or database",
+        "Host Nginx listening only on 127.0.0.1:18080 successfully proxied to the temporary container",
+        "Container access log confirmed actual socket peer 172.31.0.1",
+        "Spoofed X-Forwarded-For 198.51.100.77 was overwritten by proxy; container received 127.0.0.1",
+        "TRUSTED_PROXY_CIDRS=172.31.0.1/32 confirmed for the tested host-Nginx-to-Docker-bridge path",
+        "Temporary Nginx/container/config/logs removed; diarytrader_internal returned to zero attached containers",
+        "All five Remnawave containers remained running; no production DB, Compose, main Nginx or Remnawave changes"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }

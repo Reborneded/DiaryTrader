@@ -1,0 +1,57 @@
+{
+  "conversation_number": 149,
+  "status": "visible_messages_recorded",
+  "conversation_id": "chat-2026-12-19-diarytrader-proxy-peer-verification",
+  "title": "Проверка фактического Nginx proxy peer для DiaryTrader",
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 115,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Пользователь продолжил проверку фактического сетевого peer между Nginx хоста и контейнером в изолированной сети DiaryTrader."
+    },
+    {
+      "sequence": 2,
+      "save_number": 115,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "На VPS запущен временный nginx:alpine контейнер diarytrader-proxy-peer-probe с фиксированным адресом 172.31.0.10 в diarytrader_internal. Публичные порты не публиковались, база данных не запускалась."
+    },
+    {
+      "sequence": 3,
+      "save_number": 115,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "На хосте запущен отдельный временный экземпляр Nginx, слушающий только 127.0.0.1:18080 и проксирующий запрос на тестовый контейнер. Проверка curl вернула штатную страницу Nginx с HTTP 200."
+    },
+    {
+      "sequence": 4,
+      "save_number": 115,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Фактическая запись access log контейнера показала remote_addr=172.31.0.1. Тестовый запрос передавал поддельный X-Forwarded-For=198.51.100.77, но Nginx хоста перезаписал его значением 127.0.0.1; контейнер получил X-Forwarded-For=127.0.0.1. Это подтверждает сетевой peer Docker bridge gateway и корректное перезаписывание заголовка в проверенной схеме."
+    },
+    {
+      "sequence": 5,
+      "save_number": 115,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Временный контейнер удалён, временные конфигурация и PID/log файлы Nginx удалены, слушатель 18080 отсутствует. Повторный docker network inspect показал diarytrader_internal с пустым Containers. Все пять контейнеров Remnawave остались запущены; production DB, Compose, основной Nginx и Remnawave не изменялись."
+    },
+    {
+      "sequence": 6,
+      "save_number": 115,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Результат подтверждает TRUSTED_PROXY_CIDRS=172.31.0.1/32 для проверенного host-Nginx-to-Docker-bridge пути. Это тест сетевого пути и конфигурации proxy, а не работающего production backend: backend DiaryTrader и production PostgreSQL ещё не развёрнуты."
+    }
+  ],
+  "notes": "Фактический сокетный peer временного контейнера при подключении от Nginx хоста: 172.31.0.1. Поддельный XFF перезаписан proxy и контейнер получил 127.0.0.1. Временный Nginx и контейнер удалены, Docker network снова пуста. Пять контейнеров Remnawave не затронуты. Production backend/DB не запускались."
+}
