@@ -493,6 +493,20 @@
         "Read-only аудит завершён; VPS и production сервисы не изменялись"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-vps-network-pool-check",
+      "title": "Продолжение аудита VPS: проверка Docker address pools",
+      "file": "conversations/2026-12-19-vps-network-pool-check.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Проверены production Compose, env template, deployment guide и Nginx templates; исходники не менялись",
+        "docker info DefaultAddressPools вернул null",
+        "Чтение custom default-address-pools и bip из /etc/docker/daemon.json ожидает подтверждения Desktop Commander",
+        "172.31.0.0/24 пока предварительная подсеть, требуется исключить конфликт с daemon address pools",
+        "VPS не изменялся"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
-}
+}\n
