@@ -1,0 +1,116 @@
+# DiaryTrader production stack.
+# This project owns only the diarytrader_* Docker resources.
+# Host Nginx remains the public TLS entry point; no public ports are opened here.
+
+name: diarytrader
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: diarytrader-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: diarytrader
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD in the root .env file}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - diarytrader_postgres_data:/var/lib/postgresql/data
+    networks:
+      - diarytrader_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d diarytrader"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    mem_limit: 512m
+    cpus: 0.75
+    security_opt:
+      - no-new-privileges:true
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: diarytrader-backend
+    restart: unless-stopped
+    env_file:
+      - ./.env.production
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      MIGRATIONS_DIR: /app/migrations
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3101:3001"
+    networks:
+      - diarytrader_internal
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 512m
+    cpus: 0.75
+    security_opt:
+      - no-new-privileges:true
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: diarytrader-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3100:80"
+    networks:
+      - diarytrader_internal
+    mem_limit: 128m
+    cpus: 0.25
+    security_opt:
+      - no-new-privileges:true
+
+  # Run only during initial DB role setup:
+  # docker compose -f docker-compose.production.yml --profile bootstrap run --rm db-bootstrap
+  db-bootstrap:
+    image: node:20-alpine
+    profiles: ["bootstrap"]
+    restart: "no"
+    env_file:
+      - ./.env.bootstrap
+    environment:
+      ADMIN_DATABASE_URL: ${ADMIN_DATABASE_URL:?Set ADMIN_DATABASE_URL in .env.bootstrap}
+      APP_DB_NAME: diarytrader
+    volumes:
+      - ./backend/db/bootstrap:/bootstrap:ro
+    working_dir: /bootstrap
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["apk add --no-cache postgresql-client >/dev/null && sh ./bootstrap.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - diarytrader_internal
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  diarytrader_internal:
+    name: diarytrader_internal
+    driver: bridge
+    internal: true
+
+volumes:
+  diarytrader_postgres_data:
+    name: diarytrader_postgres_data
