@@ -746,6 +746,20 @@
         "All five Remnawave containers remained running; no production DB, Compose, main Nginx or Remnawave changes"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-trusted-proxy-final-check",
+      "title": "Финальная сверка TRUSTED_PROXY_CIDRS на production VPS",
+      "file": "conversations/2026-12-19-diarytrader-trusted-proxy-final-check.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Read-only check confirmed TRUSTED_PROXY_CIDRS=172.31.0.1/32 in production env; no other secrets read or printed",
+        "Value matches measured Docker bridge peer from the temporary host-Nginx-to-container probe",
+        "Nginx overwrites spoofed X-Forwarded-For with $remote_addr in the tested topology",
+        "Trusted proxy preflight closed for this network topology",
+        "Production backend and PostgreSQL remain undeployed; public launch blocked by incomplete journal backend sync/CRUD"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }

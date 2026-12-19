@@ -1,0 +1,41 @@
+{
+  "conversation_number": 150,
+  "status": "visible_messages_recorded",
+  "conversation_id": "chat-2026-12-19-diarytrader-trusted-proxy-final-check",
+  "title": "Финальная сверка TRUSTED_PROXY_CIDRS на production VPS",
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 116,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Пользователь попросил продолжить DiaryTrader production preflight после проверки фактического Nginx-to-Docker proxy peer."
+    },
+    {
+      "sequence": 2,
+      "save_number": 116,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Read-only проверка точечной переменной production env подтвердила TRUSTED_PROXY_CIDRS=172.31.0.1/32 в /opt/diarytrader/.env.production. Другие секреты не читались и не выводились."
+    },
+    {
+      "sequence": 3,
+      "save_number": 116,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Значение согласуется с фактическим peer 172.31.0.1, измеренным на временном контейнере в diarytrader_internal при подключении от отдельного Nginx хоста. Тест также подтвердил, что Nginx перезаписывает поддельный X-Forwarded-For клиента значением $remote_addr."
+    },
+    {
+      "sequence": 4,
+      "save_number": 116,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Trusted proxy часть production preflight закрыта для проверенной сетевой схемы. Production backend и PostgreSQL не запускались. Публичный запуск по-прежнему отложен, поскольку синхронизация журнала сделок с backend и CRUD ещё не завершены."
+    }
+  ],
+  "notes": "Production env содержит TRUSTED_PROXY_CIDRS=172.31.0.1/32, совпадающий с измеренным Docker bridge peer. Секреты не выводились. Backend/DB не запускались; Remnawave не затронут."
+}
