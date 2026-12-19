@@ -314,6 +314,25 @@
         "Production auth activation remains pending"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-rate-limit-counter-cleanup",
+      "title": "?????????? ??????? rate-limit counters",
+      "file": "conversations/2026-12-19-rate-limit-counter-cleanup.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Migration 0015 explicitly rejects NULL and out-of-range cleanup batch sizes",
+        "Bounded owner-only cleanup uses expires_at ordering and FOR UPDATE SKIP LOCKED",
+        "Added operator CLI with batch size 1000 and at most 10 batches by default",
+        "CLI requires MIGRATIONS_DATABASE_URL and verifies current_user is app_owner",
+        "app_api cannot inspect or execute cleanup; CLI smoke verified rejection",
+        "PostgreSQL integration tests verify lock skipping, batch limits and future counter preservation",
+        "Full PostgreSQL-enabled suite: 194 passed, 0 failed, 0 skipped; typecheck, lint and build pass",
+        "Migration 0015 applied only to isolated PostgreSQL test DB; dev DB remains at 0014",
+        "Production scheduler and dedicated maintenance role remain pending",
+        "Source commit 09bbdb5231bb9b151e0fe45c8a0de666f5d7fe8a pushed to origin/main"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
