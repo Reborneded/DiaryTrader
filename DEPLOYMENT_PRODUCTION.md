@@ -24,7 +24,8 @@ behavior have been checked. Never run `docker compose down -v`.
 - `Dockerfile.frontend`: production Vite build and static Nginx image.
 - `backend/Dockerfile`: backend build/runtime image.
 - `deploy/frontend-nginx.conf`: SPA fallback inside frontend container.
-- `deploy/nginx-dt.reborned.ru.conf.example`: host Nginx template.
+- `deploy/nginx-dt-acme.conf.example`: temporary HTTP-only ACME challenge site.
+- `deploy/nginx-dt.reborned.ru.conf.example`: final host Nginx TLS template.
 - `.env.production.example`: backend environment template.
 
 ## Required local secret files on VPS
@@ -75,10 +76,13 @@ must match the corresponding URLs in `.env.production`.
 9. Check health and logs without printing environment variables:
    `docker compose -f docker-compose.production.yml ps`
    `docker compose -f docker-compose.production.yml logs --tail=100 backend`
-10. Only after the certificate is issued and both loopback endpoints pass
-    local checks, install the host Nginx template as a separate site, run
-    `nginx -t`, and reload Nginx. Never replace or edit the existing
-    Reborned site files as part of this deployment.
+10. Issue the dedicated certificate without touching existing sites: create
+    `/var/www/certbot`, install the temporary `deploy/nginx-dt-acme.conf.example`
+    as a separate `dt.reborned.ru` site, run `nginx -t`, and reload Nginx.
+    Then run `certbot certonly --webroot -w /var/www/certbot -d dt.reborned.ru`.
+    Verify the new lineage and renewal parameters. Replace only this temporary
+    site with `deploy/nginx-dt.reborned.ru.conf.example`, run `nginx -t`, and
+    reload Nginx. Never replace or edit existing Reborned site files.
 
 ## Important items requiring validation before production
 
