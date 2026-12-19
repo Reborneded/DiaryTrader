@@ -612,6 +612,19 @@
         "Никакие production сервисы, базы, Docker volumes, Nginx или Remnawave не изменялись"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "2026-12-20-diarytrader-archive-numbering-followup",
+      "title": "Исправление нумерации архива DiaryTrader и продолжение записи",
+      "file": "conversations/2026-12-20-diarytrader-archive-numbering-followup.json",
+      "date": "2026-12-20",
+      "topics": [
+        "Пользователь подтвердил, что последний ранее сохранённый диалог имел номер 156",
+        "В GitHub main обнаружен устаревший архив с последним номером 140 и save_count 106",
+        "Ошибка нумерации признана; пользователь попросил продолжать запись без восстановления пропущенных номеров",
+        "Текущий диалог зарегистрирован как №157; дальнейшую нумерацию продолжать от подтверждённого пользователем номера"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
