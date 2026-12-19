@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Сохранены сообщения, относящиеся к проекту DiaryTrader. Удалены посторонние обсуждения настройки личных аккаунтов и сторонних AI-инструментов, не содержащие проектных решений или результатов разработки. Исходная нумерация диалогов сохранена; последовательность сообщений внутри изменённых диалогов перенумерована."
   },
-  "save_count": 110,
+  "save_count": 114,
   "conversations": [
     {
       "conversation_number": 1,
@@ -3490,6 +3490,47 @@
         }
       ],
       "notes": "Краткая структурированная запись. Нумерация продолжена с последнего номера, прямо подтверждённого пользователем; пропущенные записи не реконструировались."
+    },
+    {
+      "conversation_number": 158,
+      "status": "visible_messages_recorded",
+      "conversation_id": "2026-12-20-diarytrader-production-readiness-audit",
+      "title": "Проверка готовности production-конфигурации DiaryTrader",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 111,
+          "role": "user",
+          "timestamp": "2026-12-20",
+          "original_timestamp_known": false,
+          "content": "Продолжай, работай дальше."
+        },
+        {
+          "sequence": 2,
+          "save_number": 112,
+          "role": "assistant",
+          "timestamp": "2026-12-20",
+          "original_timestamp_known": false,
+          "content": "Продолжена read-only проверка VPS после синхронизации production-файлов. Архив распакован в /opt/diarytrader; ранее подтверждено сохранение существующих секретных .env-файлов. Локальная ветка production-deploy оставалась чистой и синхронизированной с origin на commit 153dc90f666f50d5e7a2c132d4794032c5290a49."
+        },
+        {
+          "sequence": 3,
+          "save_number": 113,
+          "role": "assistant",
+          "timestamp": "2026-12-20",
+          "original_timestamp_known": false,
+          "content": "Обнаружена незавершённая конфигурация object storage: на VPS отсутствуют .env.minio-app, .env.minio-root, .env.garage-app и .env.garage-root; в действующем .env.production отсутствуют необходимые OBJECT_STORAGE_* параметры. Ранее выполненная проверка docker compose использовала принудительный DT_STORAGE_ENV_FILE=./.env.production и потому не подтверждает готовность штатной конфигурации с default storage env file. Контейнеры и volumes DiaryTrader не создавались."
+        },
+        {
+          "sequence": 4,
+          "save_number": 114,
+          "role": "assistant",
+          "timestamp": "2026-12-20",
+          "original_timestamp_known": false,
+          "content": "Уточнение к первоначальной гипотезе: .env.garage-app.example содержит только credentials намеренно; provider endpoint/port/region задаются в .env.production согласно deployment setup. Это не самостоятельный дефект шаблона, но соответствующие значения в реальном .env.production отсутствуют. Garage с replication_factor=1 не подходит как отказоустойчивое production-хранилище; официальная документация ограничивает этот режим тестовыми развёртываниями. Production Restic repository/password/backups ещё не созданы. B2 bucket HEAD и LIST доступны, lifecycle rule для restic/ применён и прочитан обратно. Production-запуск не выполнялся."
+        }
+      ],
+      "notes": "Read-only audit only. Do not start production until object-storage provider and credentials are configured, default Compose validation succeeds, and production backup repository/password/restore plan are explicitly prepared. The earlier claim that .env.garage-app.example itself needed endpoint overrides was corrected: common provider settings belong in .env.production."
     }
   ]
 }
