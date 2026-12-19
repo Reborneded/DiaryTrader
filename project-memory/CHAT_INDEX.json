@@ -794,6 +794,22 @@
         "production deployment blocked pending trusted MinIO image source; no VPS changes"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-garage-evaluation",
+      "title": "Проверка Garage как альтернативы MinIO для DiaryTrader",
+      "file": "conversations/2026-12-19-diarytrader-garage-evaluation.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Garage v2.6.0 tested in an isolated disposable Docker container on the PC",
+        "MinIO SDK operations pass when SigV4 region is garage: bucketExists, JPEG upload/read/delete and presigned URL fetch",
+        "Garage per-bucket key permissions verified; cross-bucket access denied",
+        "Data persisted after container restart",
+        "Current backend hardcodes region us-east-1 and rejects Garage key lengths 26/64; configuration changes required",
+        "MinIO bucket policy and mc provisioning must be replaced with Garage key/bucket permission provisioning",
+        "Disposable container and TEMP test data removed; no repository or production changes"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }

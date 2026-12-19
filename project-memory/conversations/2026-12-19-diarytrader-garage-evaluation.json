@@ -1,0 +1,65 @@
+{
+  "conversation_number": 153,
+  "conversation_id": "chat-2026-12-19-diarytrader-garage-evaluation",
+  "title": "Проверка Garage как альтернативы MinIO для DiaryTrader",
+  "date": "2026-12-19",
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 119,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Давай 1 вариант."
+    },
+    {
+      "sequence": 2,
+      "save_number": 119,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Начата проверка Garage как замены MinIO в изолированной тестовой среде на ПК. Production VPS, production БД, Nginx, Remnawave и рабочие Docker volumes не затрагиваются."
+    },
+    {
+      "sequence": 3,
+      "save_number": 119,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Проверена официальная документация Garage v2.6.0: S3 Signature V4, path-style URLs и presigned URLs поддерживаются; bucket policies и ACL не реализованы. Вместо них Garage использует отдельные access keys с правами read/write/owner на конкретный bucket. Официальный quick start рекомендует не использовать single-node конфигурацию как production без резервирования данных."
+    },
+    {
+      "sequence": 4,
+      "save_number": 119,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "На ПК загружен dxflrs/garage:v2.6.0 (Docker digest sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013), поднят отдельный контейнер с временными каталогами в TEMP. С установленным в DiaryTrader пакетом minio SDK прошли bucketExists, загрузка JPEG, чтение, presignedGetObject, HTTP GET по временной ссылке и удаление. Для Garage требуется region=garage: с текущим region=us-east-1 Garage отклоняет подпись SigV4."
+    },
+    {
+      "sequence": 5,
+      "save_number": 119,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Проверены отдельные Garage keys для двух бакетов. Ключ приложения имел длину 26 символов, secret key 64 символа; ключу выданы только read/write на его bucket. Загрузка/чтение/presigned URL/удаление прошли, чтение объекта из другого bucket было отклонено (crossBucketDenied PASS). После перезапуска контейнера объект сохранился (persistence PASS). Снимок idle memory на ПК около 7.4 MiB; это не является оценкой потребления на production VPS."
+    },
+    {
+      "sequence": 6,
+      "save_number": 119,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Выявлены необходимые изменения до интеграции: backend/src/storage/objectStorage.ts фиксирует region us-east-1; backend/src/config/env.ts ограничивает access key 3-20 символами и secret key 8-40, поэтому стандартные Garage credentials не проходят валидацию (26/64). ObjectStorageConfig нужно расширить регионом (с сохранением us-east-1 для MinIO/других сервисов) и расширить безопасные пределы ключей. deploy/minio/trades-policy.json и mc admin policy provisioning несовместимы с Garage; provisioning нужно заменить на Garage CLI/API: отдельный ключ и минимальные read/write права на приватный bucket, без owner если он не требуется."
+    },
+    {
+      "sequence": 7,
+      "save_number": 119,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Тестовый контейнер diarytrader-garage-test и временный каталог TEMP удалены. Git working tree остался чистым; исходники и конфигурация проекта не изменялись. Production VPS, production database, Nginx и Remnawave не изменялись."
+    }
+  ],
+  "notes": "Garage v2.6.0 tested locally in an isolated disposable Docker container. Core S3 SDK operations, signed read URL, per-bucket access isolation, and persistence after restart passed. Integration is not ready until storage region and credential length validation become configurable and MinIO-specific policy provisioning is replaced. No source or production changes. Test container and temporary files removed."
+}
