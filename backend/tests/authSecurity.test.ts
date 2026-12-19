@@ -156,8 +156,10 @@ test('cookie serializer emits host-only cookies with explicit SameSite and corre
   assert.match(cookies[0] as string, /HttpOnly/);
   assert.match(cookies[1] as string, /HttpOnly/);
   assert.doesNotMatch(cookies[2] as string, /HttpOnly/);
+  assert.match(cookies[0] as string, /Path=\/api\/v1\/auth/);
+  assert.match(cookies[1] as string, /Path=\/api\/v1\/auth/);
+  assert.match(cookies[2] as string, /Path=\/api\/v1(?:;|$)/);
   for (const cookie of cookies) {
-    assert.match(cookie, /Path=\/api\/v1\/auth/);
     assert.match(cookie, /SameSite=Lax/);
     assert.match(cookie, /Secure/);
     assert.doesNotMatch(cookie, /Domain=/i);
@@ -175,7 +177,10 @@ test('cookie serializer emits host-only cookies with explicit SameSite and corre
 
   const clearRes = responseRecorder();
   clearSessionAuthCookies(clearRes, config(), false);
-  assert.ok((clearRes.headers.get('set-cookie') as string[]).every((cookie) => /Max-Age=0/.test(cookie)));
+  const clearedCookies = clearRes.headers.get('set-cookie') as string[];
+  assert.ok(clearedCookies.every((cookie) => /Max-Age=0/.test(cookie)));
+  assert.ok(clearedCookies.find((cookie) => cookie.startsWith('dt_csrf='))?.includes('Path=/api/v1;'));
+  assert.ok(clearedCookies.filter((cookie) => !cookie.startsWith('dt_csrf=')).every((cookie) => cookie.includes('Path=/api/v1/auth')));
 });
 
 test('single-header reader rejects duplicate Origin and content-type lines', () => {

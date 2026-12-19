@@ -6,6 +6,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AuthConfig } from '../config/env';
 import {
   COOKIE_PATH,
+  CSRF_COOKIE_PATH,
   CSRF_COOKIE_NAME,
   REFRESH_BINDING_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
@@ -274,11 +275,12 @@ function cookieString(
   production: boolean,
   httpOnly: boolean,
   expiresAt: Date,
+  path: string = COOKIE_PATH,
 ): string {
   const maxAge = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
   const parts = [
     name + '=' + value,
-    'Path=' + COOKIE_PATH,
+    'Path=' + path,
     'Max-Age=' + String(maxAge),
     'Expires=' + expiresAt.toUTCString(),
     'SameSite=' + sameSiteValue(config),
@@ -308,6 +310,7 @@ export function setCsrfCookie(
     production,
     false,
     expiresAt,
+    CSRF_COOKIE_PATH,
   ));
 }
 
@@ -326,6 +329,7 @@ export function setAnonymousCsrfCookie(
     production,
     false,
     expiry,
+    CSRF_COOKIE_PATH,
   ));
 }
 
@@ -338,7 +342,7 @@ export function setSessionAuthCookies(
   const cookies = [
     cookieString(REFRESH_COOKIE_NAME, credentials.refreshToken, config, production, true, credentials.refreshExpiresAt),
     cookieString(REFRESH_BINDING_COOKIE_NAME, credentials.bindingValue, config, production, true, credentials.bindingExpiresAt),
-    cookieString(CSRF_COOKIE_NAME, credentials.csrfToken, config, production, false, credentials.bindingExpiresAt),
+    cookieString(CSRF_COOKIE_NAME, credentials.csrfToken, config, production, false, credentials.bindingExpiresAt, CSRF_COOKIE_PATH),
   ];
   res.setHeader('Set-Cookie', cookies);
 }
@@ -352,7 +356,7 @@ export function clearSessionAuthCookies(
   const cookies = [
     cookieString(REFRESH_COOKIE_NAME, '', config, production, true, expired),
     cookieString(REFRESH_BINDING_COOKIE_NAME, '', config, production, true, expired),
-    cookieString(CSRF_COOKIE_NAME, '', config, production, false, expired),
+    cookieString(CSRF_COOKIE_NAME, '', config, production, false, expired, CSRF_COOKIE_PATH),
   ];
   res.setHeader('Set-Cookie', cookies);
 }

@@ -24,6 +24,7 @@ import {
   SessionAuthError,
 } from '../../auth/sessionService';
 import {
+  SessionContextError,
   withAccessRlsContext,
   withRefreshRlsContext,
 } from '../../auth/sessionContext';
@@ -111,7 +112,7 @@ export const authRoutes: RouteHandler = async (
   const { config, keys } = requireAuth(deps);
   setAuthResponseHeaders(res);
 
-  if (req.method === 'GET' && path === '/api/v1/auth/csrf') {
+  if ((req.method === 'GET' || req.method === 'POST') && path === '/api/v1/auth/csrf') {
     requireExactOrigin(req, config.allowedOrigins);
     await enforceIpRateLimit(req, deps, RATE_LIMIT_POLICIES.csrfIp);
     const cookies = parseAuthCookies(req);
@@ -119,28 +120,60 @@ export const authRoutes: RouteHandler = async (
     let expiresAt: Date;
     if (cookies.refreshToken !== undefined || cookies.bindingValue !== undefined) {
       const pair = requireCookiePair(cookies);
-      const sessionCsrf = await withRefreshRlsContext(
-        deps.db.pool,
-        hashRefreshToken(pair.refreshToken),
-        hashRefreshBinding(pair.bindingValue),
-        keys.rlsContextKey,
-        async (client, identity) => {
-          const result = await client.query<{ csrf_nonce: Buffer | null; binding_expires_at: Date | null }>(
-            "SELECT csrf_nonce, binding_expires_at FROM app.sessions " +
-            "WHERE id = $1::uuid AND status = 'active'",
-            [identity.sessionId],
-          );
-          const row = result.rows[0];
-          if (row === undefined || row.csrf_nonce === null || row.binding_expires_at === null ||
-              row.binding_expires_at.getTime() <= Date.now()) {
-            throw new SessionAuthError();
-          }
-          return {
-            token: createSessionCsrfToken(keys, identity.sessionId, row.csrf_nonce),
-            expiry: row.binding_expires_at,
-          };
-        },
-      );
+      let sessionCsrf: { token: string; expiry: Date };
+      try {
+        sessionCsrf = await withRefreshRlsContext(
+          deps.db.pool,
+          hashRefreshToken(pair.refreshToken),
+          hashRefreshBinding(pair.bindingValue),
+          keys.rlsContextKey,
+          async (client, identity) => {
+            const result = await client.query<{ csrf_nonce: Buffer | null; binding_expires_at: Date | null }>(
+              "SELECT csrf_nonce, binding_expires_at FROM app.sessions " +
+              "WHERE id = $1::uuid AND status = 'active'",
+              [identity.sessionId],
+            );
+            const row = result.rows[0];
+            if (row === undefined || row.csrf_nonce === null || row.binding_expires_at === null ||
+                row.binding_expires_at.getTime() <= Date.now()) {
+              throw new SessionAuthError();
+            }
+            return {
+              token: createSessionCsrfToken(keys, identity.sessionId, row.csrf_nonce),
+              expiry: row.binding_expires_at,
+            };
+          },
+        );
+      } catch (error) {
+        if (!(error instanceof SessionContextError) && !(error instanceof SessionAuthError)) {
+          throw error;
+        }
+
+        // A complete but expired/revoked session must not block a fresh
+        // Telegram login. Partial cookie pairs remain rejected.
+        clearSessionAuthCookies(res, config, deps.config.nodeEnv === 'production');
+        const clearedCookies = res.getHeader('Set-Cookie');
+        csrfToken = createAnonymousCsrfToken(keys);
+        expiresAt = new Date(Date.now() + INIT_DATA_MAX_AGE_SECONDS * 1000);
+        setAnonymousCsrfCookie(
+          res,
+          config,
+          deps.config.nodeEnv === 'production',
+          csrfToken,
+          INIT_DATA_MAX_AGE_SECONDS,
+        );
+        const anonymousCookie = res.getHeader('Set-Cookie');
+        const cleared = Array.isArray(clearedCookies) ? clearedCookies : [clearedCookies];
+        const anonymous = Array.isArray(anonymousCookie) ? anonymousCookie : [anonymousCookie];
+        res.setHeader('Set-Cookie', [...cleared, ...anonymous].filter(
+          (cookie): cookie is string => typeof cookie === 'string',
+        ));
+        sendJson(res, 200, {
+          csrfToken,
+          expiresIn: INIT_DATA_MAX_AGE_SECONDS,
+        });
+        return true;
+      }
       csrfToken = sessionCsrf.token;
       expiresAt = sessionCsrf.expiry;
       setCsrfCookie(res, config, deps.config.nodeEnv === 'production', csrfToken, expiresAt);
@@ -245,6 +278,7 @@ export const authRoutes: RouteHandler = async (
       accessToken,
       tokenType: 'Bearer',
       expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+      csrfToken: session.csrfToken,
       recovered: outcome.kind === 'recovered',
     });
     return true;
@@ -294,6 +328,7 @@ export const authRoutes: RouteHandler = async (
       accessToken,
       tokenType: 'Bearer',
       expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+      csrfToken: outcome.csrfToken,
       rotated: outcome.rotated,
     });
     return true;

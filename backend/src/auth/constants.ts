@@ -48,8 +48,10 @@ export const TOKEN_RETENTION_AFTER_SESSION_END_SECONDS = 30 * 24 * 60 * 60;
 /** Retention: sessions are deleted this long after they end. */
 export const SESSION_RETENTION_AFTER_END_SECONDS = 90 * 24 * 60 * 60;
 
-/** Path scope shared by the refresh, binding and CSRF cookies. */
+/** Path scope for refresh and binding cookies. */
 export const COOKIE_PATH = '/api/v1/auth';
+/** CSRF must accompany authenticated requests outside the auth route prefix. */
+export const CSRF_COOKIE_PATH = '/api/v1';
 
 export const REFRESH_COOKIE_NAME = 'dt_refresh';
 export const REFRESH_BINDING_COOKIE_NAME = 'dt_refresh_binding';

@@ -11,5 +11,13 @@ export default defineConfig({
     hmr: {
       port: 3000,
     },
+    // Keep browser API calls same-origin in development. This preserves
+    // Origin checks and lets the browser send the scoped auth cookies.
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:3001",
+        changeOrigin: false,
+      },
+    },
   },
 });

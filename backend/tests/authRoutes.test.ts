@@ -96,6 +96,7 @@ test('GET /api/v1/auth/csrf issues a no-store anonymous CSRF token and cookie', 
   assert.equal(response.statusCode, 200);
   assert.equal(headers.get('cache-control'), 'no-store');
   assert.match(String(headers.get('set-cookie')), /dt_csrf=v1\./);
+  assert.match(String(headers.get('set-cookie')), /Path=\/api\/v1(?:;|$)/);
   const payload = JSON.parse(getBody()) as { csrfToken: string; expiresIn: number };
   assert.match(payload.csrfToken, /^v1\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/);
   assert.ok(payload.expiresIn >= 299 && payload.expiresIn <= 300);
@@ -155,4 +156,19 @@ test('logout rejects an invalid bearer access token as unauthenticated', async (
     (error: unknown) => error instanceof Error && 'statusCode' in error &&
       (error as { statusCode: number }).statusCode === 401,
   );
+});
+
+
+test('POST /api/v1/auth/csrf supports browser same-origin bootstrap and scopes CSRF to the API prefix', async () => {
+  const { deps, headers, response, getBody } = setup();
+  const handled = await authRoutes(
+    request('POST', '/api/v1/auth/csrf', 'https://app.example.test'),
+    response,
+    deps,
+  );
+  assert.equal(handled, true);
+  assert.equal(response.statusCode, 200);
+  assert.match(String(headers.get('set-cookie')), /Path=\/api\/v1(?:;|$)/);
+  const payload = JSON.parse(getBody()) as { csrfToken: string };
+  assert.match(payload.csrfToken, /^v1\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/);
 });

@@ -166,6 +166,7 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     const baseUrl = 'http://127.0.0.1:' + address.port;
 
     const csrfResponse = await fetch(baseUrl + '/api/v1/auth/csrf', {
+      method: 'POST',
       headers: { Origin: ORIGIN },
     });
     assert.equal(csrfResponse.status, 200);
@@ -173,8 +174,10 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     const anonymousCsrf = await csrfResponse.json() as { csrfToken: string; expiresIn: number };
     assert.match(anonymousCsrf.csrfToken, /^v1\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/);
     assert.ok(anonymousCsrf.expiresIn > 0);
-    const anonymousCookies = cookieMap(setCookies(csrfResponse));
+    const anonymousSetCookies = setCookies(csrfResponse);
+    const anonymousCookies = cookieMap(anonymousSetCookies);
     assert.equal(anonymousCookies.get('dt_csrf'), anonymousCsrf.csrfToken);
+    assert.ok(anonymousSetCookies[0]?.includes('Path=/api/v1;'));
 
     const idempotencyKey = randomBytes(32).toString('base64url');
     const recoverySecret = randomBytes(32).toString('base64url');
@@ -195,6 +198,7 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
       tokenType: string;
       expiresIn: number;
       recovered: boolean;
+      csrfToken: string;
     };
     assert.equal(login.tokenType, 'Bearer');
     assert.equal(login.expiresIn, 300);
@@ -205,10 +209,14 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     assert.ok(loginCookies.has('dt_refresh_binding'));
     assert.ok(loginCookies.has('dt_csrf'));
     assert.ok(loginCookies.get('dt_csrf'));
+    assert.equal(login.csrfToken, loginCookies.get('dt_csrf'));
     assert.equal(loginSetCookie.length, 3);
     assert.ok(loginSetCookie.find((value) => value.startsWith('dt_refresh='))?.includes('HttpOnly'));
     assert.ok(loginSetCookie.find((value) => value.startsWith('dt_refresh_binding='))?.includes('HttpOnly'));
     assert.ok(!loginSetCookie.find((value) => value.startsWith('dt_csrf='))?.includes('HttpOnly'));
+    assert.ok(loginSetCookie.find((value) => value.startsWith('dt_refresh='))?.includes('Path=/api/v1/auth'));
+    assert.ok(loginSetCookie.find((value) => value.startsWith('dt_refresh_binding='))?.includes('Path=/api/v1/auth'));
+    assert.ok(loginSetCookie.find((value) => value.startsWith('dt_csrf='))?.includes('Path=/api/v1;'));
     assert.ok(loginSetCookie.every((value) => !value.includes('Domain=')));
     assert.ok(loginSetCookie.every((value) => value.includes('SameSite=Lax')));
 
@@ -355,6 +363,7 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     const sessionCsrfSetCookies = setCookies(sessionCsrfResponse);
     assert.equal(sessionCsrfSetCookies.length, 1);
     assert.ok(sessionCsrfSetCookies[0]?.startsWith('dt_csrf='));
+    assert.ok(sessionCsrfSetCookies[0]?.includes('Path=/api/v1;'));
     applySetCookies(recoveredCookies, sessionCsrfSetCookies);
 
     const staleRefreshCookies = new Map(recoveredCookies);
@@ -381,6 +390,7 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
         tokenType?: string;
         expiresIn?: number;
         rotated?: boolean;
+        csrfToken?: string;
       },
       cookies: cookieMap(setCookies(response)),
     })));
@@ -389,6 +399,7 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     assert.ok(concurrentRefreshBodies.some((result) => result.body.rotated === false));
     assert.ok(concurrentRefreshBodies.every((result) => result.body.tokenType === 'Bearer'));
     assert.ok(concurrentRefreshBodies.every((result) => result.body.expiresIn === 300));
+    assert.ok(concurrentRefreshBodies.every((result) => result.body.csrfToken === recoveredCookies.get('dt_csrf')));
     const concurrentRefreshTokens = concurrentRefreshBodies.map((result) => result.cookies.get('dt_refresh'));
     assert.ok(concurrentRefreshTokens[0]);
     assert.equal(concurrentRefreshTokens[0], concurrentRefreshTokens[1]);
@@ -424,6 +435,20 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     const cleared = setCookies(logoutResponse);
     assert.equal(cleared.length, 3);
     assert.ok(cleared.every((value) => value.includes('Max-Age=0')));
+
+    // A revoked browser session must be cleared and receive a fresh anonymous
+    // CSRF proof so the next Telegram login can start cleanly.
+    const staleCsrfResponse = await fetch(baseUrl + '/api/v1/auth/csrf', {
+      method: 'POST',
+      headers: { Origin: ORIGIN, Cookie: cookieHeader(recoveredCookies) },
+    });
+    assert.equal(staleCsrfResponse.status, 200, await staleCsrfResponse.clone().text());
+    const staleCsrf = await staleCsrfResponse.json() as { csrfToken: string };
+    const staleCsrfCookies = setCookies(staleCsrfResponse);
+    assert.equal(staleCsrfCookies.length, 4);
+    assert.ok(staleCsrfCookies.filter((value) => value.startsWith('dt_refresh=') || value.startsWith('dt_refresh_binding='))
+      .every((value) => value.includes('Max-Age=0')));
+    assert.equal(cookieMap(staleCsrfCookies).get('dt_csrf'), staleCsrf.csrfToken);
 
     const storedSession = await owner.query<{ status: string; revoked_at: Date | null }>(
       'SELECT status, revoked_at FROM app.sessions WHERE id = $1::uuid',

@@ -80,16 +80,20 @@
 
 Сырые события предназначены для хранения 90 дней; отдельная ограниченная cleanup-функция доступна только app_maintenance. Команда db:cleanup:product-events запускается вручную или отдельным планировщиком с MAINTENANCE_DATABASE_URL. Планировщик пока не устанавливается.
 
-Первый allowlist ключей разделов: journal, analytics, calendar, settings. Перед подключением UI его нужно сверить с фактической навигацией.
+Первый allowlist ключей разделов: journal, analytics, calendar, settings. Он сверён с текущими вкладками BottomNav и используется frontend без дополнительных или произвольных значений.
 
 Сбор событий реализован на backend. Агрегирующий административный API и интерфейс статистики пока не реализованы.
 
 
 Пока не введены события session_ended: время завершения сессии нельзя надёжно определить при автоматическом истечении access token и отключении. Средняя длительность сессии пока не рассчитывается.
 
-Фронтенд пока не подключён к серверной авторизации: он использует локальное хранилище и временный DEV_FALLBACK_USER вне Telegram. Поэтому endpoint и серверная запись session_started готовы, но клиентские app_opened и section_viewed ещё не отправляются из интерфейса. Подключать отправку нужно после интеграции Telegram login, access JWT и session CSRF; демонстрационные и локальные аккаунты не должны попадать в продуктовые метрики.
+Клиентская интеграция Telegram-аутентификации и отправки событий добавлена во frontend. AuthProvider получает initData из Telegram WebApp, сначала пытается восстановить существующую сессию через refresh, а при отсутствии сессии выполняет Telegram login. Access JWT хранится только в памяти; refresh и binding остаются в HttpOnly cookies. CSRF-токен хранится в доступной клиенту cookie и в памяти для заголовка запроса.
+
+После успешной аутентификации frontend отправляет app_opened один раз на запуск приложения и section_viewed при фактическом переходе между вкладками. Один UUID события повторно используется при сетевом retry. DEV_FALLBACK_USER и локальный режим вне Telegram не отправляют продуктовые события.
+
+Сделки по-прежнему хранятся в localStorage. Эта интеграция не означает, что CRUD сделок или синхронизация между устройствами уже реализованы. Реальный Telegram-вход не активирован в локальной среде, пока не подготовлены и не проверены auth-секреты и параметры cookie.
 
 
 The first event allowlist intentionally mirrors the current BottomNav tabs only. Future modules (psychology, strategies, learning, imports/exports and account management) should be added with their UI routes and a reviewed schema migration, not pre-counted before they exist.
 
-Frontend contract when authentication is connected: create one crypto.randomUUID() per logical event and reuse that same ID on retries; send app_opened once per real app launch and section_viewed once per actual tab transition, not on component re-renders. Never send these events for DEV_FALLBACK_USER.
+Реализованный frontend-контракт: один UUID v4 создаётся на логическое событие и повторно используется при retry; app_opened отправляется один раз на запуск, section_viewed - один раз на фактический переход вкладки, а не при React re-render. События не отправляются для DEV_FALLBACK_USER.

@@ -1,14 +1,14 @@
-# DiaryTrader Backend — этап S1: разделение ролей PostgreSQL
+# DiaryTrader Backend - PostgreSQL, Telegram auth и HTTP API
 
-Технический каркас backend для DiaryTrader (Telegram Mini App — дневник трейдера).
-Текущий этап — **S1: разделение ролей PostgreSQL и прав доступа** (поверх каркаса S0).
+Backend DiaryTrader (Telegram Mini App) с PostgreSQL, серверной Telegram-аутентификацией и HTTP API.
+Базовые этапы S0/S1 расширены сессиями, защитой запросов, rate limiting и минимальной продуктовой аналитикой.
 
-> **Область S0/S1.** Реализовано: HTTP-сервер, маршрутизация, централизованная
-> обработка ошибок, конфигурация, подключение к PostgreSQL, механизм миграций,
-> разделение ролей PostgreSQL и fail-closed проверка runtime-роли (S1).
-> **Не реализовано:** бизнес-логика — Telegram Auth, refresh rotation, RLS-политики,
-> CRUD сделок, бизнес-таблицы. Эти возможности появятся на последующих этапах
-> после отдельного согласования.
+> **Текущее состояние backend.** Реализованы HTTP-сервер, миграции, разделение
+> ролей PostgreSQL, fail-closed runtime-проверки, Telegram initData verification,
+> сессии с refresh rotation, CSRF, rate limiting, auth HTTP routes и минимальный
+> ingestion продуктовых событий. Auth routes подключаются только при полной
+> валидной auth-конфигурации. CRUD сделок, серверное хранение торговых записей,
+> административная аналитика и production-развёртывание пока не реализованы.
 
 ## Требования
 

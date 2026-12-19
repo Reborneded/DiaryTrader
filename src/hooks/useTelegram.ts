@@ -57,10 +57,9 @@ export const DEV_FALLBACK_USER: TelegramUser = {
 /**
  * Доступ к Telegram WebApp.
  *
- * ВАЖНО (текущий этап): серверная проверка Telegram `initData` (HMAC + auth_date)
- * НЕ реализована — это отдельный этап аутентификации (см. спецификацию, §12).
- * Данные пользователя берутся из `initDataUnsafe` ТОЛЬКО как временное
- * представление профиля для интерфейса и НЕ считаются подтверждённой идентичностью.
+ * Серверная проверка Telegram `initData` выполняется через AuthProvider и backend.
+ * Данные пользователя из `initDataUnsafe` используются только для отображения
+ * профиля в интерфейсе и никогда не считаются подтверждённой идентичностью.
  * При запуске вне Telegram используется DEV_FALLBACK_USER — это демонстрационный
  * пользователь, помеченный как локальный, а не реальный аккаунт.
  */
@@ -98,6 +97,7 @@ export function useTelegram() {
   return {
     tg: window.Telegram?.WebApp,
     user,
+    initData: window.Telegram?.WebApp?.initData ?? '',
     isReady,
     isTelegram,
     hapticFeedback,
