@@ -51,6 +51,8 @@ must match the corresponding URLs in `.env.production`.
 
 1. Verify free host ports 3100 and 3101, Docker capacity, and current resource
    usage. Verify that no existing Reborned container or network will be changed.
+   Create the root `.env` with a fresh admin password and owner-only permissions:
+   `umask 077 && printf 'POSTGRES_ADMIN_PASSWORD=%s\\n' "$(openssl rand -hex 32)" > .env && chmod 600 .env`
 2. Copy the repository to a dedicated path such as `/opt/diarytrader` and
    select this deployment branch. Keep the existing Reborned deployment
    directory separate.
@@ -79,17 +81,20 @@ must match the corresponding URLs in `.env.production`.
 
 ## Important items requiring validation before production
 
-- Confirm the backend health endpoint path and that the image healthcheck
-  matches the actual route.
-- Confirm bootstrap service behavior with the exact current bootstrap script
-  and PostgreSQL image before first production use.
+- The backend health endpoint is confirmed by the existing health test as
+  `GET /health`; the Compose healthcheck uses this exact route.
+- The bootstrap service uses a dedicated utility image with PostgreSQL client
+  installed at build time, so the private Docker network does not need outbound
+  access. Still review the bootstrap SQL and test the first run before production.
 - Determine the actual Docker host-gateway address seen by the backend.
   Set `TRUSTED_PROXY_CIDRS` to that exact peer CIDR only. The Nginx template
   overwrites `X-Forwarded-For` with one client IP.
 - Verify the correct `SameSite` policy and cookie delivery in Telegram
   Android/iOS WebViews. The template intentionally leaves this unresolved.
-- Verify the RLS context key is provisioned in the database according to the
-  migration instructions before enabling authenticated user traffic.
+- After migrations, provision the RLS context key in `app_private.rls_context_keys`
+  using the same decoded `RLS_CONTEXT_HMAC_KEY_BASE64` and key ID configured in
+  `.env.production`. The backend must not receive production traffic until this
+  database key and its matching runtime configuration are confirmed.
 - Confirm that the current frontend still stores trade journal data in
   localStorage. Production auth does not by itself provide cross-device
   journal synchronization or server-side trade CRUD.
