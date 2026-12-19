@@ -333,6 +333,24 @@
         "Source commit 09bbdb5231bb9b151e0fe45c8a0de666f5d7fe8a pushed to origin/main"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-maintenance-role-admin-analytics",
+      "title": "Отдельная роль обслуживания и статистика админ-панели",
+      "file": "conversations/2026-12-19-maintenance-role-admin-analytics.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Migration 0016 isolates bounded rate-limit cleanup behind app_maintenance",
+        "Bootstrap provisions a separate maintenance login and prevents role inheritance into app_api",
+        "Maintenance CLI requires MAINTENANCE_DATABASE_URL and verifies current_user",
+        "Isolated PostgreSQL checks validated maintenance function execution, table access denial, app_api denial and migration up/down/up",
+        "Admin analytics requirements documented: product-wide DAU/WAU/MAU and per-section views, unique users and meaningful actions",
+        "Privacy requirements exclude trade contents, amounts, screenshots and notes from product analytics",
+        "Backend suite 188 passed, 0 failed, 8 skipped; typecheck, lint and build passed",
+        "Development database remains at migration 0014; Docker health returned HTTP 200",
+        "Source commit 847d18d1d1cf0795c9bda6ddcd0afa0f54f5441a pushed to origin/main"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
