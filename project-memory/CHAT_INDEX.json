@@ -507,6 +507,19 @@
         "VPS не изменялся"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-vps-subnet-selection",
+      "title": "Выбор подсети DiaryTrader после проверки Docker daemon",
+      "file": "conversations/2026-12-19-vps-subnet-selection.json",
+      "date": "2026-12-19",
+      "topics": [
+        "/etc/docker/daemon.json отсутствует; default-address-pools и bip не заданы",
+        "172.31.0.0/24 с gateway 172.31.0.1 выбрана как свободная подсеть для DiaryTrader",
+        "TRUSTED_PROXY_CIDRS оставить незаполненным до измерения фактического peer",
+        "Ожидается явное разрешение пользователя на правку Compose и deployment docs с проверками и commit/push; VPS не менять"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
-}\n
+}
