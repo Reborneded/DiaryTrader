@@ -26,6 +26,11 @@
       "sequence": 4,
       "role": "assistant",
       "content": "Уточнение к первоначальной гипотезе: .env.garage-app.example содержит только credentials намеренно; provider endpoint/port/region задаются в .env.production согласно deployment setup. Это не самостоятельный дефект шаблона, но соответствующие значения в реальном .env.production отсутствуют. Garage с replication_factor=1 не подходит как отказоустойчивое production-хранилище; официальная документация ограничивает этот режим тестовыми развёртываниями. Production Restic repository/password/backups ещё не созданы. B2 bucket HEAD и LIST доступны, lifecycle rule для restic/ применён и прочитан обратно. Production-запуск не выполнялся."
+    },
+    {
+      "sequence": 5,
+      "role": "assistant",
+      "content": "Штатная read-only проверка Compose завершилась ожидаемой ошибкой: env file /opt/diarytrader/.env.minio-app not found. Следовательно, default production Compose сейчас не проходит config validation. Никакие контейнеры не запускались."
     }
   ],
   "verified_state": {
