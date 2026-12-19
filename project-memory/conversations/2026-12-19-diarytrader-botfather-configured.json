@@ -1,0 +1,25 @@
+{
+  "conversation_number": 141,
+  "status": "visible_messages_recorded",
+  "conversation_id": "chat-2026-12-19-diarytrader-botfather-configured",
+  "title": "Подготовка production DiaryTrader после настройки Telegram-бота",
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 107,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Да, настроил бота."
+    },
+    {
+      "sequence": 2,
+      "save_number": 107,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Отлично. Значит, настройки BotFather закрыты: отдельный бот создан, Main App URL и Same-Origin Restriction настроены.\n\nЯ сверил production-шаблоны и подтвердил, что секреты разделены по ролям:\n- PostgreSQL admin, `app_owner`, `app_api` и `app_maintenance`;\n- отдельная ES256-пара для JWT;\n- независимые 32-байтовые ключи для refresh, CSRF, rate limit, cookie probe и RLS;\n- токен Telegram-бота.\n\nНи одного секрета пока не создавал и не передавал. Осталось безопасно подготовить файлы на VPS, а `SameSite` и доверенный адрес Nginx определить по фактическим проверкам, а не угадывать."
+    }
+  ],
+  "notes": "Пользователь подтвердил настройку отдельного Telegram-бота в BotFather. Ассистент сверил .env.production.example, bootstrap/migrations/RLS/maintenance templates, production Compose и backend config. Секреты не создавались; bot token не передавался. Важные env параметры: DATABASE_URL app_api, отдельные пароли postgres/app_owner/app_api/app_maintenance, ES256 PEM, независимые Base64 32-byte keys для refresh/escrow/fingerprint/CSRF/rate-limit/probe/RLS, ALLOWED_ORIGINS=https://dt.reborned.ru. AUTH_COOKIE_SAME_SITE и TRUSTED_PROXY_CIDRS оставлены нерешёнными до тестов и измерения proxy peer. VPS inspection command был заблокирован и передан в Desktop Commander review panel на подтверждение; никаких изменений на VPS не выполнено."
+}

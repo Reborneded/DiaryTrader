@@ -608,6 +608,20 @@
         "Ожидается подтверждение Main App URL и Same-Origin Restriction в BotFather; WebView SameSite test остаётся обязательным"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-botfather-configured",
+      "title": "Подготовка production DiaryTrader после настройки Telegram-бота",
+      "file": "conversations/2026-12-19-diarytrader-botfather-configured.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Пользователь подтвердил настройку отдельного Telegram-бота, Main App URL и Same-Origin Restriction в BotFather",
+        "Сверены production env templates, роли PostgreSQL и независимые криптографические ключи",
+        "Секреты и токен бота пока не создавались/не передавались",
+        "AUTH_COOKIE_SAME_SITE требует Telegram WebView проверки; TRUSTED_PROXY_CIDRS требует измерения фактического backend peer",
+        "VPS read-only inspection ожидает Desktop Commander review; production stack не запускался"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
