@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Сохранены сообщения, относящиеся к проекту DiaryTrader. Удалены посторонние обсуждения настройки личных аккаунтов и сторонних AI-инструментов, не содержащие проектных решений или результатов разработки. Исходная нумерация диалогов сохранена; последовательность сообщений внутри изменённых диалогов перенумерована."
   },
-  "save_count": 114,
+  "save_count": 115,
   "conversations": [
     {
       "conversation_number": 1,
@@ -3528,6 +3528,14 @@
           "timestamp": "2026-12-20",
           "original_timestamp_known": false,
           "content": "Уточнение к первоначальной гипотезе: .env.garage-app.example содержит только credentials намеренно; provider endpoint/port/region задаются в .env.production согласно deployment setup. Это не самостоятельный дефект шаблона, но соответствующие значения в реальном .env.production отсутствуют. Garage с replication_factor=1 не подходит как отказоустойчивое production-хранилище; официальная документация ограничивает этот режим тестовыми развёртываниями. Production Restic repository/password/backups ещё не созданы. B2 bucket HEAD и LIST доступны, lifecycle rule для restic/ применён и прочитан обратно. Production-запуск не выполнялся."
+        },
+        {
+          "sequence": 5,
+          "save_number": 115,
+          "role": "assistant",
+          "timestamp": "2026-12-20",
+          "original_timestamp_known": false,
+          "content": "Штатная read-only проверка Compose завершилась ожидаемой ошибкой: env file /opt/diarytrader/.env.minio-app not found. Следовательно, default production Compose сейчас не проходит config validation. Никакие контейнеры не запускались."
         }
       ],
       "notes": "Read-only audit only. Do not start production until object-storage provider and credentials are configured, default Compose validation succeeds, and production backup repository/password/restore plan are explicitly prepared. The earlier claim that .env.garage-app.example itself needed endpoint overrides was corrected: common provider settings belong in .env.production."
