@@ -681,6 +681,20 @@
         "no production DB provisioning or service changes performed"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-trusted-proxy-db-guards-review",
+      "title": "Review of DiaryTrader trusted proxy resolver and database guards",
+      "file": "conversations/2026-12-19-diarytrader-trusted-proxy-db-guards-review.json",
+      "date": "2026-12-19",
+      "topics": [
+        "trusted proxy resolver only honors X-Forwarded-For from a trusted immediate socket peer",
+        "multiple forwarded values and comma-separated proxy chains rejected",
+        "backend startup fail-closed app_api role guard checks admin flags, transitive memberships and table ownership",
+        "migrations and RLS key provisioning are explicit app_owner operations, not automatic startup steps",
+        "final verification of app call site, Nginx template and bootstrap SQL awaits approval"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
