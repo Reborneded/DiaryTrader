@@ -473,7 +473,9 @@
         "dt.reborned.ru DNS resolves to VPS but no Nginx vhost or TLS certificate exists",
         "Existing Certbot uses webroot and certbot.timer; legacy standalone scripts are inactive and contain a broken path reference",
         "DiaryTrader production Docker network has no fixed subnet; trusted proxy gateway must be made deterministic",
-        "Docker live resource check is awaiting user approval; VPS remains unchanged"
+        "Docker live resource check is awaiting user approval; VPS remains unchanged",
+        "Live Docker resource audit: containers use about 1.16 GiB RAM; host has 2.2 GiB available, 17 GiB disk free, swap unused",
+        "Additional Docker subnet inspection awaits user approval; no VPS changes"
       ],
       "status": "visible_messages_recorded"
     }
