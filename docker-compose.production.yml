@@ -90,7 +90,6 @@ services:
     env_file:
       - ./.env.bootstrap
     environment:
-      ADMIN_DATABASE_URL: ${ADMIN_DATABASE_URL:?Set ADMIN_DATABASE_URL in .env.bootstrap}
       APP_DB_NAME: diarytrader
     volumes:
       - ./backend/db/bootstrap:/bootstrap:ro
