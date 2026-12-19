@@ -1,0 +1,40 @@
+{
+  "conversation_number": 121,
+  "conversation_id": "chat-2026-12-19-postgres-http-auth-integration",
+  "title": "Изолированная PostgreSQL и HTTP integration tests авторизации",
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 87,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Давай."
+    },
+    {
+      "sequence": 2,
+      "save_number": 87,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Продолжаю с отдельной тестовой PostgreSQL-базой. Существующую базу DiaryTrader и её Docker volume трогать не буду: сначала проверю конфигурацию, затем создам изолированное окружение для интеграционных тестов HTTP-аутентификации."
+    },
+    {
+      "sequence": 3,
+      "save_number": 87,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Изолированная PostgreSQL 16 уже поднята на отдельном порту 5433 с собственным Docker volume. Все 14 миграций применены, права app_owner и app_api проверены.\n\nВажный результат: запустил полный набор тестов с включёнными PostgreSQL security integration tests. 191 тест пройден, 0 ошибок, 0 пропусков. Проверены RLS, изоляция сессий, восстановление входа, ротация refresh-токенов, replay-защита и атомарный rate limiter."
+    },
+    {
+      "sequence": 4,
+      "save_number": 87,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Готово. Подготовил отдельную PostgreSQL 16 для integration tests и проверил все пять HTTP-маршрутов авторизации.\n\n**Что проверено**\n- CSRF bootstrap и повторная выдача CSRF-токена действующей сессии.\n- Telegram login и восстановление потерянного ответа.\n- Refresh с ротацией токена.\n- JWKS с публикацией только публичного ключа.\n- Logout по access JWT и fallback по refresh + binding cookies.\n- Cookie attributes, Origin, CSRF и реальное изменение состояния сессии в PostgreSQL.\n\n**Результаты**\n- npm test: 192 passed, 0 failed, 0 skipped.\n- npm run typecheck: PASS.\n- npm run lint: PASS.\n- npm run build: PASS.\n- git diff --check: PASS.\n\nИзолированная БД работает в контейнере diarytrader-auth-test-db на 127.0.0.1:5433, отдельный volume - diarytrader-auth-test-db-data. Все миграции 0001-0014 применены. После тестов проверил БД: пользователей, сессий, refresh-токенов, replay/audit записей, rate-limit counters и RLS-ключей не осталось.\n\nСуществующие Docker backend и PostgreSQL остались healthy. Исходный volume diarytrader-dev_db_data сохранён и не затрагивался. Тестовая база отдельная и оставлена запущенной для следующих проверок.\n\n**GitHub**\n- Commit: 749941ffeaa63f789fc502ba2e02a123f67d96b0 (Add PostgreSQL HTTP authentication integration tests).\n- Изменены backend/tests/authRoutes.integration.test.ts, backend/package.json и AUTH_ARCHITECTURE_SPEC.md.\n- Изменения отправлены в origin/main; локальная main совпадает с удалённой, рабочая директория чистая.\n\n**Что ещё не готово к запуску для пользователей**\n- Постоянные Telegram/auth secrets не provisioned.\n- AUTH_COOKIE_SAME_SITE требует проверки на поддерживаемых Telegram WebView.\n- Production trusted proxy CIDRs и расписание очистки rate-limit counters не настроены.\n- Нужны отдельные конкурентные HTTP-тесты refresh/replay.\n- Работающий Docker backend не пересобирался с новым кодом, поэтому новые auth-маршруты ещё не запущены в контейнере. Production-аутентификация не активирована.\n\nДиалог сохранен на GitHub №121"
+    }
+  ],
+  "archive_status": "visible_messages_recorded"
+}

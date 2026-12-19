@@ -279,6 +279,24 @@
         "Production auth secrets, Telegram WebView SameSite validation, trusted proxy CIDRs, counter cleanup and isolated PostgreSQL HTTP integration remain pending"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-postgres-http-auth-integration",
+      "title": "Изолированная PostgreSQL и HTTP integration tests авторизации",
+      "file": "conversations/2026-12-19-postgres-http-auth-integration.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Created a dedicated PostgreSQL 16 test container on 127.0.0.1:5433 with its own Docker volume",
+        "Applied migrations 0001-0014 and verified app_owner/app_api least-privilege separation",
+        "Added authRoutes.integration.test.ts using the actual node:http server and PostgreSQL runtime pool",
+        "Integration test covers CSRF bootstrap, Telegram login, lost-response recovery, session CSRF reissue, refresh rotation, JWKS, cookie attributes, Bearer logout and refresh+binding logout fallback",
+        "Full backend suite with PostgreSQL security tests enabled: 192 passed, 0 failed, 0 skipped",
+        "Typecheck, lint, build and git diff check passed",
+        "Dedicated test DB contains no test data after cleanup; existing diarytrader-dev_db_data volume and development containers remain intact",
+        "Commit 749941ffeaa63f789fc502ba2e02a123f67d96b0 pushed to origin/main",
+        "Production auth secrets, Telegram WebView SameSite validation, trusted proxy CIDRs, counter cleanup schedule, concurrent HTTP tests and Docker backend rebuild remain pending"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
