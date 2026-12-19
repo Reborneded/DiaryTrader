@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Исправленная последовательность: 1-35 - «Оценка репозитория DiaryTrader» (основной диалог и продолжения 1-34); 36 - основной диалог «Локальный ИИ для кодинга»; 37-102 - продолжения «Локальный ИИ для кодинга (1)-(66)»; 103 и далее - другие диалоги проекта. Содержимое импортированных диалогов сохранено без изменений; прежние неверные номера исправлены. Незаполненные места остаются placeholders."
   },
-  "save_count": 80,
+  "save_count": 81,
   "conversations": [
     {
       "conversation_number": 1,
@@ -2497,6 +2497,63 @@
         }
       ],
       "notes": "Пользователь подтвердил реализацию предложенной модели сессий без упрощений: обязательная отдельная refresh-binding cookie, retry окно 15 секунд, отзыв только затронутой сессии при повторном использовании refresh после окна и access JWT на 5 минут. Реализованы migrations 0010-0012, криптографические примитивы, session context и PostgreSQL session lifecycle services. Auth HTTP routes пока не подключены. Source commit ee995edaea6277e50576c9ab9798499688210600 pushed to main. Next: decide rate-limit placement, test Telegram WebView cookies/Origin, wire auth routes and configure secrets locally."
+    },
+    {
+      "conversation_number": 115,
+      "status": "indexed",
+      "conversation_id": "chat-2026-12-19-archive-review",
+      "title": "Проверен экспорт ChatGPT и восстановлен порядок сохранения новых диалогов",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 81,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Пользователь сообщил, что временный запрет на сохранение диалогов снят: теперь можно снова сохранять новые диалоги, прежний запрет вводился, чтобы не перепутались диалоги."
+        },
+        {
+          "sequence": 2,
+          "save_number": 81,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Проверена распакованная папка C:\\chatgpt_archive. Найдено 267 переписок за период 28.02-18.12.2026."
+        },
+        {
+          "sequence": 3,
+          "save_number": 81,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Выделено 36 переписок с названием «Оценка репозитория DiaryTrader»; из активных веток извлечено 886 видимых сообщений user/assistant. Создан локальный проверенный JSON C:\\DiaryTrader-Audit\\ChatGPT-Export-2026-12-18\\DiaryTrader-ChatGPT-History-2026-12-18.json."
+        },
+        {
+          "sequence": 4,
+          "save_number": 81,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "В локальном JSON замаскированы два фрагмента, похожих на Telegram bot token, и один PEM private-key block. Полный экспорт не добавляется в GitHub из соображений приватности; в репозитории сохраняется только сводка."
+        },
+        {
+          "sequence": 5,
+          "save_number": 81,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Исторические упоминания Supabase, старого репозитория и SourceCraft не переопределяют текущее состояние проекта. Не выполняется массовый импорт старых стенограмм #1-102."
+        },
+        {
+          "sequence": 6,
+          "save_number": 81,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Пользователь разрешил снова сохранять новые диалоги в GitHub; временный запрет был нужен, чтобы не смешивались диалоги."
+        }
+      ],
+      "notes": "Диалог #115 фиксирует снятие временного запрета на сохранение новых диалогов и read-only анализ экспорта ChatGPT. Создан локальный JSON с 36 выбранными переписками и 886 видимыми сообщениями; полный экспорт и его содержимое не коммитятся. Известные секретоподобные фрагменты замаскированы в локальном артефакте. Старые переписки используются как исторический источник, без автоматического импорта стенограмм #1-102 и без подмены актуальной архитектуры."
     }
   ],
   "unassigned_conversations": [

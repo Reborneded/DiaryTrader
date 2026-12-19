@@ -192,6 +192,21 @@
         "Rate-limit placement and Telegram WebView SameSite/Origin tests remain blockers"
       ],
       "status": "recorded_summary"
+    },
+    {
+      "id": "2026-12-19-chatgpt-export-review-and-resume-saving",
+      "title": "Проверен экспорт ChatGPT и восстановлен порядок сохранения новых диалогов",
+      "file": "conversations/2026-12-19-chatgpt-export-review-and-resume-saving.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Пользователь снял временный запрет на сохранение новых диалогов в GitHub project-memory; текущий диалог получает номер #115",
+        "Read-only анализ экспорта ChatGPT из C:\\chatgpt_archive: 267 переписок за 28.02-18.12.2026",
+        "Выделены 36 переписок с названием «Оценка репозитория DiaryTrader»; извлечены 886 видимых сообщений user/assistant",
+        "Создан локальный JSON-артефакт в C:\\DiaryTrader-Audit; секретоподобные фрагменты замаскированы",
+        "Полный экспорт не коммитится; в GitHub сохраняется только проектная сводка",
+        "Старые упоминания Supabase и прежнего репозитория трактуются как исторический контекст, не как текущее состояние"
+      ],
+      "status": "recorded_summary"
     }
   ]
 }

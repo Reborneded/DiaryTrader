@@ -266,5 +266,16 @@
       "applied": true,
       "verification": "Private app_private.users and signed SECURITY DEFINER resolver. Verified new-user creation, repeat lookup returns same UUID, current RLS context equals resolved UUID, bad HMAC rejected, blocked user rejected, app_api cannot read user table. Down/up cycle passed with empty directory."
     }
+  },
+  "historical_export_recovery": {
+    "reviewed_at": "2026-12-19",
+    "source_directory": "C:\\chatgpt_archive",
+    "conversation_count": 267,
+    "diarytrader_title_matches": 36,
+    "visible_messages_extracted": 886,
+    "local_artifact": "C:\\DiaryTrader-Audit\\ChatGPT-Export-2026-12-18\\DiaryTrader-ChatGPT-History-2026-12-18.json",
+    "full_export_committed": false,
+    "old_transcripts_1_102_mass_imported": false,
+    "notes": "Use as historical evidence only. Do not confuse historical Supabase/old repository references with current self-hosted PostgreSQL and Reborneded/DiaryTrader state."
   }
 }
