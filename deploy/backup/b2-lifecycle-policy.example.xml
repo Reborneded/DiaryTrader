@@ -13,14 +13,4 @@
       <DaysAfterInitiation>3</DaysAfterInitiation>
     </AbortIncompleteMultipartUpload>
   </Rule>
-  <Rule>
-    <ID>diarytrader-restic-remove-orphan-delete-markers</ID>
-    <Filter>
-      <Prefix>restic/</Prefix>
-    </Filter>
-    <Status>Enabled</Status>
-    <Expiration>
-      <ExpiredObjectDeleteMarker>true</ExpiredObjectDeleteMarker>
-    </Expiration>
-  </Rule>
 </LifecycleConfiguration>

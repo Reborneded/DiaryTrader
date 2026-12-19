@@ -51,10 +51,10 @@ The backend pause is deliberate: it gives the PostgreSQL dump and Garage snapsho
 
 - Treat the advertised 10 GB free allowance as a hard budget, not a target.
 - Initial safety ceiling: 8 GiB total stored object versions, leaving headroom for version retention and in-progress uploads. The exact quota check must be validated against the bucket API before implementation is considered complete.
-- Preflight should sum all stored object versions, including hidden versions, and estimate the raw source size before uploading. If the estimate could exceed the safety ceiling, abort before upload. A read-only B2 S3 API test confirmed `list_object_versions` works: 11 versions, 5 delete markers and 3,002 bytes were reported for the current test bucket. A read-only lifecycle query returned `NO_LIFECYCLE_RULES`; no rule has been created.
+- Preflight should sum all stored object versions, including hidden versions, and estimate the raw source size before uploading. If the estimate could exceed the safety ceiling, abort before upload. A read-only B2 S3 API test confirmed `list_object_versions` works: 11 versions, 5 delete markers and 3,002 bytes were reported for the current test bucket. An initial read-only lifecycle query returned `NO_LIFECYCLE_RULES`. After approval, one prefix-scoped rule was applied and read back successfully: noncurrent versions expire after 1 day and incomplete multipart uploads abort after 3 days.
 - Postflight must recheck actual stored bytes. Report usage and remaining headroom.
 - Suggested initial Restic retention to validate against actual data size: 3 daily, 2 weekly, 1 monthly. Do not apply until a successful new snapshot has been checked.
-- B2 Lifecycle Rules must be scoped to prefix `restic/` and delete hidden prior versions after a short grace period (initial proposal: 1 day). Do not apply a bucket-wide lifecycle rule if the bucket may later contain unrelated files.
+- The active B2 Lifecycle Rule is scoped to prefix `restic/`: noncurrent versions expire after 1 day and incomplete multipart uploads abort after 3 days. Current object versions are not expired. Do not apply a bucket-wide lifecycle rule if the bucket may later contain unrelated files.
 - B2 Lifecycle Rules run periodically, not immediately. Hidden versions continue to count toward storage until physically deleted. The quota guard must count them.
 - Object Lock is currently disabled; keep it disabled for this rotation design.
 
@@ -73,7 +73,7 @@ LMDB metadata is architecture-specific. A recovery test must use the same archit
 ## Implementation files
 
 - `check_b2_usage.py` counts all B2 object versions, including hidden noncurrent versions, and enforces the 8 GiB safety ceiling. It can also fail closed unless the required `restic/` lifecycle rules are enabled.
-- `b2-lifecycle-policy.example.xml` is the proposed B2 lifecycle configuration: expire noncurrent versions after one day, abort incomplete multipart uploads after three days, and remove orphan delete markers. It is an example only and has not been applied.
+- `b2-lifecycle-policy.example.xml` matches the active B2 lifecycle configuration: expire noncurrent versions after one day and abort incomplete multipart uploads after three days. It does not expire current objects or remove orphan delete markers.
 - `backup.sh` is the planned production backup runner. It requires the production stack, the production Restic repository/password, and the lifecycle guard to be ready. It has a `--check-only` preflight mode. It is not deployed to the VPS and has not been run against production.
 - Backblaze's S3 Lifecycle API replaces the bucket's lifecycle configuration. If this API is used to manage rules, do not manage them through the web console or Native API afterward. Preserve any future rules when updating the configuration.
 
@@ -85,7 +85,7 @@ LMDB metadata is architecture-specific. A recovery test must use the same archit
 - A disposable local Garage v2.6.0 instance successfully ran `/garage meta snapshot`.
 - Its stopped metadata/data named volumes were copied into new named volumes using a helper container. A second Garage v2.6.0 instance started from the copied volumes and reported the original node ID as healthy.
 - A disposable PostgreSQL 16 lab passed `pg_dump -Fc` → `pg_restore` into a fresh database; the restored probe row matched, and both temporary containers and volumes were removed.
-- The B2 usage checker ran against the real bucket and reported 11 versions, 5 delete markers, 3,002 bytes, and approximately 8 GiB headroom. Its lifecycle guard correctly failed closed because the bucket currently has no lifecycle rules.
+- The B2 usage checker ran against the real bucket and reported 11 versions, 5 delete markers, 3,002 bytes, and approximately 8 GiB headroom. Its lifecycle guard correctly failed closed before the approved lifecycle rule was applied. The active rule was subsequently read back and verified through the B2 API.
 - `backup.sh` passed `bash -n` and `--help` checks on the VPS; the Python usage checker passed `py_compile` there. The backup script was copied only as a temporary syntax-test file and then removed. It was not run against production.
 - The Garage restore lab contained no user objects. Therefore this validates metadata snapshot and volume-copy mechanics, not yet a full object-data restore with real S3 objects.
 
@@ -94,7 +94,7 @@ LMDB metadata is architecture-specific. A recovery test must use the same archit
 - No production PostgreSQL dump or Garage volume backup has been run.
 - No production Garage container has been started.
 - No production Compose, database, Docker volume, Nginx or Remnawave resource has been changed.
-- No B2 Lifecycle Rule has been changed.
+- One B2 Lifecycle Rule is active for `restic/`; no rule applies to current object versions or other bucket prefixes.
 - No systemd timer or cron schedule has been installed.
 - Production backup password has not been created. The test password is separate and remains on the VPS.
 
