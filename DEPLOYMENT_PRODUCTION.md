@@ -47,6 +47,8 @@ one key for multiple purposes. Do not paste secrets into chat or GitHub.
 The PostgreSQL administrator password in `.env` must match the password
 embedded in `ADMIN_DATABASE_URL` in `.env.bootstrap`. The app role passwords
 must match the corresponding URLs in `.env.production`.
+The maintenance URL is used only by separately scheduled cleanup tasks,
+never by the API runtime.
 
 ## First deployment sequence (operator-reviewed)
 
@@ -58,7 +60,7 @@ must match the corresponding URLs in `.env.production`.
 3. In the deployment root, create `.env` with a fresh admin password and
    owner-only permissions:
    `umask 077 && printf 'POSTGRES_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env && chmod 600 .env`
-   Then create the other three secret files from their templates. Do not start
+   Then create the other two secret files from their templates. Do not start
    the production stack while placeholders remain.
 4. Review the backend bootstrap SQL and the `db-bootstrap` profile. The
    bootstrap script creates only DiaryTrader application roles in the

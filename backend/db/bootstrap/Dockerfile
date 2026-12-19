@@ -4,5 +4,6 @@ FROM node:24-alpine
 RUN apk add --no-cache postgresql-client
 WORKDIR /bootstrap
 COPY db/bootstrap/ ./
+USER node
 ENTRYPOINT ["/bin/sh", "-ec"]
 CMD ["sh ./bootstrap.sh"]
