@@ -3438,9 +3438,17 @@
           "timestamp": "2026-12-20",
           "original_timestamp_known": false,
           "content": "На VPS существует /opt/diarytrader с секретными env-файлами. Для синхронизации запланировано сначала создать защищённую резервную копию текущей директории, затем передать и проверить архив. Команда на резервное копирование и передачу показана в Desktop Commander review panel и ожидает одобрения. До выполнения файловая синхронизация не состоялась."
+        },
+        {
+          "sequence": 5,
+          "save_number": 106,
+          "role": "assistant",
+          "timestamp": "2026-12-20",
+          "original_timestamp_known": false,
+          "content": "После одобрения команды на VPS создана и проверена резервная копия /root/diarytrader-pre-sync-20261219T202051Z.tar.gz: tar -tzf прошёл, файл 497804 байта, права 600 root:root. Git archive production-deploy размером 2590720 байт загружен в /tmp/diarytrader-production-deploy-153dc90.tar; проверены наличие docker-compose.garage.yml, deploy/garage/garage.toml и deploy/backup/backup.sh. Проверка содержимого прошла. Извлечение в /opt/diarytrader ещё не выполнено: команда показана в Desktop Commander review panel и ожидает отдельного Run. Контейнеры не запускались."
         }
       ],
-      "notes": "Подготовлен локальный архив ветки production-deploy; реальные секретные .env исключены. Резервное копирование текущей директории VPS и передача архива ожидают разрешения Desktop Commander. Стек не запускался, production-состояние не менялось."
+      "notes": "Подготовлен локальный архив ветки production-deploy; реальные секретные .env исключены. Резервное копирование текущей директории VPS и передача архива ожидают разрешения Desktop Commander. Стек не запускался, production-состояние не менялось. Резервная копия VPS проверена, архив production-deploy загружен и проверен; извлечение ожидает одобрения."
     }
   ]
 }
