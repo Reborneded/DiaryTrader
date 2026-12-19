@@ -248,6 +248,21 @@
         "Лимиты и политики не заведены; HTTP routes и end-to-end авторизация не подключены"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-auth-rate-limit-policies",
+      "title": "Определены стартовые политики ограничения запросов",
+      "file": "conversations/2026-12-19-auth-rate-limit-policies.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Migration 0014 provisions eight initial auth rate-limit policies: CSRF, login, refresh, logout and JWKS",
+        "Initial windows/thresholds and 24-hour counter retention documented as starting defaults",
+        "HTTP rate-limit adapter hashes identifiers and resolves client IP only from socket or explicitly trusted proxy",
+        "Standard 429 response with Retry-After and Cache-Control: no-store; fail-closed database errors",
+        "Backend suite: 181 passed, 0 failed, 5 skipped; typecheck, lint and build pass",
+        "Migration 0014 applied locally; Docker healthy; auth routes still do not call limiter; production proxy CIDRs and cleanup schedule pending"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }

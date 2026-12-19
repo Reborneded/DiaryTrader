@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Сохранены сообщения, относящиеся к проекту DiaryTrader. Удалены посторонние обсуждения настройки личных аккаунтов и сторонних AI-инструментов, не содержащие проектных решений или результатов разработки. Исходная нумерация диалогов сохранена; последовательность сообщений внутри изменённых диалогов перенумерована."
   },
-  "save_count": 84,
+  "save_count": 85,
   "conversations": [
     {
       "conversation_number": 1,
@@ -2489,6 +2489,39 @@
           "timestamp": "2026-12-19",
           "original_timestamp_known": false,
           "content": "Завершил первый этап rate limiter и отправил изменения в GitHub.\n\n**Что реализовано**\n- PostgreSQL migration 0013: отдельная схема app_rate_limit, реестр политик, общие fixed-window счётчики, атомарная функция consume и ограниченная owner-only очистка.\n- app_api получил только EXECUTE на consume. Прямой доступ к таблицам политик и счётчиков закрыт.\n- HMAC-SHA-256 хеширование идентификаторов с отдельным 32-байтовым ключом.\n- Проверка IPv4/IPv6 CIDR и безопасная обработка X-Forwarded-For только от доверенного непосредственного прокси.\n- Обновлены AUTH_ARCHITECTURE_SPEC.md и .env.example.\n\n**Проверки**\n- npm test: 174 passed, 0 failed, 5 skipped.\n- typecheck, lint и build: PASS.\n- Migration 0013 применена; повторный migrate:up сообщает, что миграций для применения нет.\n- SQL smoke test: два запроса разрешены, третий отклонён; app_api не может читать таблицу счётчиков.\n- Docker backend пересобран; контейнеры healthy; /health и /ready возвращают HTTP 200.\n- Существующий volume diarytrader-dev_db_data сохранён.\n\nPostgreSQL integration test для конкурентных запросов добавлен, но пропущен в общем запуске, поскольку отдельная изолированная тестовая БД не настроена. Ручная проверка SQL выполнена на локальной dev-БД с откатом тестовых данных.\n\nCommit: 65154e6ef935ff656fd2afc7691c2219e9a66980.\n\n**Что ещё не готово**\n- Политики и значения лимитов пока не заведены.\n- Нужно определить endpoint-specific thresholds/windows, retention, реальные trusted proxy CIDRs, расписание очистки и HTTP 429/Retry-After contract.\n- Rate limiter ещё не подключён к HTTP-обработчикам. Auth routes по-прежнему не подключены, end-to-end авторизация не работает.\n\nСледующий этап - определить лимиты для login, refresh, logout и JWKS, затем подключить и протестировать rate limiter в HTTP-маршрутах.\n\nДиалог сохранен на GitHub №118"
+        }
+      ],
+      "notes": "В DIALOGUE_ARCHIVE.json сохранены фактические видимые сообщения переписки в хронологическом порядке. Отдельный JSON содержит тот же набор сообщений.",
+      "archive_status": "visible_messages_recorded"
+    },
+    {
+      "conversation_number": 119,
+      "conversation_id": "chat-2026-12-19-auth-rate-limit-policies",
+      "title": "Определены стартовые политики ограничения запросов",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 85,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Давай"
+        },
+        {
+          "sequence": 2,
+          "save_number": 85,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Проверил текущее состояние: ограничитель уже умеет атомарно учитывать запросы в PostgreSQL, но пока не вызывается HTTP-слоем. Самих auth-маршрутов ещё нет.\n\nСейчас подготовлю следующий промежуточный этап: зафиксирую стартовые лимиты для отдельных операций, добавлю единый HTTP-механизм проверки IP и идентификаторов, а также стандартный ответ `429` с `Retry-After`. Не буду включать фиктивные маршруты авторизации или объявлять вход через Telegram работающим."
+        },
+        {
+          "sequence": 3,
+          "save_number": 85,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Готово. Определил стартовые политики ограничений и добавил HTTP-адаптер для подключения к маршрутам.\n\n**Начальные лимиты**\n\n| Операция | Ограничение |\n|---|---|\n| CSRF bootstrap | 60 запросов в минуту на IP |\n| Telegram login | 30 за 5 минут на IP; 5 за 15 минут на проверенный Telegram ID |\n| Refresh | 60 в минуту на IP; 10 за 5 минут на refresh credential |\n| Logout | 30 в минуту на IP; 10 за 5 минут на session |\n| JWKS | 120 в минуту на IP |\n\nСрок хранения счётчиков - 24 часа. Это стартовые значения, их нужно проверить по реальной нагрузке и поведению пользователей перед публичным запуском.\n\n**Что добавлено**\n- Миграция `0014_auth_rate_limit_policies` с восемью политиками.\n- `rateLimitHttp.ts`: проверка IP и идентификаторов через общий PostgreSQL limiter.\n- `rateLimitPolicies.ts`: единый список ключей политик.\n- Хеширование идентификаторов отдельным HMAC-ключом до передачи в PostgreSQL.\n- `X-Forwarded-For` учитывается только от доверенного непосредственного прокси. По умолчанию список доверенных CIDR пуст.\n- Стандартный ответ 429: `{\"code\":\"RATE_LIMITED\",\"message\":\"Too many requests\"}`, заголовки `Retry-After` и `Cache-Control: no-store`.\n- Ошибки PostgreSQL приводят к отказу запроса, а не к обходу лимитера.\n- Обновлена `AUTH_ARCHITECTURE_SPEC.md`.\n\n**Проверки**\n- `npm test`: 181 passed, 0 failed, 5 skipped.\n- Typecheck, lint и build: PASS.\n- Миграция 0014 применена; повторный `migrate:up` сообщает, что миграций для применения нет.\n- Проверил наличие восьми политик в БД и вызов функции ролью `app_api`; прямое чтение таблицы политик запрещено.\n- Docker backend и PostgreSQL healthy; `/health` и `/ready` возвращают HTTP 200.\n- Существующий volume `diarytrader-dev_db_data` сохранён.\n\nPostgreSQL integration test конкурентных запросов всё ещё пропускается из-за отсутствия отдельной изолированной тестовой БД.\n\nCommit: `c9b68712b4cf5d8f1c1d7a692061ef4ea0ecf47e`, отправлен в GitHub `main`. Локальная ветка совпадает с `origin/main`, рабочая директория чистая.\n\n**Что ещё не готово**\n- HTTP auth-маршруты пока не вызывают адаптер: login, refresh, logout, CSRF и JWKS ещё не подключены.\n- Нужно задать реальные trusted proxy CIDRs.\n- Нужно настроить периодический запуск ограниченной очистки счётчиков.\n- Стартовые лимиты требуют мониторинга и возможной корректировки.\n- End-to-end авторизация через Telegram по-прежнему не работает.\n\nСледующий этап - подключить лимитер к реальным auth-маршрутам и покрыть HTTP-поведение интеграционными тестами.\n\nДиалог сохранен на GitHub №119"
         }
       ],
       "notes": "В DIALOGUE_ARCHIVE.json сохранены фактические видимые сообщения переписки в хронологическом порядке. Отдельный JSON содержит тот же набор сообщений.",
