@@ -8,4 +8,5 @@ coverage
 .git
 .gitignore
 Dockerfile
+!db/bootstrap/Dockerfile
 docker-compose.yml
