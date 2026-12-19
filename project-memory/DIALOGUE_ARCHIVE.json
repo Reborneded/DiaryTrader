@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Сохранены сообщения, относящиеся к проекту DiaryTrader. Удалены посторонние обсуждения настройки личных аккаунтов и сторонних AI-инструментов, не содержащие проектных решений или результатов разработки. Исходная нумерация диалогов сохранена; последовательность сообщений внутри изменённых диалогов перенумерована."
   },
-  "save_count": 95,
+  "save_count": 96,
   "conversations": [
     {
       "conversation_number": 1,
@@ -2974,6 +2974,39 @@
       ],
       "notes": "?????????? ???????????? ?????????? DiaryTrader ?? C:\\DiaryTrader-git, branch production-deploy. ??????? ??????????? migration config: ?????? MIGRATIONS_DATABASE_URL, ???????????? ???? app_owner, pool max 1; .env.migrations ?????? ?? ??????? DATABASE_URL/app_api. ????????? rlsContextKeyConfig ? one-shot provisionRlsContextKey, ????????? Compose profile provision-rls-key ? .env.rls-key.example; ???? ?????? 32 bytes, app_owner verification, idempotent provisioning, key ID immutable. ????? ?????????????? probe.ts ????????? ? auth route POST /api/v1/auth/cookie-probe; frontend ?????? two-request HttpOnly cookie round-trip ????? Telegram login. Updated deployment docs and tests. Backend 210 tests: 202 pass, 0 fail, 8 skipped; typecheck/lint pass. Frontend typecheck/build pass. Backend and frontend Docker images built, users node and UID 101; Compose profiles default/migrate/bootstrap/rls-key validated. Commit 394735f pushed to origin/production-deploy. No VPS changes, no secrets created, no production containers started, no DB or migrations touched. Remaining: actual VPS gateway CIDR, Telegram WebView Origin/SameSite validation, dedicated dt.reborned.ru TLS cert, production secrets; /root certificate renewal script postponed. Trade journal remains localStorage, no cross-device sync/server CRUD.",
       "archive_status": "visible_messages_recorded"
+    },
+    {
+      "conversation_number": 130,
+      "status": "visible_messages_recorded",
+      "conversation_id": "chat-2026-12-19-production-preflight-resume",
+      "title": "Продолжение production preflight: проверка репозитория и ограничение доступа к VPS",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 96,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Давай"
+        },
+        {
+          "sequence": 2,
+          "save_number": 96,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Проверил локальный репозиторий C:\\DiaryTrader-git:\n\n- Ветка: production-deploy.\n- Последний коммит: 910bb90.\n- Рабочее дерево чистое, ветка синхронизирована с origin/production-deploy.\n\nСледующий этап - аудит VPS перед развёртыванием. Но в прошлый раз доступ к удалённым SSH-командам был заблокирован. Я не буду обходить это ограничение через другие способы подключения. Поэтому сейчас не запускаю команды на сервере и не трогаю действующие сервисы Reborned."
+        },
+        {
+          "sequence": 3,
+          "save_number": 96,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Для продолжения нужен разрешённый способ удалённого доступа к VPS. Когда такой доступ будет доступен, начну с read-only аудита портов, Docker-сетей, Nginx, сертификатов, ресурсов и скрипта продления сертификатов. До этого никаких изменений на VPS, в действующих контейнерах или сертификатах не выполняю."
+        }
+      ],
+      "notes": "Пользователь подтвердил продолжение production preflight. Проверено локальное состояние C:\\DiaryTrader-git: ветка production-deploy, HEAD 910bb90, рабочее дерево чистое и ветка синхронизирована с origin. Продолжение VPS-аудита остановлено из-за ранее заблокированного удалённого SSH-доступа. Обход блокировки не выполнялся; VPS, контейнеры, Nginx, сертификаты и production DB не изменялись. Для следующего шага требуется разрешённый канал удалённого доступа."
     }
   ]
 }
