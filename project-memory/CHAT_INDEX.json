@@ -429,6 +429,25 @@
         "Commit 844b395 pushed to origin/production-deploy; production containers, DB ? VPS ?? ??????????"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-production-preflight-hardening",
+      "title": "???????????? ??????????: ???????? ????????, RLS key ? Telegram cookie probe",
+      "file": "conversations/2026-12-19-production-preflight-hardening.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Production preflight audit of Telegram Mini App auth, cookies, CSRF, migrations and RLS",
+        "Migration process uses only app_owner URL and validates role; app_api credentials removed",
+        "Added one-shot Compose profile provision-rls-key and .env.rls-key template",
+        "RLS key provisioner inserts 32-byte key idempotently and refuses to overwrite different material",
+        "Cookie probe route and frontend two-request HttpOnly cookie round-trip wired before Telegram login",
+        "Backend 210 tests: 202 passed, 0 failed, 8 skipped; typecheck and lint PASS",
+        "Frontend typecheck/build PASS; backend and frontend Docker images built",
+        "Compose default/migrate/bootstrap/rls-key profiles validated",
+        "Commit 394735f pushed to origin/production-deploy; no VPS or production DB changes",
+        "Remaining VPS gateway CIDR, Telegram WebView Origin/SameSite test, TLS cert and production secrets; journal remains localStorage"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
