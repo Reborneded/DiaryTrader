@@ -1,0 +1,40 @@
+{
+  "conversation_number": 139,
+  "conversation_id": "chat-2026-12-19-diarytrader-production-preflight",
+  "title": "Подготовка production-запуска DiaryTrader: проверка ресурсов и секретов",
+  "messages": [
+    {
+      "sequence": 1,
+      "save_number": 105,
+      "role": "user",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Давай"
+    },
+    {
+      "sequence": 2,
+      "save_number": 105,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Проверка подтвердила, что сеть diarytrader_internal изолирована от сети Remnawave, а существующие пять контейнеров Remnawave работают. По последнему замеру на VPS доступно около 2,1 ГиБ RAM, свободно 17 ГиБ диска. Это позволяет продолжать подготовку, но запускать весь стек без проверки лимитов и фактической нагрузки пока рано."
+    },
+    {
+      "sequence": 3,
+      "save_number": 105,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Сверил production-конфигурацию с файлами репозитория. Для первого запуска предусмотрены отдельные учётные записи PostgreSQL и отдельные секреты для API, миграций и RLS. Их нельзя объединять в один .env или передавать все права backend-контейнеру. Есть два незакрытых условия: в .env.production.example ещё нет настоящего токена Telegram-бота, а backend в production откажется стартовать с заглушкой; AUTH_COOKIE_SAME_SITE намеренно оставлен незаполненным до проверки авторизации в Telegram WebView на Android и iOS. Также документация прямо отмечает, что журнал сделок пока хранится во localStorage: один лишь запуск production не даст полноценной синхронизации сделок между устройствами и серверного CRUD. Поэтому публично открывать приложение пользователям пока рано."
+    },
+    {
+      "sequence": 4,
+      "save_number": 105,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Свежий замер показывает около 2,1 ГиБ доступной RAM и 17 ГиБ свободного диска. Все пять контейнеров Remnawave работают; DiaryTrader-контейнеров и подключённых к его внутренней сети endpoints пока нет. Сертификат dt.reborned.ru установлен и действителен до 19 марта 2027 года, certbot.timer активен. HTTPS reverse proxy не включён до готовности frontend/backend. Журнал сделок пока хранится в localStorage, поэтому запуск можно рассматривать только как закрытый технический стенд для проверки Telegram auth, не как публичный релиз. У тебя уже создан отдельный Telegram-бот для DiaryTrader? Ответь только да или нет, токен сюда не отправляй."
+    }
+  ],
+  "notes": "Свежая read-only проверка VPS: доступно около 2,1 GiB RAM, 17 GiB диска; пять контейнеров Remnawave работают; сеть diarytrader_internal internal=true, subnet 172.31.0.0/24, endpoints=0. Сертификат dt.reborned.ru действителен до 2027-03-19, certbot.timer active. Production env templates требуют Telegram bot token, раздельные роли и ключи; AUTH_COOKIE_SAME_SITE ожидает Telegram Android/iOS WebView тестов. Production app пока не запущен; журнал сделок ещё хранится в localStorage, поэтому публичный запуск преждевременен."
+}

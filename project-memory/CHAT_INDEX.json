@@ -578,6 +578,21 @@
         "DEPLOYMENT_PRODUCTION.md ????????, commit ccc6c82 ???????????"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-production-preflight",
+      "title": "Подготовка production-запуска DiaryTrader: проверка ресурсов и секретов",
+      "file": "conversations/2026-12-19-diarytrader-production-preflight.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Свежая проверка VPS: около 2,1 GiB RAM доступно, 17 GiB свободно на диске",
+        "Пять контейнеров Remnawave работают; DiaryTrader production stack ещё не запущен",
+        "Сеть diarytrader_internal изолирована, endpoints=0",
+        "TLS-сертификат dt.reborned.ru действителен до 2027-03-19, certbot.timer активен",
+        "Нужны Telegram bot token и проверка SameSite cookie в Android/iOS WebView",
+        "Публичный запуск отложен: журнал сделок пока хранится в localStorage"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
