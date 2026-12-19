@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "project": "DiaryTrader",
-  "updated_at": "2026-12-19",
+  "updated_at": "2026-12-20",
   "coverage_note": "This index starts with the current conversation and known series titles reported by the user. It is not a complete export of the user's ChatGPT history.",
   "known_conversation_series_reported_by_user": [
     {
@@ -591,6 +591,25 @@
         "TLS-сертификат dt.reborned.ru действителен до 2027-03-19, certbot.timer активен",
         "Нужны Telegram bot token и проверка SameSite cookie в Android/iOS WebView",
         "Публичный запуск отложен: журнал сделок пока хранится в localStorage"
+      ],
+      "status": "visible_messages_recorded"
+    },
+    {
+      "id": "2026-12-20-diarytrader-vps-sync-and-dialogue-archive",
+      "title": "Синхронизация production-файлов DiaryTrader и восстановление архива диалогов",
+      "file": "conversations/2026-12-20-diarytrader-vps-sync-and-dialogue-archive.json",
+      "date": "2026-12-20",
+      "topics": [
+        "Пользователь подтвердил продолжение подготовки production-размещения DiaryTrader на VPS",
+        "Восстановлено правило архивации: проектные диалоги сохраняются в project-memory на GitHub main; production source changes остаются в production-deploy",
+        "Проверены project-memory README, CHAT_INDEX и DIALOGUE_ARCHIVE; последний зарегистрированный диалог #139, save_count 105",
+        "Локальная production-deploy чистая и совпадает с origin/production-deploy на 153dc90f666f50d5e7a2c132d4794032c5290a49",
+        "Создан локальный git archive tracked-файлов ветки production-deploy размером 2,590,720 байт; в нём только .env.example-шаблоны, реальные .env не включены",
+        "Подготовка защищённой резервной копии /opt/diarytrader и передача архива на VPS ожидают подтверждения Desktop Commander; копирование и извлечение ещё не выполнены",
+        "При read-only проверке VPS найдены существующие .env-файлы; git metadata, Garage compose/config и backup runner отсутствовали; production контейнеры и volumes не обнаружены",
+        "Приложенный файл содержал ссылку на README ветки testdev; GitHub вернул 404 для ref testdev, поэтому содержимое не подтверждено",
+        "B2 bucket HEAD и LIST доступны; ранее проверенные B2/Restic тесты и lifecycle policy не затрагивались в этом этапе",
+        "Никакие production сервисы, базы, Docker volumes, Nginx или Remnawave не изменялись"
       ],
       "status": "visible_messages_recorded"
     }
