@@ -44,6 +44,14 @@
       "timestamp": "2026-12-19",
       "original_timestamp_known": false,
       "content": "Ты прав. Я сохранил не полный диалог, а краткую сводку из четырёх сообщений. Это моя ошибка. Проверил структуру DIALOGUE_ARCHIVE.json: там хранится хронология с последовательными сообщениями user и assistant. Исправляю запись #116 и вношу фактические сообщения в хронологию."
+    },
+    {
+      "sequence": 6,
+      "save_number": 82,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Исправил запись #116: в DIALOGUE_ARCHIVE.json заменил краткую сводку на видимые сообщения переписки в хронологическом порядке. Видимые сообщения в DIALOGUE_ARCHIVE.json и отдельном JSON совпадают. Изменения закоммичены и отправлены в GitHub. Commit ab1c95c5a29bd09fd2cfc7f8fb86ae9e9ad8af3b."
     }
   ],
   "decision": "PostgreSQL-backed shared counters are authoritative; Nginx limit_req is optional defense in depth.",
