@@ -351,6 +351,28 @@
         "Source commit 847d18d1d1cf0795c9bda6ddcd0afa0f54f5441a pushed to origin/main"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-product-analytics-event-ingestion",
+      "title": "?????????? ???? ??????????? ????????? DiaryTrader",
+      "file": "conversations/2026-12-19-product-analytics-event-ingestion.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Migration 0017 adds app.product_events with forced RLS, internal user UUID and session ownership",
+        "Server records session_started when a new Telegram session is created",
+        "POST /api/v1/analytics/events accepts only app_opened and section_viewed",
+        "Section allowlist mirrors current BottomNav tabs: journal, analytics, calendar and settings",
+        "Analytics endpoint requires access JWT, session CSRF, exact Origin, IP/session rate limits and idempotent UUID event IDs",
+        "Server timestamps events; app_api cannot read events or insert occurred_at/schema_version",
+        "Raw events retained for 90 days; app_maintenance can execute bounded cleanup but has no direct table privileges",
+        "Product event cleanup CLI verified with isolated PostgreSQL",
+        "Full PostgreSQL-enabled backend suite: 197 passed, 0 failed, 1 skipped; typecheck, lint and build passed",
+        "Migration 0017 up/down/up verified on isolated PostgreSQL; test DB cleaned",
+        "Frontend is not connected to backend auth, so client events are not yet sent; admin aggregate API/UI remain pending",
+        "Development DB remains at migration 0014; Docker /health returned 200; volumes and containers preserved",
+        "Source commit 941ab4ebd83633035e2be080d94ad72ff5de76a7 pushed to origin/main"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
