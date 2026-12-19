@@ -84,18 +84,16 @@ services:
   # Run only during initial DB role setup:
   # docker compose -f docker-compose.production.yml --profile bootstrap run --rm db-bootstrap
   db-bootstrap:
-    image: node:20-alpine
+    build:
+      context: ./backend
+      dockerfile: db/bootstrap/Dockerfile
+    image: diarytrader-db-bootstrap:local
     profiles: ["bootstrap"]
     restart: "no"
     env_file:
       - ./.env.bootstrap
     environment:
       APP_DB_NAME: diarytrader
-    volumes:
-      - ./backend/db/bootstrap:/bootstrap:ro
-    working_dir: /bootstrap
-    entrypoint: ["/bin/sh", "-ec"]
-    command: ["apk add --no-cache postgresql-client >/dev/null && sh ./bootstrap.sh"]
     depends_on:
       db:
         condition: service_healthy
