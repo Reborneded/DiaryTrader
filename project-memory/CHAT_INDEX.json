@@ -625,6 +625,21 @@
         "Текущий диалог зарегистрирован как №157; дальнейшую нумерацию продолжать от подтверждённого пользователем номера"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "2026-12-20-diarytrader-production-readiness-audit",
+      "title": "Проверка готовности production-конфигурации DiaryTrader",
+      "file": "project-memory/conversations/2026-12-20-diarytrader-production-readiness-audit.json",
+      "date": "2026-12-20",
+      "topics": [
+        "Read-only audit after syncing production deployment files to /opt/diarytrader",
+        "Object storage configuration incomplete: missing MinIO/Garage env files and OBJECT_STORAGE_* values",
+        "Prior Compose validation used a forced storage env-file override and did not prove default startup readiness",
+        "Garage replication_factor=1 is test-only and not a resilient production choice",
+        "B2 bucket access and lifecycle rule verified; production Restic repository/password/backups not created",
+        "No DiaryTrader containers, volumes, services, or source changes"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
