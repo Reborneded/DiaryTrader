@@ -843,5 +843,7 @@
       ],
       "status": "visible_messages_recorded"
     }
+,
+    {"id":"chat-2026-12-19-backblaze-b2-backup-selection","status":"visible_messages_recorded","topics":["Garage remains the primary VPS object store for trade screenshots","Backblaze B2 selected as the free off-site backup destination","Backup design must cover PostgreSQL and Garage metadata plus object data, with encryption, retention and capacity checks","User must create a private bucket and a dedicated application key; never request secrets in chat","Garage and MinIO Compose overlays both passed config validation with temporary placeholder env files, which were removed"],"date":"2026-12-19","title":"Выбор Backblaze B2 для облачных резервных копий DiaryTrader","file":"conversations/2026-12-19-backblaze-b2-backup-selection.json"}
   ]
 }
