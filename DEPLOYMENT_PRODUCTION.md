@@ -51,13 +51,14 @@ must match the corresponding URLs in `.env.production`.
 
 1. Verify free host ports 3100 and 3101, Docker capacity, and current resource
    usage. Verify that no existing Reborned container or network will be changed.
-   Create the root `.env` with a fresh admin password and owner-only permissions:
-   `umask 077 && printf 'POSTGRES_ADMIN_PASSWORD=%s\\n' "$(openssl rand -hex 32)" > .env && chmod 600 .env`
 2. Copy the repository to a dedicated path such as `/opt/diarytrader` and
    select this deployment branch. Keep the existing Reborned deployment
    directory separate.
-3. Create the three secret files above from the templates. Do not start the
-   production stack while placeholders remain.
+3. In the deployment root, create `.env` with a fresh admin password and
+   owner-only permissions:
+   `umask 077 && printf 'POSTGRES_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env && chmod 600 .env`
+   Then create the other three secret files from their templates. Do not start
+   the production stack while placeholders remain.
 4. Review the backend bootstrap SQL and the `db-bootstrap` profile. The
    bootstrap script creates only DiaryTrader application roles in the
    dedicated DiaryTrader database.
