@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Сохранены сообщения, относящиеся к проекту DiaryTrader. Удалены посторонние обсуждения настройки личных аккаунтов и сторонних AI-инструментов, не содержащие проектных решений или результатов разработки. Исходная нумерация диалогов сохранена; последовательность сообщений внутри изменённых диалогов перенумерована."
   },
-  "save_count": 91,
+  "save_count": 92,
   "conversations": [
     {
       "conversation_number": 1,
@@ -2753,6 +2753,39 @@
         }
       ],
       "notes": "Backend event ingestion for first-party product analytics implemented. Frontend auth/event sender and admin aggregation/UI remain pending.",
+      "archive_status": "visible_messages_recorded"
+    },
+    {
+      "conversation_number": 126,
+      "conversation_id": "chat-2026-12-19-telegram-auth-frontend-analytics",
+      "title": "Подключение Telegram-аутентификации и продуктовой аналитики во frontend",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 92,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "давай"
+        },
+        {
+          "sequence": 2,
+          "save_number": 92,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Начинаю следующий этап DiaryTrader: подключение фронтенда к уже подготовленной серверной Telegram-аутентификации, затем отправка событий app_opened и section_viewed.\n\nСначала сверяю контракт авторизации и текущую структуру интерфейса. Важное ограничение сохраняю: локальный DEV_FALLBACK_USER не должен проходить как реальный пользователь и попадать в продуктовую аналитику. Базу разработки, Docker-тома и секреты не трогаю."
+        },
+        {
+          "sequence": 3,
+          "save_number": 92,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Подключил клиентскую часть Telegram-аутентификации и продуктовой аналитики.\n\n- AuthProvider получает Telegram initData и отправляет его на backend. При запуске пытается обновить существующую сессию, а при отсутствии действующей сессии выполняет Telegram login. Access JWT хранится только в памяти; refresh и binding остаются в HttpOnly cookies.\n- app_opened отправляется один раз на запуск приложения, section_viewed - только при фактическом переключении вкладки. Один UUID события повторно используется при сетевом retry. DEV_FALLBACK_USER не отправляет продуктовые события.\n- Исправил область CSRF cookie на /api/v1, чтобы браузер отправлял её и на analytics endpoint. Refresh и binding cookies сохранили более узкий путь /api/v1/auth. Добавил POST bootstrap CSRF и восстановление после истёкшей или отозванной сессии.\n- Настроил Vite proxy /api на backend 127.0.0.1:3001, чтобы запросы шли same-origin.\n\nПроверки:\n- Frontend typecheck и production build: PASS.\n- Backend typecheck и lint: PASS.\n- PostgreSQL-enabled backend suite: 198 passed, 0 failed, 1 skipped. Пропущен только отдельный тест maintenance-login, для которого не создавались специальные учётные данные.\n- Проверил Vite proxy. Изолированная тестовая БД очищена: пользователи, сессии, события, rate-limit counters и RLS test keys - 0; временные роли удалены.\n\nОграничения:\n- Локальные auth-секреты не настроены, поэтому Telegram-вход пока не активирован в текущем backend runtime. Production не включал.\n- Торговые записи по-прежнему хранятся в localStorage. Серверный CRUD сделок и синхронизация между устройствами не реализованы.\n- Агрегирующий admin API и интерфейс статистики пока не реализованы. Межвкладочная Web Locks синхронизация остаётся отдельной задачей.\n- Development DB не мигрировал, Docker не перезапускал, тома и production-секреты не менял.\n\nSource commit: 18df0e3a27acf530aae252061d2a0ba20856e5af, pushed to origin/main. Рабочее дерево чистое.\n\nДиалог сохранен на GitHub №126"
+        }
+      ],
+      "notes": "Подключён frontend auth flow для Telegram initData, access JWT в памяти, refresh через HttpOnly cookies и session CSRF. Подключены app_opened и section_viewed без событий для DEV_FALLBACK_USER. Исправлен CSRF cookie path и добавлен browser POST bootstrap. Auth secrets в локальной среде не настроены, production не активирован. Сделки остаются в localStorage; admin aggregate API/UI и Web Locks cross-tab coordination pending. PostgreSQL-enabled backend suite: 198 passed, 0 failed, 1 skipped.",
       "archive_status": "visible_messages_recorded"
     }
   ]

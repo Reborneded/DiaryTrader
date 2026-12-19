@@ -373,6 +373,24 @@
         "Source commit 941ab4ebd83633035e2be080d94ad72ff5de76a7 pushed to origin/main"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-telegram-auth-frontend-analytics",
+      "title": "Подключение Telegram-аутентификации и продуктовой аналитики во frontend",
+      "file": "conversations/2026-12-19-telegram-auth-frontend-analytics.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Frontend AuthProvider sends raw Telegram initData to backend and handles refresh/login",
+        "Access JWT stays in memory; refresh and binding use HttpOnly cookies; session CSRF is sent in the request header",
+        "app_opened is sent once per app launch and section_viewed only on actual BottomNav transitions",
+        "DEV_FALLBACK_USER does not send product analytics; production builds reject launches outside Telegram",
+        "CSRF cookie path is /api/v1 while refresh and binding cookies remain scoped to /api/v1/auth",
+        "POST CSRF bootstrap, stale-session cookie clearing and same-origin Vite API proxy added",
+        "PostgreSQL-enabled backend suite: 198 passed, 0 failed, 1 skipped; isolated DB cleaned",
+        "Auth secrets remain unconfigured locally; trade CRUD, admin aggregate API/UI and Web Locks remain pending",
+        "Source commit 18df0e3a27acf530aae252061d2a0ba20856e5af pushed to origin/main"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
