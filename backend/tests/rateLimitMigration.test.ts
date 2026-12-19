@@ -62,3 +62,19 @@ test('migration 0015 rejects NULL cleanup batches and preserves bounded SKIP LOC
   assert.match(up, /GRANT EXECUTE ON FUNCTION app_rate_limit\.cleanup_expired\(integer\) TO app_owner/);
   assert.match(down, /IF p_batch_size < 1 OR p_batch_size > 10000/);
 });
+
+
+test('migration 0016 isolates bounded cleanup behind the dedicated maintenance login', async () => {
+  const up = await readFile(join(migrations, '0016_dedicated_rate_limit_maintenance.up.sql'), 'utf8');
+  const down = await readFile(join(migrations, '0016_dedicated_rate_limit_maintenance.down.sql'), 'utf8');
+  assert.match(up, /SECURITY DEFINER/);
+  assert.match(up, /SET search_path = pg_catalog, app_rate_limit, pg_temp/);
+  assert.match(up, /p_batch_size IS NULL OR p_batch_size < 1 OR p_batch_size > 10000/);
+  assert.match(up, /FOR UPDATE SKIP LOCKED/);
+  assert.match(up, /REVOKE ALL ON FUNCTION app_rate_limit\.cleanup_expired\(integer\) FROM PUBLIC/);
+  assert.match(up, /REVOKE ALL ON FUNCTION app_rate_limit\.cleanup_expired\(integer\) FROM app_api/);
+  assert.match(up, /GRANT EXECUTE ON FUNCTION app_rate_limit\.cleanup_expired\(integer\) TO app_maintenance/);
+  assert.doesNotMatch(up, /GRANT (SELECT|INSERT|UPDATE|DELETE).*app_rate_limit\.(policies|counters).*TO app_maintenance/);
+  assert.match(down, /SECURITY INVOKER/);
+  assert.match(down, /REVOKE ALL ON FUNCTION app_rate_limit\.cleanup_expired\(integer\) FROM app_maintenance/);
+});

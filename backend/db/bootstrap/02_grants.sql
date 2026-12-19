@@ -36,7 +36,7 @@ SELECT (:'app_db_name' <> '') AS db_name_ok \gset
 \endif
 
 -- Both roles may connect to the database.
-GRANT CONNECT ON DATABASE :"app_db_name" TO app_owner, app_api;
+GRANT CONNECT ON DATABASE :"app_db_name" TO app_owner, app_api, app_maintenance;
 
 -- Only the owner role may create schemas (needed to create the app schema).
 GRANT CREATE ON DATABASE :"app_db_name" TO app_owner;

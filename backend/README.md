@@ -50,6 +50,7 @@ cd backend
 export APP_DB_NAME=diarytrader
 export APP_OWNER_PASSWORD=app_owner_local
 export APP_API_PASSWORD=app_api_local
+export APP_MAINTENANCE_PASSWORD=... # generate a long random secret
 export ADMIN_DATABASE_URL=postgres://diarytrader:diarytrader_local@127.0.0.1:5432/diarytrader
 npm run db:bootstrap
 
@@ -96,6 +97,7 @@ npm run migrate:down:dist
 | администратор (локально `diarytrader`, в prod — свой) | Первоначальная настройка и обслуживание | Суперпользователь; используется только для bootstrap |
 | `app_owner` | Владелец схемы и таблиц | `LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`; владеет схемой `app` и таблицами; `CREATE` на БД; используется **только** миграциями |
 | `app_api` | Роль backend | `LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`; не владеет таблицами; только `USAGE` на схему и DML на будущие таблицы; не может менять структуру БД |
+| `app_maintenance` | Dedicated cleanup login | Only schema USAGE and EXECUTE on bounded rate-limit cleanup; no direct table or user-data access |
 
 ### Раздельные подключения
 
@@ -104,6 +106,7 @@ npm run migrate:down:dist
 | `DATABASE_URL` | `app_api` | runtime backend |
 | `MIGRATIONS_DATABASE_URL` | `app_owner` | только запуск миграций |
 | `ADMIN_DATABASE_URL` | администратор | только bootstrap |
+| `MAINTENANCE_DATABASE_URL` | `app_maintenance` | Separate cleanup command only; never pass to backend |
 
 `loadConfig` требует, чтобы `MIGRATIONS_DATABASE_URL` и `ADMIN_DATABASE_URL` (если заданы) **отличались** от `DATABASE_URL`.
 
@@ -125,6 +128,7 @@ cd backend
 export APP_DB_NAME=diarytrader
 export APP_OWNER_PASSWORD=...   # задайте свои значения
 export APP_API_PASSWORD=...
+export APP_MAINTENANCE_PASSWORD=... # generate a long random secret
 export ADMIN_DATABASE_URL=postgres://diarytrader:diarytrader_local@127.0.0.1:5432/diarytrader
 npm run db:bootstrap
 ```
@@ -194,7 +198,13 @@ psql "$DATABASE_URL" -c "SELECT granted.rolname FROM pg_auth_members m JOIN pg_r
 
 > **Внимание (глобально):** шаг 3 затрагивает **все** роли БД, а не только `app_api`. В PostgreSQL 15+ это уже поведение по умолчанию (фактически no-op); на более старых БД это лишает и другие роли права создавать объекты в `public`. Право `USAGE` на `public` намеренно **не** отзывается.
 
-### Production
+#### Dedicated rate-limit cleanup
+
+Migration 0016 changes cleanup_expired to a narrow SECURITY DEFINER function with a fixed search_path, a batch-size limit (1..10000), and FOR UPDATE SKIP LOCKED. Only the dedicated app_maintenance role can execute it; that role has no direct access to policies, counters, or user data.
+
+For manual execution or a separate scheduler, provide MAINTENANCE_DATABASE_URL using app_maintenance and run npm run db:cleanup:rate-limits (or npm run db:cleanup:rate-limits:dist). The command verifies current_user and enforces per-run batch limits. Store this credential only in a secret store and never pass it to the backend container. No scheduler is installed automatically.
+
+## Production
 
 Те же шаги: bootstrap администратором → миграции под `app_owner` → запуск backend под `app_api`. Секреты задавайте через окружение или секрет-хранилище, не в файлах.
 
@@ -229,7 +239,7 @@ psql "$DATABASE_URL" -c "SELECT granted.rolname FROM pg_auth_members m JOIN pg_r
 | `MIGRATIONS_DIR` | нет       | `./migrations` | Каталог миграций |
 
 Переменные только для bootstrap (не используются runtime-процессом):
-`APP_DB_NAME`, `APP_OWNER_PASSWORD`, `APP_API_PASSWORD`.
+`APP_DB_NAME`, `APP_OWNER_PASSWORD`, `APP_API_PASSWORD`, `APP_MAINTENANCE_PASSWORD`.
 
 При некорректной конфигурации процесс завершается с понятной ошибкой,
 не выводя значения переменных. Если заданы `MIGRATIONS_DATABASE_URL` и/или

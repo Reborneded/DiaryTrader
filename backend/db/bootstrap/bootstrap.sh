@@ -10,6 +10,7 @@
 #   APP_DB_NAME         - target database name
 #   APP_OWNER_PASSWORD  - password for app_owner (migration role)
 #   APP_API_PASSWORD    - password for app_api   (runtime role)
+#   APP_MAINTENANCE_PASSWORD - password for app_maintenance (cleanup only)
 #
 # Requires psql >= 15 and Node.js on PATH. Idempotent: safe to re-run on an
 # existing database. Never modifies the administrator account or its password.
@@ -24,10 +25,11 @@ set -eu
 : "${APP_DB_NAME:?APP_DB_NAME is required}"
 : "${APP_OWNER_PASSWORD:?APP_OWNER_PASSWORD is required}"
 : "${APP_API_PASSWORD:?APP_API_PASSWORD is required}"
+: "${APP_MAINTENANCE_PASSWORD:?APP_MAINTENANCE_PASSWORD is required}"
 
 # Ensure the secrets are exported so psql can read them via \getenv
 # (they are NOT passed on the command line).
-export APP_DB_NAME APP_OWNER_PASSWORD APP_API_PASSWORD
+export APP_DB_NAME APP_OWNER_PASSWORD APP_API_PASSWORD APP_MAINTENANCE_PASSWORD
 
 if ! command -v psql >/dev/null 2>&1; then
   echo 'ERROR: psql is not installed or not on PATH.' >&2
@@ -287,6 +289,7 @@ run_psql() {
     APP_DB_NAME="$APP_DB_NAME" \
     APP_OWNER_PASSWORD="$APP_OWNER_PASSWORD" \
     APP_API_PASSWORD="$APP_API_PASSWORD" \
+    APP_MAINTENANCE_PASSWORD="$APP_MAINTENANCE_PASSWORD" \
     "$psql_bin" "$@"
 }
 

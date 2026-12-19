@@ -1,9 +1,9 @@
 /**
  * Bounded operator-side cleanup for expired shared rate-limit counters.
  *
- * This command uses only the migration/owner connection. The runtime app_api
+ * This command uses only the dedicated maintenance connection. The runtime app_api
  * role cannot execute cleanup_expired or access the counters table.
- * A scheduler should inject MIGRATIONS_DATABASE_URL from a secret store and
+ * A scheduler should inject MAINTENANCE_DATABASE_URL from a secret store and
  * invoke the compiled command; do not put owner credentials in the API
  * container or commit them to source control.
  */
@@ -33,12 +33,12 @@ function readBoundedInteger(
 }
 
 async function main(): Promise<void> {
-  const connectionString = process.env.MIGRATIONS_DATABASE_URL;
+  const connectionString = process.env.MAINTENANCE_DATABASE_URL;
   if (
     connectionString === undefined ||
     !(connectionString.startsWith('postgres://') || connectionString.startsWith('postgresql://'))
   ) {
-    throw new Error('MIGRATIONS_DATABASE_URL is required for owner-level cleanup');
+    throw new Error('MAINTENANCE_DATABASE_URL is required for dedicated cleanup');
   }
 
   const batchSize = readBoundedInteger(
@@ -57,8 +57,8 @@ async function main(): Promise<void> {
 
   try {
     const identity = await pool.query<{ current_user: string }>('SELECT current_user');
-    if (identity.rows[0]?.current_user !== 'app_owner') {
-      throw new Error('Rate-limit cleanup connection must assume the app_owner role');
+    if (identity.rows[0]?.current_user !== 'app_maintenance') {
+      throw new Error('Rate-limit cleanup connection must use app_maintenance');
     }
 
     let totalDeleted = 0;

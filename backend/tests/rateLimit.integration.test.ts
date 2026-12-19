@@ -218,3 +218,37 @@ test('PostgreSQL rate-limit cleanup is owner-only, bounded, and skips locked cou
     await owner.end();
   }
 });
+
+
+test('dedicated maintenance login can only invoke bounded rate-limit cleanup', {
+  skip: process.env.RUN_POSTGRES_SECURITY_TESTS !== '1' ||
+    process.env.TEST_MAINTENANCE_DATABASE_URL === undefined,
+}, async () => {
+  const maintenance = new Client({ connectionString: process.env.TEST_MAINTENANCE_DATABASE_URL });
+  try {
+    await maintenance.connect();
+    assert.equal(
+      (await maintenance.query<{ current_user: string }>('SELECT current_user')).rows[0]?.current_user,
+      'app_maintenance',
+    );
+    await assert.rejects(maintenance.query('SELECT * FROM app_rate_limit.counters'), /permission denied/);
+    await assert.rejects(maintenance.query('SELECT * FROM app_rate_limit.policies'), /permission denied/);
+    await assert.rejects(maintenance.query('SELECT * FROM app.sessions'), /permission denied/);
+    await assert.rejects(
+      maintenance.query('SELECT app_rate_limit.cleanup_expired($1)', [null]),
+      /invalid cleanup batch size/,
+    );
+    await assert.rejects(
+      maintenance.query('SELECT app_rate_limit.cleanup_expired($1)', [10001]),
+      /invalid cleanup batch size/,
+    );
+    const result = await maintenance.query<{ deleted: number }>(
+      'SELECT app_rate_limit.cleanup_expired(1) AS deleted',
+    );
+    assert.ok(Number.isInteger(result.rows[0]?.deleted));
+    assert.ok((result.rows[0]?.deleted ?? -1) >= 0);
+    assert.ok((result.rows[0]?.deleted ?? 10001) <= 1);
+  } finally {
+    await maintenance.end();
+  }
+});
