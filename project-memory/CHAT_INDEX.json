@@ -658,11 +658,12 @@
       "file": "conversations/2026-12-19-diarytrader-safe-backend-proxy-check.json",
       "date": "2026-12-19",
       "topics": [
-        "production backend image and PostgreSQL volume absent",
-        "backend startup requires restricted app_api database role",
-        "Compose config and isolated Docker network verified",
-        "production DB and containers intentionally not started",
-        "real backend proxy peer remains unverified"
+        "production backend image and PostgreSQL volume absent; no DB provisioning performed",
+        "backend entry point has no automatic migrations and fails closed on restricted app_api role verification",
+        "current Nginx vhost remains HTTP-only ACME; HTTPS reverse proxy is not configured",
+        "backend HTTP wrapper delegates requests to createApp; client-address module search was inconclusive",
+        "real production backend proxy peer remains unverified; temporary Node probe is not proof",
+        "no containers, database volume, Nginx config or Remnawave services changed"
       ],
       "status": "visible_messages_recorded"
     }

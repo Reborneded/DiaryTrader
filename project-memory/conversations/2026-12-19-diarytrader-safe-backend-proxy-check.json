@@ -43,7 +43,39 @@
       "timestamp": "2026-12-19",
       "original_timestamp_known": false,
       "content": "Реальный proxy peer настоящего backend пока не проверен. Не запускал production DB, не создавал volume, не запускал контейнеры, не менял Nginx и не затрагивал Remnawave. Ранее временный Node probe на 172.31.0.10 наблюдал peer 172.31.0.1, но это не заменяет проверку настоящего backend."
+    },
+    {
+      "sequence": 6,
+      "save_number": 110,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Получен и изучен backend/src/index.ts. Автоматического запуска миграций или bootstrap при старте нет. Приложение загружает конфигурацию, загружает auth keys, создаёт DB pool и до открытия HTTP listener выполняет assertRuntimeRoleIsRestricted(db); при ошибке startup завершается fail-closed."
+    },
+    {
+      "sequence": 7,
+      "save_number": 110,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Изучен production Nginx vhost /etc/nginx/sites-available/dt.reborned.ru: сейчас он только HTTP ACME challenge, остальные запросы возвращают 404. HTTPS reverse-proxy к frontend/backend ещё не настроен."
+    },
+    {
+      "sequence": 8,
+      "save_number": 110,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Изучен backend/src/http/server.ts: он создаёт Node HTTP server и передаёт запросы в createApp. Попытка найти client-address/trusted-proxy module завершилась некорректно из-за shell quoting, поэтому наличие и поведение такого модуля этим вызовом не подтверждено."
+    },
+    {
+      "sequence": 9,
+      "save_number": 110,
+      "role": "assistant",
+      "timestamp": "2026-12-19",
+      "original_timestamp_known": false,
+      "content": "Итог: реальный proxy peer production backend не проверен. Предыдущий временный Node probe подтверждал 172.31.0.1 для тестового контейнера, но не заменяет проверку настоящего backend. Production DB/volume не создавались, Compose не запускался, Nginx не менялся, Remnawave не затрагивался."
     }
   ],
-  "notes": "Безопасная проверка остановлена до создания production DB: volume и backend image отсутствуют, а приложение требует PostgreSQL с корректной ролью app_api. Конфигурация Compose и изолированная сеть валидны. Следующий реальный тест требует отдельной временной БД/ролей либо осознанной инициализации production DB после проверки readiness. Ничего не запускалось и не менялось на VPS в этой проверке."
+  "notes": "Read-only preflight. Docker image diarytrader-backend:local and PostgreSQL volume diarytrader_postgres_data were absent; starting Compose would create a new empty DB volume, so it was not started. Backend entry point has no automatic migration/bootstrap; it requires PostgreSQL and a successful fail-closed restricted-role check before listening. The current Nginx vhost is HTTP-only ACME with 404 elsewhere; HTTPS reverse proxy is not configured. The backend HTTP wrapper delegates to createApp; the client-address module search was inconclusive due shell quoting. Real production backend proxy peer remains unverified. Temporary Node probe previously observed 172.31.0.1, but that is not proof for the actual backend. No DB volume, DB, app containers, Nginx config or Remnawave services were changed."
 }
