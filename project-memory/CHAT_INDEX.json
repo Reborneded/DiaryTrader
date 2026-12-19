@@ -712,6 +712,22 @@
         "no database volume, bootstrap, migrations or application containers created"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-central-client-address",
+      "title": "Centralized trusted client address resolution",
+      "file": "conversations/2026-12-19-diarytrader-central-client-address.json",
+      "date": "2026-12-19",
+      "topics": [
+        "request-scoped centralized client address resolution at the HTTP boundary",
+        "X-Forwarded-For trusted only from an explicitly trusted immediate proxy",
+        "WeakMap cache shared by route-level security controls",
+        "malformed trusted proxy address headers rejected with HTTP 400",
+        "tests cover trusted/untrusted peers, duplicate headers and caching",
+        "typecheck, lint and unit test suite passed",
+        "production backend socket peer remains unverified; no DB or VPS services changed"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
