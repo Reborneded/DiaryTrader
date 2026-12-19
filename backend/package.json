@@ -21,7 +21,9 @@
     "migrate:up": "node --env-file=.env --import tsx src/db/migrate.ts up",
     "migrate:down": "node --env-file=.env --import tsx src/db/migrate.ts down",
     "migrate:up:dist": "node dist/db/migrate.js up",
-    "migrate:down:dist": "node dist/db/migrate.js down"
+    "migrate:down:dist": "node dist/db/migrate.js down",
+    "db:cleanup:rate-limits": "node --env-file=.env --import tsx src/db/cleanupRateLimits.ts",
+    "db:cleanup:rate-limits:dist": "node dist/db/cleanupRateLimits.js"
   },
   "dependencies": {
     "jose": "4.15.9",

@@ -49,3 +49,16 @@ test('migration 0013 down removes only the rate-limit objects', async () => {
   assert.match(down, /DROP SCHEMA app_rate_limit/);
   assert.doesNotMatch(down, /DROP SCHEMA app\b|DROP TABLE app\./);
 });
+
+
+test('migration 0015 rejects NULL cleanup batches and preserves bounded SKIP LOCKED deletion', async () => {
+  const up = await readFile(join(migrations, '0015_harden_rate_limit_cleanup.up.sql'), 'utf8');
+  const down = await readFile(join(migrations, '0015_harden_rate_limit_cleanup.down.sql'), 'utf8');
+  assert.match(up, /p_batch_size IS NULL OR p_batch_size < 1 OR p_batch_size > 10000/);
+  assert.match(up, /LIMIT p_batch_size[\s\S]*FOR UPDATE SKIP LOCKED/);
+  assert.match(up, /SECURITY INVOKER/);
+  assert.match(up, /REVOKE ALL ON FUNCTION app_rate_limit\.cleanup_expired\(integer\) FROM PUBLIC/);
+  assert.match(up, /REVOKE ALL ON FUNCTION app_rate_limit\.cleanup_expired\(integer\) FROM app_api/);
+  assert.match(up, /GRANT EXECUTE ON FUNCTION app_rate_limit\.cleanup_expired\(integer\) TO app_owner/);
+  assert.match(down, /IF p_batch_size < 1 OR p_batch_size > 10000/);
+});

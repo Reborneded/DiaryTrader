@@ -2,7 +2,7 @@
 
 **Status:** implementation specification with implemented authentication foundations and HTTP routes; deployment activation remains pending
 **Scope:** authentication and authorization for the DiaryTrader Telegram Mini App and backend API
-**Implementation state:** migrations 0010-0014, authentication/session services, PostgreSQL rate limiting, and all five HTTP authentication routes are implemented. The routes are mounted only when validated auth configuration and loaded key material are present. Deployment activation remains pending because production secrets, Telegram WebView cookie compatibility, trusted proxy CIDRs, and operational cleanup are not configured.
+**Implementation state:** migrations 0010-0015, authentication/session services, PostgreSQL rate limiting, bounded owner-side counter cleanup, and all five HTTP authentication routes are implemented. Migration 0015 is applied to the isolated PostgreSQL test database; the development database remains at migration 0014. The routes are mounted only when validated auth configuration and loaded key material are present. Deployment activation remains pending because production secrets, Telegram WebView cookie compatibility, trusted proxy CIDRs, and operational cleanup are not configured.
 
 ## 1. Purpose and boundaries
 
@@ -653,7 +653,7 @@ The following require explicit confirmation or deployment evidence:
 - HTTP boundary helpers implement exact Origin allowlisting, duplicate-header/cookie rejection, strict flat JSON parsing, host-only cookies without Domain, explicit SameSite, HttpOnly refresh/binding cookies and a readable CSRF cookie.
 - Access JWT remains ES256, five minutes maximum, and is intended for frontend memory only.
 - Local PostgreSQL integration tests cover initial login claim, lost-response recovery, first refresh, same-successor retry, replay after the retry window, family revocation, logout and tenant isolation.
-- Migration 0013 creates the isolated app_rate_limit schema, owner-managed policy registry, shared fixed-window counters, one atomic app_api consumption function and bounded owner-only cleanup. No raw client identifiers or user-owned RLS tables are involved.
+- Migration 0013 creates the isolated app_rate_limit schema, owner-managed policy registry, shared fixed-window counters, one atomic app_api consumption function and bounded owner-only cleanup. Migration 0015 explicitly rejects NULL cleanup batch sizes. No raw client identifiers or user-owned RLS tables are involved.
 - backend/src/auth/rateLimiter.ts implements policy-scoped HMAC bucket identifiers and the narrow PostgreSQL call. backend/src/lib/clientAddress.ts validates IPv4/IPv6 CIDRs, normalizes IP addresses and ignores forwarded headers unless the immediate peer is trusted.
 - Authentication configuration now requires a separate 32-byte rate-limit HMAC key whenever the auth configuration is enabled. Trusted proxy CIDRs are validated and default to an empty list.
 
@@ -707,3 +707,17 @@ The following require explicit confirmation or deployment evidence:
 - Post-test cleanup verification on the isolated PostgreSQL 16 database found zero users, sessions, refresh tokens, replay rows, audit events, rate-limit counters, or RLS context keys. The temporary test roles were absent.
 - npm run typecheck, npm run lint, and npm run build passed. git diff --check passed.
 - The existing development backend and database containers remained healthy; /health and /ready both returned HTTP 200. The development database volume diarytrader-dev_db_data and isolated test volume diarytrader-auth-test-db-data were preserved. No migrations or secrets were changed, and the running Docker backend was not rebuilt or restarted.
+
+
+## 21. Bounded rate-limit counter cleanup (2026-12-19)
+
+- Migration 0013_shared_rate_limiter already defines app_rate_limit.cleanup_expired(batch_size). Migration 0015_harden_rate_limit_cleanup hardens it to reject NULL, values below 1 and values above 10,000. The function remains SECURITY INVOKER, has a fixed search_path, and is executable by app_owner only; PUBLIC and app_api are explicitly revoked.
+- Cleanup selects only rows with expires_at <= clock_timestamp(), orders by expiry, limits each batch, and uses FOR UPDATE SKIP LOCKED. Concurrent maintenance invocations do not wait on rows already locked by another transaction. Each function call is one statement/transaction, so completed batches commit independently.
+- Added backend/src/db/cleanupRateLimits.ts and scripts db:cleanup:rate-limits / db:cleanup:rate-limits:dist. The operator command requires MIGRATIONS_DATABASE_URL, verifies current_user = app_owner, and never uses the runtime DATABASE_URL. It logs only aggregate deletion counts and does not print connection errors or credentials.
+- Defaults: batch size 1,000; at most 10 batches per invocation (10,000 rows). Optional RATE_LIMIT_CLEANUP_BATCH_SIZE is bounded to 1..10,000; RATE_LIMIT_CLEANUP_MAX_BATCHES is bounded to 1..100. The command stops when a batch deletes fewer rows than requested. A limit_reached=true result means the configured batch cap was exhausted and another scheduled run may be needed.
+- The backend runtime container must not receive MIGRATIONS_DATABASE_URL. The app_api role cannot inspect or delete counters and cannot execute the cleanup function. The operator command is not wired into backend startup.
+- PostgreSQL integration tests verify: app_api cannot execute cleanup; NULL and oversized batches are rejected; a locked expired row is skipped while two unlocked expired rows are deleted; a future-expiry row remains; a later batch deletes the skipped row after its lock is released.
+- CLI smoke test on the isolated PostgreSQL 16 database verified a 2-row batch cap, multiple-batch draining, preservation of a future-expiry row, and rejection of an app_api connection.
+- PostgreSQL-enabled backend suite: 194 passed, 0 failed, 0 skipped. Typecheck, lint and build passed.
+- No scheduler or production cleanup task has been installed. Before unattended production scheduling, provision a dedicated least-privilege maintenance login/role rather than distributing the broad app_owner migration credential. Until then, this command is operator-only and must run outside the API container with the owner credential supplied through a protected secret store.
+- Only the isolated PostgreSQL 16 test database received migration 0015. The development database and Docker backend were not migrated, rebuilt or restarted.

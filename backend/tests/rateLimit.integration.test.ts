@@ -125,3 +125,96 @@ test('PostgreSQL rate limiter enforces atomic shared counters and least-privileg
     await owner.end();
   }
 });
+
+
+test('PostgreSQL rate-limit cleanup is owner-only, bounded, and skips locked counters', {
+  skip: !enabled,
+}, async () => {
+  const owner = new Client({ connectionString: migrationsDatabaseUrl });
+  const locker = new Client({ connectionString: migrationsDatabaseUrl });
+  const hashes = Array.from({ length: 4 }, () => randomBytes(32));
+  let lockTransactionOpen = false;
+
+  try {
+    await owner.connect();
+    await locker.connect();
+    assert.equal(
+      (await owner.query<{ current_user: string }>('SELECT current_user')).rows[0]?.current_user,
+      'app_owner',
+    );
+    assert.equal(
+      (await locker.query<{ current_user: string }>('SELECT current_user')).rows[0]?.current_user,
+      'app_owner',
+    );
+
+    for (let index = 0; index < 3; index += 1) {
+      await owner.query(
+        'INSERT INTO app_rate_limit.counters (bucket_hash, window_start, request_count, expires_at) ' +
+          "VALUES ($1, clock_timestamp() - interval '2 hours', 1, " +
+          "clock_timestamp() - interval '30 minutes' + ($2 * interval '1 minute'))",
+        [hashes[index], index],
+      );
+    }
+    await owner.query(
+      'INSERT INTO app_rate_limit.counters (bucket_hash, window_start, request_count, expires_at) ' +
+        "VALUES ($1, clock_timestamp() - interval '2 hours', 1, clock_timestamp() + interval '1 hour')",
+      [hashes[3]],
+    );
+
+    await locker.query('BEGIN');
+    lockTransactionOpen = true;
+    const locked = await locker.query(
+      'SELECT bucket_hash FROM app_rate_limit.counters WHERE bucket_hash = $1 FOR UPDATE',
+      [hashes[0]],
+    );
+    assert.equal(locked.rowCount, 1);
+
+    await assert.rejects(
+      owner.query('SELECT app_rate_limit.cleanup_expired($1)', [null]),
+      /invalid cleanup batch size/,
+    );
+    await assert.rejects(
+      owner.query('SELECT app_rate_limit.cleanup_expired($1)', [10001]),
+      /invalid cleanup batch size/,
+    );
+    assert.equal(
+      (await owner.query<{ deleted: number }>(
+        'SELECT app_rate_limit.cleanup_expired(2) AS deleted',
+      )).rows[0]?.deleted,
+      2,
+    );
+
+    const remaining = await owner.query<{ bucket_hash: Buffer }>(
+      'SELECT bucket_hash FROM app_rate_limit.counters WHERE bucket_hash = ANY($1::bytea[])',
+      [hashes],
+    );
+    assert.deepEqual(
+      remaining.rows.map((row) => row.bucket_hash.toString('hex')).sort(),
+      [hashes[0], hashes[3]].map((hash) => hash.toString('hex')).sort(),
+    );
+
+    await locker.query('COMMIT');
+    lockTransactionOpen = false;
+    assert.equal(
+      (await owner.query<{ deleted: number }>(
+        'SELECT app_rate_limit.cleanup_expired(2) AS deleted',
+      )).rows[0]?.deleted,
+      1,
+    );
+    const future = await owner.query<{ bucket_hash: Buffer }>(
+      'SELECT bucket_hash FROM app_rate_limit.counters WHERE bucket_hash = $1',
+      [hashes[3]],
+    );
+    assert.equal(future.rowCount, 1);
+  } finally {
+    if (lockTransactionOpen) {
+      await locker.query('ROLLBACK').catch(() => undefined);
+    }
+    await owner.query(
+      'DELETE FROM app_rate_limit.counters WHERE bucket_hash = ANY($1::bytea[])',
+      [hashes],
+    ).catch(() => undefined);
+    await locker.end();
+    await owner.end();
+  }
+});
