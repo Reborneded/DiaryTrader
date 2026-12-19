@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Сохранены сообщения, относящиеся к проекту DiaryTrader. Удалены посторонние обсуждения настройки личных аккаунтов и сторонних AI-инструментов, не содержащие проектных решений или результатов разработки. Исходная нумерация диалогов сохранена; последовательность сообщений внутри изменённых диалогов перенумерована."
   },
-  "save_count": 120,
+  "save_count": 121,
   "conversations": [
     {
       "conversation_number": 1,
@@ -4271,6 +4271,79 @@
         }
       ],
       "notes": "Local provider-neutral S3 adaptation: configurable SigV4 region with MinIO-compatible default, generic credential validation, Garage per-bucket least-privilege provisioning script and docs, Compose no longer hardcodes MinIO endpoint parameters. Backend-to-Garage integration using real application storage functions passed. Backend full tests 218 passed, 0 failed, 8 skipped. Garage test container and temp files removed. Production Compose still MinIO-specific and Garage deployment/backup resilience remain separate work; no production changes."
+    },
+    {
+      "conversation_number": 155,
+      "status": "visible_messages_recorded",
+      "conversation_id": "chat-2026-12-19-diarytrader-garage-compose-preparation",
+      "title": "Подготовка раздельных Compose-конфигураций MinIO и Garage",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 121,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Продолжай"
+        },
+        {
+          "sequence": 2,
+          "save_number": 121,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Продолжена локальная подготовка Garage для DiaryTrader. Сначала разделены общая конфигурация приложения и storage-провайдеры. Production VPS, база данных, Nginx, Remnawave и production volumes не менялись."
+        },
+        {
+          "sequence": 3,
+          "save_number": 121,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "docker-compose.production.yml стал provider-neutral: backend получает credentials из env-файла, выбираемого через DT_STORAGE_ENV_FILE (по умолчанию .env.minio-app), а endpoint/port/SSL/region/bucket остаются в .env.production. MinIO services/init вынесены в docker-compose.minio.yml; backend overlay dependency по-прежнему ждёт успешного minio-init."
+        },
+        {
+          "sequence": 4,
+          "save_number": 121,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Создан docker-compose.garage.yml: закреплённый внутренний адрес 172.31.0.12, отсутствие опубликованных host ports, healthcheck, backend dependency service_healthy, отдельные persistent volumes diarytrader_garage_meta и diarytrader_garage_data, лимиты ресурсов. Создан deploy/garage/garage.toml с LMDB, постоянными путями metadata/data, S3 region garage и replication_factor=1. Добавлен .env.garage-root.example для отдельных RPC/admin/metrics secrets; реальные значения не создавались и не коммитились."
+        },
+        {
+          "sequence": 5,
+          "save_number": 121,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Обновлён deploy/garage/README.md: описаны provider overlays, выбор .env.garage-app через DT_STORAGE_ENV_FILE, private network и production blockers. Документация фиксирует, что single-node Garage не является отказоустойчивым production storage; перед live switch обязательны независимый off-host backup metadata и object data, restore test, capacity/monitoring и отдельное подтверждение переключения."
+        },
+        {
+          "sequence": 6,
+          "save_number": 121,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Проверки: Compose config проходит для обоих вариантов (production + Garage и production + MinIO). Structural checks подтвердили отсутствие опубликованных портов, internal network, Garage IP 172.31.0.12, ожидание backend health Garage и успешного minio-init для MinIO. git diff --check PASS. Disposable Garage runtime health/restart check остался незавершённым; не утверждать его прохождение."
+        },
+        {
+          "sequence": 7,
+          "save_number": 121,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Garage image v2.6.0 присутствует в локальном Docker cache. Временные validation env-файлы удалены; test container и volumes не оставлены. Production deployment не выполнялся. Off-host backup destination ещё не выбран, backup/restore automation не реализованы."
+        },
+        {
+          "sequence": 8,
+          "save_number": 121,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "DEPLOYMENT_PRODUCTION.md также обновлён: все Compose-команды используют выбранную пару файлов; описаны условные секреты MinIO/Garage, ручное provisioning Garage до запуска backend, storage-specific rollback и отдельные blockers. Зафиксировано, что ни MinIO image pull, ни single-node Garage пока не являются разрешённым production storage."
+        }
+      ],
+      "notes": "Локальная подготовка provider-specific Compose overlays. Compose parsing/merge and structural checks pass for both Garage and MinIO. Runtime Garage health/restart verification remains pending; off-host backup and restore plan must be completed before any production switch. No production changes. Deployment runbook updated for provider overlays and manual Garage provisioning; Garage and MinIO production blockers are explicit."
     }
   ]
 }

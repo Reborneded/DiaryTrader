@@ -1,0 +1,40 @@
+# Garage provider overlay for the DiaryTrader production stack.
+# Use together with docker-compose.production.yml.
+# No Garage ports are published on the host.
+
+services:
+  garage:
+    image: dxflrs/garage:v2.6.0
+    container_name: diarytrader-garage
+    restart: unless-stopped
+    command: ["/garage", "server", "--single-node"]
+    env_file:
+      - ./.env.garage-root
+    volumes:
+      - ./deploy/garage/garage.toml:/etc/garage.toml:ro
+      - diarytrader_garage_meta:/var/lib/garage/meta
+      - diarytrader_garage_data:/var/lib/garage/data
+    networks:
+      diarytrader_internal:
+        ipv4_address: 172.31.0.12
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 20s
+      timeout: 8s
+      retries: 5
+      start_period: 30s
+    mem_limit: 384m
+    cpus: 0.50
+    security_opt:
+      - no-new-privileges:true
+
+  backend:
+    depends_on:
+      garage:
+        condition: service_healthy
+
+volumes:
+  diarytrader_garage_meta:
+    name: diarytrader_garage_meta
+  diarytrader_garage_data:
+    name: diarytrader_garage_data

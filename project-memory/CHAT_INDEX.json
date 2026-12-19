@@ -827,6 +827,21 @@
         "Production Compose still MinIO-specific; Garage deployment and backup/resilience require separate work"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-garage-compose-preparation",
+      "title": "Подготовка раздельных Compose-конфигураций MinIO и Garage",
+      "file": "conversations/2026-12-19-diarytrader-garage-compose-preparation.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Shared production Compose separated from MinIO and Garage provider overlays",
+        "Garage single-node persistent volumes, internal-only S3 API and backend health dependency",
+        "MinIO overlay preserved with initialization dependency",
+        "Compose parse and structural checks passed for both providers",
+        "Off-host backup, restore test and production switch remain blocked",
+        "Production deployment runbook updated to require a provider overlay and manual Garage key provisioning"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }

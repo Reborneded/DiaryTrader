@@ -47,3 +47,4 @@ Thumbs.db
 *.bak
 *.swp
 !.env.garage-app.example
+!.env.garage-root.example
