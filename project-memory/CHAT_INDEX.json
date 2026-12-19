@@ -448,6 +448,19 @@
         "Remaining VPS gateway CIDR, Telegram WebView Origin/SameSite test, TLS cert and production secrets; journal remains localStorage"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-production-preflight-resume",
+      "title": "Продолжение production preflight: проверка репозитория и ограничение доступа к VPS",
+      "file": "conversations/2026-12-19-production-preflight-resume.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Проверена ветка production-deploy: HEAD 910bb90, чистое рабочее дерево, синхронизация с origin подтверждена",
+        "VPS read-only аудит не выполнен из-за ранее заблокированного удалённого SSH-доступа",
+        "Обход блокировки не предпринимался; VPS, контейнеры, Nginx, сертификаты и production DB не изменялись",
+        "Следующий шаг требует разрешённого канала удалённого доступа; план аудита включает порты, Docker-сети, Nginx, сертификаты, ресурсы и renewal script"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
