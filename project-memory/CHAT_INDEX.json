@@ -233,6 +233,21 @@
         "Удаление unassigned_conversations с мета-диалогами об архивации"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-rate-limiter-foundation",
+      "title": "Реализована основа PostgreSQL rate limiter",
+      "file": "conversations/2026-12-19-rate-limiter-foundation.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Migration 0013: отдельная app_rate_limit schema, owner-managed policy registry, fixed-window counters и atomic consume function",
+        "app_api имеет только EXECUTE на функцию consume и не может читать таблицы политик/счётчиков",
+        "HMAC bucket identifiers и проверка доверенных IPv4/IPv6 proxy CIDRs",
+        "Ручной SQL smoke test, пересборка Docker backend и проверка health/readiness",
+        "Backend suite: 174 passed, 0 failed, 5 skipped; PostgreSQL concurrency integration test ожидает отдельную тестовую БД",
+        "Лимиты и политики не заведены; HTTP routes и end-to-end авторизация не подключены"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }

@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Сохранены сообщения, относящиеся к проекту DiaryTrader. Удалены посторонние обсуждения настройки личных аккаунтов и сторонних AI-инструментов, не содержащие проектных решений или результатов разработки. Исходная нумерация диалогов сохранена; последовательность сообщений внутри изменённых диалогов перенумерована."
   },
-  "save_count": 83,
+  "save_count": 84,
   "conversations": [
     {
       "conversation_number": 1,
@@ -2452,6 +2452,47 @@
         }
       ],
       "notes": "Из архива удалены личные настройки и обсуждения сторонних AI-инструментов, не относящиеся к DiaryTrader. Сохранены сообщения, содержащие результаты анализа и разработки проекта."
+    },
+    {
+      "conversation_number": 118,
+      "conversation_id": "chat-2026-12-19-rate-limiter-foundation",
+      "title": "Реализована основа PostgreSQL rate limiter",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 84,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Молодец! Продолжаем разработку проекта DiaryTrader"
+        },
+        {
+          "sequence": 2,
+          "save_number": 84,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Продолжаем. Следующий этап DiaryTrader - **реализация PostgreSQL-backed rate limiter**. Это ближайший технический блок перед подключением HTTP-маршрутов авторизации.\n\nБудем придерживаться уже принятых решений:\n- PostgreSQL - единый источник ограничений для всех экземпляров backend.\n- Идентификаторы клиентов храним только в виде keyed hash.\n- `X-Forwarded-For` учитываем только от явно доверенных прокси.\n- Nginx оставляем необязательным дополнительным уровнем защиты.\n- Сначала реализация и тесты ограничителя, затем подключение auth-маршрутов."
+        },
+        {
+          "sequence": 3,
+          "save_number": 84,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Реализовал основу ограничителя запросов:\n\n- Добавлена миграция `0013`: отдельная схема PostgreSQL, таблицы политик и счётчиков, атомарное списание лимита.\n- `app_api` может только вызывать функцию ограничителя. Читать и напрямую изменять таблицы ему нельзя.\n- Добавлены HMAC-хеширование идентификаторов и проверка доверенных IP-прокси с поддержкой IPv4 и IPv6.\n- Добавлены unit-тесты и отдельный PostgreSQL integration test для конкурентных запросов из разных пулов.\n\nМиграция `0013` уже применена к локальной БД. Проверил SQL непосредственно через роли `app_owner` и `app_api`: при лимите в два запроса первые два разрешены, третий отклонён. Прямое чтение таблицы счётчиков ролью `app_api` запрещено."
+        },
+        {
+          "sequence": 4,
+          "save_number": 84,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Завершил первый этап rate limiter и отправил изменения в GitHub.\n\n**Что реализовано**\n- PostgreSQL migration 0013: отдельная схема app_rate_limit, реестр политик, общие fixed-window счётчики, атомарная функция consume и ограниченная owner-only очистка.\n- app_api получил только EXECUTE на consume. Прямой доступ к таблицам политик и счётчиков закрыт.\n- HMAC-SHA-256 хеширование идентификаторов с отдельным 32-байтовым ключом.\n- Проверка IPv4/IPv6 CIDR и безопасная обработка X-Forwarded-For только от доверенного непосредственного прокси.\n- Обновлены AUTH_ARCHITECTURE_SPEC.md и .env.example.\n\n**Проверки**\n- npm test: 174 passed, 0 failed, 5 skipped.\n- typecheck, lint и build: PASS.\n- Migration 0013 применена; повторный migrate:up сообщает, что миграций для применения нет.\n- SQL smoke test: два запроса разрешены, третий отклонён; app_api не может читать таблицу счётчиков.\n- Docker backend пересобран; контейнеры healthy; /health и /ready возвращают HTTP 200.\n- Существующий volume diarytrader-dev_db_data сохранён.\n\nPostgreSQL integration test для конкурентных запросов добавлен, но пропущен в общем запуске, поскольку отдельная изолированная тестовая БД не настроена. Ручная проверка SQL выполнена на локальной dev-БД с откатом тестовых данных.\n\nCommit: 65154e6ef935ff656fd2afc7691c2219e9a66980.\n\n**Что ещё не готово**\n- Политики и значения лимитов пока не заведены.\n- Нужно определить endpoint-specific thresholds/windows, retention, реальные trusted proxy CIDRs, расписание очистки и HTTP 429/Retry-After contract.\n- Rate limiter ещё не подключён к HTTP-обработчикам. Auth routes по-прежнему не подключены, end-to-end авторизация не работает.\n\nСледующий этап - определить лимиты для login, refresh, logout и JWKS, затем подключить и протестировать rate limiter в HTTP-маршрутах.\n\nДиалог сохранен на GitHub №118"
+        }
+      ],
+      "notes": "В DIALOGUE_ARCHIVE.json сохранены фактические видимые сообщения переписки в хронологическом порядке. Отдельный JSON содержит тот же набор сообщений.",
+      "archive_status": "visible_messages_recorded"
     }
   ]
 }
