@@ -1,0 +1,53 @@
+{
+  "conversation_id": "2026-12-20-diarytrader-vps-sync-and-dialogue-archive",
+  "title": "Синхронизация production-файлов DiaryTrader и восстановление архива диалогов",
+  "date": "2026-12-20",
+  "timezone": "Asia/Yekaterinburg",
+  "repository": "Reborneded/DiaryTrader",
+  "branches": {
+    "production": "production-deploy",
+    "project_memory": "main"
+  },
+  "messages": [
+    {
+      "sequence": 1,
+      "role": "user",
+      "content": "Действуй. Но ты забыл сохранять диалоги на GitHub..."
+    },
+    {
+      "sequence": 2,
+      "role": "assistant",
+      "content": "Восстановил правило: проектные диалоги сохраняются в project-memory на main, производственные изменения - в production-deploy. Последний зарегистрированный диалог #139; текущий получает #140."
+    },
+    {
+      "sequence": 3,
+      "role": "assistant",
+      "content": "Проверена локальная ветка production-deploy: чистое дерево, HEAD 153dc90f666f50d5e7a2c132d4794032c5290a49. Создан git archive tracked-файлов размером 2,590,720 байт. Архив содержит .env.example-шаблоны, реальные .env в него не включены."
+    },
+    {
+      "sequence": 4,
+      "role": "assistant",
+      "content": "На VPS существует /opt/diarytrader с секретными env-файлами. Для синхронизации запланировано сначала создать защищённую резервную копию текущей директории, затем передать и проверить архив. Команда на резервное копирование и передачу показана в Desktop Commander review panel и ожидает одобрения. До выполнения файловая синхронизация не состоялась."
+    }
+  ],
+  "verified_state": {
+    "local_branch": "production-deploy",
+    "local_head": "153dc90f666f50d5e7a2c132d4794032c5290a49",
+    "local_worktree": "clean",
+    "local_archive_size_bytes": 2590720,
+    "real_env_in_git_archive": false,
+    "remote_directory": "/opt/diarytrader",
+    "remote_existing_secret_env_files_preserved": true,
+    "remote_sync_status": "awaiting_desktop_commander_approval",
+    "production_services_started": false,
+    "production_database_changed": false,
+    "remnawave_touched": false
+  },
+  "important_safety": [
+    "Never overwrite or copy local secret .env files to the VPS.",
+    "Keep DiaryTrader isolated from Remnawave containers, networks, volumes and databases.",
+    "Do not start production containers as part of file synchronization.",
+    "Do not claim deployment or backup success until verified."
+  ],
+  "notes": "Structured summary of visible project-relevant messages; not a verbatim transcript."
+}
