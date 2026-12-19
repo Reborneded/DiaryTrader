@@ -3732,9 +3732,33 @@
           "timestamp": "2026-12-19",
           "original_timestamp_known": false,
           "content": "A final read-only command to verify app.ts calls resolveClientAddress, inspect the Nginx template's X-Forwarded-For handling, and locate SQL bootstrap files was submitted and is awaiting user approval. No production DB, volume, migration, or application container was started."
+        },
+        {
+          "sequence": 6,
+          "save_number": 112,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Read the Nginx template. Both /api/ and / locations set X-Forwarded-For to $remote_addr, overwriting any incoming chain. This matches the resolver's single-address expectation."
+        },
+        {
+          "sequence": 7,
+          "save_number": 112,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "A grep directly in app.ts returned no match for resolveClientAddress. This is not sufficient to conclude the resolver is unused; a recursive source search is pending."
+        },
+        {
+          "sequence": 8,
+          "save_number": 112,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "The assumed /opt/diarytrader/db directory does not exist. A read-only recursive search for the resolver call site, bootstrap SQL location, and Compose bootstrap declaration is awaiting Desktop Commander approval."
         }
       ],
-      "notes": "Proxy resolver and DB role guard source reviewed. Resolver is strict and fail-closed for untrusted/multi-hop forwarded headers. Runtime role guard is restrictive. Migration and RLS key provisioning are explicit app_owner-only commands. Still need verify app.ts call site, Nginx template header overwrite, and bootstrap SQL ordering after approval. No live production backend peer has been verified; no DB provisioning performed."
+      "notes": "Resolver implementation and DB guards reviewed. Nginx overwrites X-Forwarded-For with exactly $remote_addr in both proxy locations. Direct app.ts grep had no match; recursive call-site search remains pending, so integration is not yet verified. /opt/diarytrader/db does not exist; bootstrap SQL location still to be found. A recursive read-only search is awaiting user approval. No DB provisioning or services started."
     }
   ]
 }

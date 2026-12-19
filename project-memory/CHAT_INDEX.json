@@ -692,7 +692,9 @@
         "multiple forwarded values and comma-separated proxy chains rejected",
         "backend startup fail-closed app_api role guard checks admin flags, transitive memberships and table ownership",
         "migrations and RLS key provisioning are explicit app_owner operations, not automatic startup steps",
-        "final verification of app call site, Nginx template and bootstrap SQL awaits approval"
+        "final verification of app call site, Nginx template and bootstrap SQL awaits approval",
+        "Nginx overwrites X-Forwarded-For with $remote_addr in both proxy locations",
+        "recursive source search for resolver integration and bootstrap SQL awaits approval"
       ],
       "status": "visible_messages_recorded"
     }
