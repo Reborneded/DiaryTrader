@@ -7,6 +7,7 @@ import { loadAuthKeys } from '../src/auth/keys';
 import type { AuthConfig, AppConfig } from '../src/config/env';
 import { verifyAccessToken } from '../src/auth/jwt';
 import { hashRateLimitIdentifier } from '../src/auth/rateLimiter';
+import { hashRefreshToken } from '../src/auth/tokens';
 import { RATE_LIMIT_POLICIES } from '../src/http/rateLimitPolicies';
 import { normalizeIpAddress } from '../src/lib/clientAddress';
 import { createServer } from '../src/http/server';
@@ -248,26 +249,49 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     assert.ok(sessionCsrfSetCookies[0]?.startsWith('dt_csrf='));
     applySetCookies(recoveredCookies, sessionCsrfSetCookies);
 
-    const refreshResponse = await fetch(baseUrl + '/api/v1/auth/refresh', {
-      method: 'POST',
-      headers: {
-        Origin: ORIGIN,
-        Cookie: cookieHeader(recoveredCookies),
-        'X-CSRF-Token': sessionCsrf.csrfToken,
-      },
-    });
-    assert.equal(refreshResponse.status, 200, await refreshResponse.clone().text());
-    const refresh = await refreshResponse.json() as {
-      accessToken: string;
-      tokenType: string;
-      expiresIn: number;
-      rotated: boolean;
+    const staleRefreshCookies = new Map(recoveredCookies);
+    const concurrentRefreshHeaders = {
+      Origin: ORIGIN,
+      Cookie: cookieHeader(staleRefreshCookies),
+      'X-CSRF-Token': sessionCsrf.csrfToken,
+      'X-Request-Id': randomUUID(),
     };
-    assert.equal(refresh.tokenType, 'Bearer');
-    assert.equal(refresh.expiresIn, 300);
-    assert.equal(refresh.rotated, true);
-    applySetCookies(recoveredCookies, setCookies(refreshResponse));
-    const refreshClaims = await verifyAccessToken(authKeys, auth, refresh.accessToken);
+    const concurrentRefreshResponses = await Promise.all([
+      fetch(baseUrl + '/api/v1/auth/refresh', {
+        method: 'POST',
+        headers: concurrentRefreshHeaders,
+      }),
+      fetch(baseUrl + '/api/v1/auth/refresh', {
+        method: 'POST',
+        headers: concurrentRefreshHeaders,
+      }),
+    ]);
+    const concurrentRefreshBodies = await Promise.all(concurrentRefreshResponses.map(async (response) => ({
+      status: response.status,
+      body: await response.json() as {
+        accessToken?: string;
+        tokenType?: string;
+        expiresIn?: number;
+        rotated?: boolean;
+      },
+      cookies: cookieMap(setCookies(response)),
+    })));
+    assert.deepEqual(concurrentRefreshBodies.map((result) => result.status), [200, 200]);
+    assert.ok(concurrentRefreshBodies.some((result) => result.body.rotated === true));
+    assert.ok(concurrentRefreshBodies.some((result) => result.body.rotated === false));
+    assert.ok(concurrentRefreshBodies.every((result) => result.body.tokenType === 'Bearer'));
+    assert.ok(concurrentRefreshBodies.every((result) => result.body.expiresIn === 300));
+    const concurrentRefreshTokens = concurrentRefreshBodies.map((result) => result.cookies.get('dt_refresh'));
+    assert.ok(concurrentRefreshTokens[0]);
+    assert.equal(concurrentRefreshTokens[0], concurrentRefreshTokens[1]);
+    assert.equal(concurrentRefreshBodies[0]?.cookies.get('dt_refresh_binding'), staleRefreshCookies.get('dt_refresh_binding'));
+    assert.equal(concurrentRefreshBodies[1]?.cookies.get('dt_refresh_binding'), staleRefreshCookies.get('dt_refresh_binding'));
+    const firstConcurrentRefresh = concurrentRefreshBodies[0];
+    if (firstConcurrentRefresh === undefined || firstConcurrentRefresh.body.accessToken === undefined) {
+      throw new Error('Concurrent refresh returned no access token');
+    }
+    applySetCookies(recoveredCookies, setCookies(concurrentRefreshResponses[0] as Response));
+    const refreshClaims = await verifyAccessToken(authKeys, auth, firstConcurrentRefresh.body.accessToken);
     assert.equal(refreshClaims.sub, userId);
     assert.equal(refreshClaims.sid, sessionId);
 
@@ -282,7 +306,7 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
       method: 'POST',
       headers: {
         Origin: ORIGIN,
-        Authorization: 'Bearer ' + refresh.accessToken,
+        Authorization: 'Bearer ' + firstConcurrentRefresh.body.accessToken,
         Cookie: cookieHeader(recoveredCookies),
         'X-CSRF-Token': recoveredCookies.get('dt_csrf') as string,
       },
@@ -331,20 +355,99 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
       hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.logoutSession, secondClaims.sid),
     );
 
+    const secondInitialRefreshToken = secondCookies.get('dt_refresh');
+    const secondInitialBinding = secondCookies.get('dt_refresh_binding');
+    const secondInitialCsrf = secondCookies.get('dt_csrf');
+    assert.ok(secondInitialRefreshToken);
+    assert.ok(secondInitialBinding);
+    assert.ok(secondInitialCsrf);
+    rateLimitBuckets.push(
+      hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.refreshCredential, secondInitialRefreshToken),
+    );
+
+    const secondRefreshResponse = await fetch(baseUrl + '/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: {
+        Origin: ORIGIN,
+        Cookie: cookieHeader(secondCookies),
+        'X-CSRF-Token': secondInitialCsrf,
+      },
+    });
+    assert.equal(secondRefreshResponse.status, 200, await secondRefreshResponse.clone().text());
+    const secondRefresh = await secondRefreshResponse.json() as { rotated: boolean };
+    assert.equal(secondRefresh.rotated, true);
+
+    await owner.query(
+      "UPDATE app.refresh_tokens SET rotated_at = clock_timestamp() - interval '16 seconds', " +
+      "retry_until = clock_timestamp() - interval '1 second' " +
+      'WHERE token_hash = $1',
+      [hashRefreshToken(secondInitialRefreshToken)],
+    );
+    const replayResponse = await fetch(baseUrl + '/api/v1/auth/refresh', {
+      method: 'POST',
+      headers: {
+        Origin: ORIGIN,
+        Cookie: cookieHeader(new Map([
+          ['dt_refresh', secondInitialRefreshToken],
+          ['dt_refresh_binding', secondInitialBinding],
+          ['dt_csrf', secondInitialCsrf],
+        ])),
+        'X-CSRF-Token': secondInitialCsrf,
+      },
+    });
+    assert.equal(replayResponse.status, 401, await replayResponse.clone().text());
+    const replaySession = await owner.query<{ status: string; refresh_binding_hash: Buffer | null; csrf_nonce: Buffer | null }>(
+      'SELECT status, refresh_binding_hash, csrf_nonce FROM app.sessions WHERE id = $1::uuid',
+      [secondClaims.sid],
+    );
+    assert.equal(replaySession.rows[0]?.status, 'revoked');
+    assert.equal(replaySession.rows[0]?.refresh_binding_hash, null);
+    assert.equal(replaySession.rows[0]?.csrf_nonce, null);
+
+    const thirdCsrfResponse = await fetch(baseUrl + '/api/v1/auth/csrf', {
+      headers: { Origin: ORIGIN },
+    });
+    assert.equal(thirdCsrfResponse.status, 200);
+    const thirdAnonymousCsrf = await thirdCsrfResponse.json() as { csrfToken: string };
+    const thirdAnonymousCookies = cookieMap(setCookies(thirdCsrfResponse));
+    const thirdLoginResponse = await fetch(baseUrl + '/api/v1/auth/telegram', {
+      method: 'POST',
+      headers: {
+        Origin: ORIGIN,
+        'Content-Type': 'application/json',
+        Cookie: cookieHeader(thirdAnonymousCookies),
+        'X-CSRF-Token': thirdAnonymousCsrf.csrfToken,
+      },
+      body: JSON.stringify({
+        initData: signedInitData(telegramUserId),
+        idempotencyKey: randomBytes(32).toString('base64url'),
+        recoverySecret: randomBytes(32).toString('base64url'),
+      }),
+    });
+    assert.equal(thirdLoginResponse.status, 200, await thirdLoginResponse.clone().text());
+    const thirdLogin = await thirdLoginResponse.json() as { accessToken: string };
+    const thirdCookies = cookieMap(setCookies(thirdLoginResponse));
+    const thirdClaims = await verifyAccessToken(authKeys, auth, thirdLogin.accessToken);
+    assert.equal(thirdClaims.sub, userId);
+    assert.notEqual(thirdClaims.sid, secondClaims.sid);
+    rateLimitBuckets.push(
+      hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.logoutSession, thirdClaims.sid),
+    );
+
     const fallbackLogoutResponse = await fetch(baseUrl + '/api/v1/auth/logout', {
       method: 'POST',
       headers: {
         Origin: ORIGIN,
         Authorization: 'Bearer deliberately-invalid-or-expired-token',
-        Cookie: cookieHeader(secondCookies),
-        'X-CSRF-Token': secondCookies.get('dt_csrf') as string,
+        Cookie: cookieHeader(thirdCookies),
+        'X-CSRF-Token': thirdCookies.get('dt_csrf') as string,
       },
     });
     assert.equal(fallbackLogoutResponse.status, 200, await fallbackLogoutResponse.clone().text());
     assert.deepEqual(await fallbackLogoutResponse.json(), { status: 'ok' });
     const fallbackSession = await owner.query<{ status: string }>(
       'SELECT status FROM app.sessions WHERE id = $1::uuid',
-      [secondClaims.sid],
+      [thirdClaims.sid],
     );
     assert.equal(fallbackSession.rows[0]?.status, 'revoked');
 

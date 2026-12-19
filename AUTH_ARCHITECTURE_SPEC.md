@@ -694,3 +694,16 @@ The following require explicit confirmation or deployment evidence:
 - Verified locally using a dedicated PostgreSQL 16 container diarytrader-auth-test-db on 127.0.0.1:5433, with a separate Docker volume diarytrader-auth-test-db-data. All 14 migrations are applied. Post-test verification found 0 users, sessions, refresh tokens, replay rows, audit rows, rate-limit counters, or RLS context keys.
 - Full verification result: 192 tests passed, 0 failed, 0 skipped; typecheck, lint, and build passed. Existing development backend/database containers remained healthy and the original diarytrader-dev_db_data volume remained present and untouched.
 - This verifies the current HTTP/session flow against PostgreSQL in a controlled local environment. It does not establish Telegram WebView compatibility, production secret provisioning, production proxy trust, concurrent HTTP refresh/replay behavior, or production readiness.
+
+
+## 20. Concurrent HTTP refresh and replay verification (2026-12-19)
+
+- Extended backend/tests/authRoutes.integration.test.ts with two simultaneous HTTP refresh requests using the same original refresh token, binding cookie and session CSRF proof.
+- Both concurrent requests must return HTTP 200. Exactly one response performs the rotation (rotated: true); the other is served by the bounded retry path (rotated: false). Both responses must set the exact same successor refresh token and preserve the same binding cookie. This verifies that simultaneous browser requests do not create divergent refresh-token branches.
+- Added an HTTP replay-after-window scenario. The test performs a normal refresh, advances both rotated_at and retry_until on the predecessor row in the isolated database while preserving the database time-order constraint, then presents the predecessor again through the actual HTTP route.
+- The replay request must return HTTP 401 and atomically revoke only that session family. The test verifies that the session is marked revoked and its refresh-binding digest and CSRF nonce are cleared.
+- Retained separate coverage for fallback logout with an unusable Bearer token and valid refresh+binding cookies by creating an independent third test session.
+- Full PostgreSQL-enabled backend suite: 192 passed, 0 failed, 0 skipped. The suite used temporary login roles that explicitly SET ROLE to app_api and app_owner; the temporary roles were dropped afterward.
+- Post-test cleanup verification on the isolated PostgreSQL 16 database found zero users, sessions, refresh tokens, replay rows, audit events, rate-limit counters, or RLS context keys. The temporary test roles were absent.
+- npm run typecheck, npm run lint, and npm run build passed. git diff --check passed.
+- The existing development backend and database containers remained healthy; /health and /ready both returned HTTP 200. The development database volume diarytrader-dev_db_data and isolated test volume diarytrader-auth-test-db-data were preserved. No migrations or secrets were changed, and the running Docker backend was not rebuilt or restarted.
