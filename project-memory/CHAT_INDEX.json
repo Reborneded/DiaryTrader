@@ -391,6 +391,26 @@
         "Source commit 18df0e3a27acf530aae252061d2a0ba20856e5af pushed to origin/main"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-production-deploy-local-work",
+      "title": "Production-развёртывание DiaryTrader и синхронизация локального репозитория",
+      "file": "conversations/2026-12-19-production-deploy-local-work.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Пользователь отложил проверку существующего /root shell-скрипта продления сертификатов; dt.reborned.ru нужно будет добавить позднее",
+        "Локальная C:\\DiaryTrader-git main проверена: совпадает с origin/main на 422e461; исходный код 18df0e3",
+        "Создана production-deploy и настроена локальная tracking-ветка",
+        "Подготовлены изолированный production Docker Compose, PostgreSQL volume/network, frontend/backend/bootstrap Dockerfiles и env templates",
+        "Добавлены отдельные Nginx ACME и HTTPS конфигурации для dt.reborned.ru",
+        "Production hardening: Node 24, nginx-unprivileged 1.29, npm ci, bootstrap USER node, maintenance DB URL",
+        "Frontend typecheck/build, backend typecheck/lint и тесты прошли; 191 passed, 0 failed, 8 skipped",
+        "Compose config и сборки backend/frontend/bootstrap Docker images прошли на локальном ПК",
+        "Существующие локальные dev containers сохранены; production containers, миграции и базы не запускались",
+        "Commit d62d6fa pushed to origin/production-deploy; ветка впереди main на 25 коммитов, отставания нет",
+        "VPS не изменялся; production secrets не создавались"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
