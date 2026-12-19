@@ -28,6 +28,11 @@
       "sequence": 4,
       "role": "assistant",
       "content": "На VPS существует /opt/diarytrader с секретными env-файлами. Для синхронизации запланировано сначала создать защищённую резервную копию текущей директории, затем передать и проверить архив. Команда на резервное копирование и передачу показана в Desktop Commander review panel и ожидает одобрения. До выполнения файловая синхронизация не состоялась."
+    },
+    {
+      "sequence": 5,
+      "role": "assistant",
+      "content": "После одобрения команды на VPS создана и проверена резервная копия /root/diarytrader-pre-sync-20261219T202051Z.tar.gz: tar -tzf прошёл, файл 497804 байта, права 600 root:root. Git archive production-deploy размером 2590720 байт загружен в /tmp/diarytrader-production-deploy-153dc90.tar; проверены наличие docker-compose.garage.yml, deploy/garage/garage.toml и deploy/backup/backup.sh. Проверка содержимого прошла. Извлечение в /opt/diarytrader ещё не выполнено: команда показана в Desktop Commander review panel и ожидает отдельного Run. Контейнеры не запускались."
     }
   ],
   "verified_state": {
@@ -38,10 +43,26 @@
     "real_env_in_git_archive": false,
     "remote_directory": "/opt/diarytrader",
     "remote_existing_secret_env_files_preserved": true,
-    "remote_sync_status": "awaiting_desktop_commander_approval",
+    "remote_sync_status": "archive_uploaded; extraction_waiting_desktop_commander_approval",
     "production_services_started": false,
     "production_database_changed": false,
-    "remnawave_touched": false
+    "remnawave_touched": false,
+    "remote_backup": {
+      "path": "/root/diarytrader-pre-sync-20261219T202051Z.tar.gz",
+      "bytes": 497804,
+      "mode": "600",
+      "tar_integrity": "verified"
+    },
+    "uploaded_archive": {
+      "path": "/tmp/diarytrader-production-deploy-153dc90.tar",
+      "bytes": 2590720,
+      "integrity": "verified",
+      "required_files": [
+        "docker-compose.garage.yml",
+        "deploy/garage/garage.toml",
+        "deploy/backup/backup.sh"
+      ]
+    }
   },
   "important_safety": [
     "Never overwrite or copy local secret .env files to the VPS.",
