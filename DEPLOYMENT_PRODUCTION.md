@@ -109,9 +109,15 @@ receive only `app_api` credentials.
     `/var/www/certbot`, install the temporary `deploy/nginx-dt-acme.conf.example`
     as a separate `dt.reborned.ru` site, run `nginx -t`, and reload Nginx.
     Then run `certbot certonly --webroot -w /var/www/certbot -d dt.reborned.ru`.
-    Verify the new lineage and renewal parameters. Replace only this temporary
-    site with `deploy/nginx-dt.reborned.ru.conf.example`, run `nginx -t`, and
-    reload Nginx. Never replace or edit existing Reborned site files.
+    Verify the new lineage and renewal parameters. The certificate for
+    `dt.reborned.ru` has been issued and `certbot renew --cert-name dt.reborned.ru
+    --dry-run` succeeded; the existing `certbot.timer` is active. The temporary
+    HTTP-only ACME site is intentionally still installed because frontend and
+    backend are not yet listening on `127.0.0.1:3100` and `127.0.0.1:3101`.
+    Replace only this temporary site with
+    `deploy/nginx-dt.reborned.ru.conf.example` after both services pass health
+    checks; run `nginx -t` and reload Nginx. Never replace or edit existing
+    Reborned site files.
 
 ## Important items requiring validation before production
 
@@ -130,6 +136,10 @@ receive only `app_api` credentials.
   host Nginx. Only then set `TRUSTED_PROXY_CIDRS` to that exact peer CIDR. Do not
   assume the bridge gateway is the proxy peer. The Nginx template overwrites
   `X-Forwarded-For` with one client IP.
+- The dedicated Let's Encrypt certificate for `dt.reborned.ru` is installed
+  and its renewal dry-run succeeded. The HTTP-only ACME vhost remains active
+  until both production app services are listening; HTTPS proxy activation is
+  deliberately deferred to avoid returning 502 responses before deployment.
 - The frontend now runs a signed, short-lived HttpOnly cookie round-trip
   probe before Telegram login. Verify its result and the selected `SameSite`
   policy in real Telegram Android/iOS WebViews; the template intentionally
