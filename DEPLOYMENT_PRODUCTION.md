@@ -32,8 +32,8 @@ behavior have been checked. Never run `docker compose down -v`.
 Create these files in the deployment root. Do not commit them:
 
 1. `.env` - contains only `POSTGRES_ADMIN_PASSWORD`.
-2. `.env.bootstrap` - contains `ADMIN_DATABASE_URL`,
-   `APP_OWNER_PASSWORD`, `APP_API_PASSWORD`, and
+2. `.env.bootstrap` - based on `.env.bootstrap.example`, with
+   `ADMIN_DATABASE_URL`, `APP_OWNER_PASSWORD`, `APP_API_PASSWORD`, and
    `APP_MAINTENANCE_PASSWORD`.
 3. `.env.production` - based on `.env.production.example`, with real
    authentication keys and DB URLs.
@@ -63,13 +63,12 @@ must match the corresponding URLs in `.env.production`.
    `docker compose -f docker-compose.production.yml up -d db`
 6. After confirming the database is healthy, run the one-time role bootstrap:
    `docker compose -f docker-compose.production.yml --profile bootstrap run --rm db-bootstrap`
-7. Start backend and frontend images:
-   `docker compose -f docker-compose.production.yml up -d --build backend frontend`
-8. Apply migrations with the migration-only `app_owner` connection:
+7. Build the backend image and apply migrations with the migration-only
+   `app_owner` connection before starting the API service:
+   `docker compose -f docker-compose.production.yml build backend`
    `docker compose -f docker-compose.production.yml run --rm backend npm run migrate:up:dist`
-   If migrations must run before the backend can become healthy, use the
-   migration one-off immediately after database bootstrap and before starting
-   the backend service.
+8. Start backend and frontend:
+   `docker compose -f docker-compose.production.yml up -d backend frontend`
 9. Check health and logs without printing environment variables:
    `docker compose -f docker-compose.production.yml ps`
    `docker compose -f docker-compose.production.yml logs --tail=100 backend`
