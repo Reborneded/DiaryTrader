@@ -478,6 +478,21 @@
         "Additional Docker subnet inspection awaits user approval; no VPS changes"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-vps-network-audit",
+      "title": "Продолжение read-only аудита VPS: Docker-сети и маршруты",
+      "file": "conversations/2026-12-19-vps-network-audit.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Пользователь одобрил и выполнена read-only проверка Docker-сетей и host routes на VPS",
+        "Найдены bridge 172.17.0.0/16 и remnawave-network 172.30.0.0/16; других пересекающихся маршрутов не обнаружено",
+        "Nginx enabled vhosts: reborned.ru и reborned.online; dt.reborned.ru ещё не настроен",
+        "Предложена подсеть DiaryTrader 172.31.0.0/24, gateway 172.31.0.1; сеть не создавалась",
+        "После создания сети нужно проверить фактический proxy peer и точный TRUSTED_PROXY_CIDRS",
+        "Read-only аудит завершён; VPS и production сервисы не изменялись"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
