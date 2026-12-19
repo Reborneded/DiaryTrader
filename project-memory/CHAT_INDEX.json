@@ -641,6 +641,21 @@
         "No DiaryTrader containers, volumes, services, or source changes"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "2026-12-20-diarytrader-object-storage-provider-assessment",
+      "title": "Анализ вариантов object storage для DiaryTrader",
+      "file": "project-memory/conversations/2026-12-20-diarytrader-object-storage-provider-assessment.json",
+      "date": "2026-12-20",
+      "topics": [
+        "Read uploaded GitHub pointer; testdev branch no longer exists, production-deploy is current",
+        "MinIO Community Edition archived and image distribution withdrawn",
+        "Garage replication_factor=1 is test-only",
+        "RustFS 1.0.7 evaluated as self-hosted S3 candidate; single-node still has no redundancy",
+        "Cloudflare R2 evaluated as managed S3 candidate; pricing and exact MinIO SDK compatibility need validation",
+        "Recommended no production startup until provider integration and restore are tested"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
