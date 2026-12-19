@@ -842,10 +842,21 @@
         "Production deployment runbook updated to require a provider overlay and manual Garage key provisioning"
       ],
       "status": "visible_messages_recorded"
-    }
-,
-    {"id":"chat-2026-12-19-backblaze-b2-backup-selection","status":"visible_messages_recorded","topics":["Garage remains the primary VPS object store for trade screenshots","Backblaze B2 selected as the free off-site backup destination","Backup design must cover PostgreSQL and Garage metadata plus object data, with encryption, retention and capacity checks","User must create a private bucket and a dedicated application key; never request secrets in chat","Garage and MinIO Compose overlays both passed config validation with temporary placeholder env files, which were removed"],"date":"2026-12-19","title":"Выбор Backblaze B2 для облачных резервных копий DiaryTrader","file":"conversations/2026-12-19-backblaze-b2-backup-selection.json"}
-,
+    },
+    {
+      "id": "chat-2026-12-19-backblaze-b2-backup-selection",
+      "status": "visible_messages_recorded",
+      "topics": [
+        "Garage remains the primary VPS object store for trade screenshots",
+        "Backblaze B2 selected as the free off-site backup destination",
+        "Backup design must cover PostgreSQL and Garage metadata plus object data, with encryption, retention and capacity checks",
+        "User must create a private bucket and a dedicated application key; never request secrets in chat",
+        "Garage and MinIO Compose overlays both passed config validation with temporary placeholder env files, which were removed"
+      ],
+      "date": "2026-12-19",
+      "title": "Выбор Backblaze B2 для облачных резервных копий DiaryTrader",
+      "file": "conversations/2026-12-19-backblaze-b2-backup-selection.json"
+    },
     {
       "id": "chat-2026-12-20-backblaze-b2-restic-connectivity-test",
       "title": "Проверка Backblaze B2 и Restic для резервных копий DiaryTrader",
@@ -853,14 +864,13 @@
       "date": "2026-12-20",
       "topics": [
         "Backblaze B2 bucket access and isolated object upload/download/delete test passed",
-        "Restic 0.16.4 installed on VPS; encrypted test repository initialized in dedicated prefix",
-        "Restic backup, integrity check and restore passed; byte-for-byte comparison successful",
-        "Garage v2.6.0 metadata snapshot and stopped-volume copy restore validated in a disposable local lab; lab had no objects",
-        "PostgreSQL 16 pg_dump -Fc and pg_restore validated in a disposable local lab",
-        "B2 ListObjectVersions reports all versions, including hidden ones; usage checker reports 3,002 bytes and 8 GiB safety headroom",
-        "No B2 lifecycle rules currently exist; example prefix-scoped policy prepared but not applied",
-        "Backup runbook, quota checker, lifecycle XML example and production backup runner added; runner passed syntax/help checks only",
-        "No DiaryTrader production containers or volumes exist on VPS; no production backups, schedule, or live changes"
+        "Restic 0.16.4 encrypted test repository: backup, integrity check, restore and byte comparison passed",
+        "Disposable Garage metadata/volume restore mechanics and PostgreSQL 16 dump/restore validated locally",
+        "B2 usage checker accounts for all object versions and delete markers; 8 GiB safety ceiling",
+        "Backup runner, README, quota checker and lifecycle example added; syntax/help checks passed",
+        "B2 lifecycle rule applied and verified only for restic/: noncurrent versions expire after 1 day; incomplete multipart uploads abort after 3 days",
+        "No automatic expiration of current objects; orphan delete-marker cleanup omitted after B2 rejected the initial rule shape",
+        "No DiaryTrader production stack, production backups or schedule on VPS; Remnawave and production data untouched"
       ],
       "status": "visible_messages_recorded"
     }
