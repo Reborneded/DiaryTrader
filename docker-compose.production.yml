@@ -30,6 +30,7 @@ services:
       - no-new-privileges:true
 
   backend:
+    image: diarytrader-backend:local
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -58,6 +59,27 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+    mem_limit: 512m
+    cpus: 0.75
+    security_opt:
+      - no-new-privileges:true
+
+  # One-shot migration runner. The app_owner secret is never passed to backend.
+  migrate:
+    image: diarytrader-backend:local
+    profiles: ["migrate"]
+    restart: "no"
+    env_file:
+      - ./.env.migrations
+    environment:
+      NODE_ENV: production
+      MIGRATIONS_DIR: /app/migrations
+    command: ["npm", "run", "migrate:up:dist"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - diarytrader_internal
     mem_limit: 512m
     cpus: 0.75
     security_opt:

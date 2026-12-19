@@ -105,13 +105,13 @@ END
 $$;
 
 -- app_api and app_owner must never inherit the maintenance capability.
-DO $
+DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_auth_members m JOIN pg_roles granted ON granted.oid=m.roleid JOIN pg_roles member ON member.oid=m.member WHERE granted.rolname='app_maintenance' AND member.rolname IN ('app_api','app_owner')) THEN
     EXECUTE 'REVOKE app_maintenance FROM app_api, app_owner';
   END IF;
 END
-$;
+$$;
 
 -- Verify the effective state of both roles (fail-closed):
 --   * app_api is a member of neither app_owner nor ANY privileged/admin role

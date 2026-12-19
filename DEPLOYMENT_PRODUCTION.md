@@ -26,7 +26,9 @@ behavior have been checked. Never run `docker compose down -v`.
 - `deploy/frontend-nginx.conf`: SPA fallback inside frontend container.
 - `deploy/nginx-dt-acme.conf.example`: temporary HTTP-only ACME challenge site.
 - `deploy/nginx-dt.reborned.ru.conf.example`: final host Nginx TLS template.
-- `.env.production.example`: backend environment template.
+- `.env.production.example`: restricted backend API environment template.
+- `.env.migrations.example`: one-shot migration environment template.
+- `.env.maintenance.example`: optional cleanup-job environment template.
 
 ## Required local secret files on VPS
 
@@ -36,8 +38,16 @@ Create these files in the deployment root. Do not commit them:
 2. `.env.bootstrap` - based on `.env.bootstrap.example`, with
    `ADMIN_DATABASE_URL`, `APP_OWNER_PASSWORD`, `APP_API_PASSWORD`, and
    `APP_MAINTENANCE_PASSWORD`.
-3. `.env.production` - based on `.env.production.example`, with real
-   authentication keys and DB URLs.
+3. `.env.production` - based on `.env.production.example`; contains only the
+   `app_api` runtime URL and authentication configuration. Never put owner or
+   maintenance credentials in this file.
+4. `.env.migrations` - based on `.env.migrations.example`; contains the
+   `app_owner` migration URL and a restricted `app_api` URL required by the
+   current configuration loader. This file is mounted only into the one-shot
+   `migrate` service, never into the long-running backend API.
+5. `.env.maintenance` - optional, based on `.env.maintenance.example`; create
+   only when cleanup jobs are enabled. Mount it only into a dedicated
+   one-shot maintenance process, never into the backend API or migration job.
 
 Set permissions to owner-only (`chmod 600`). Use URL-safe hexadecimal
 passwords for PostgreSQL role passwords so the connection URLs need no
@@ -46,9 +56,9 @@ one key for multiple purposes. Do not paste secrets into chat or GitHub.
 
 The PostgreSQL administrator password in `.env` must match the password
 embedded in `ADMIN_DATABASE_URL` in `.env.bootstrap`. The app role passwords
-must match the corresponding URLs in `.env.production`.
-The maintenance URL is used only by separately scheduled cleanup tasks,
-never by the API runtime.
+must match the corresponding URLs in `.env.production`, `.env.migrations`,
+and (when enabled) `.env.maintenance`. The API container must receive only
+`app_api` credentials.
 
 ## First deployment sequence (operator-reviewed)
 
@@ -60,8 +70,9 @@ never by the API runtime.
 3. In the deployment root, create `.env` with a fresh admin password and
    owner-only permissions:
    `umask 077 && printf 'POSTGRES_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env && chmod 600 .env`
-   Then create the other two secret files from their templates. Do not start
-   the production stack while placeholders remain.
+   Then create `.env.bootstrap`, `.env.production`, and `.env.migrations` from
+   their templates. Create `.env.maintenance` only when cleanup jobs are enabled.
+   Do not start the production stack while required placeholders remain.
 4. Review the backend bootstrap SQL and the `db-bootstrap` profile. The
    bootstrap script creates only DiaryTrader application roles in the
    dedicated DiaryTrader database.
@@ -72,7 +83,9 @@ never by the API runtime.
 7. Build the backend image and apply migrations with the migration-only
    `app_owner` connection before starting the API service:
    `docker compose -f docker-compose.production.yml build backend`
-   `docker compose -f docker-compose.production.yml run --rm backend npm run migrate:up:dist`
+   `docker compose -f docker-compose.production.yml --profile migrate run --rm migrate`
+   The one-shot `migrate` service receives `.env.migrations`; the long-running
+   `backend` service never receives the `app_owner` credentials.
 8. Start backend and frontend:
    `docker compose -f docker-compose.production.yml up -d backend frontend`
 9. Check health and logs without printing environment variables:
@@ -107,14 +120,18 @@ never by the API runtime.
   localStorage. Production auth does not by itself provide cross-device
   journal synchronization or server-side trade CRUD.
 - Confirm rate-limit and cleanup maintenance schedules before enabling real
-  users. Do not run destructive cleanup against production without a reviewed
+  users. When enabled, inject `.env.maintenance` only into a dedicated bounded
+  cleanup process; never expose `app_maintenance` credentials to the API or
+  migration service. Do not run destructive cleanup without a reviewed
   retention policy and backup.
 
 ## Resource budget
 
-Initial Compose limits: PostgreSQL 512 MiB, backend 512 MiB, frontend 128 MiB.
-These are conservative starting ceilings, not measured guarantees. Reassess
-with live `docker stats` before inviting users. Do not add Redis, Valkey,
+Initial Compose limits: PostgreSQL 512 MiB, backend 512 MiB, frontend 128 MiB,
+and the one-shot migration runner 512 MiB. The migration runner executes before
+the API starts. These are conservative starting ceilings, not measured
+guarantees. Reassess with live `docker stats` before inviting users. Do not add
+Redis, Valkey,
 MinIO, or another database for this first deployment.
 
 ## Rollback

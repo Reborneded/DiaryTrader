@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import type { Pool } from 'pg';
 import type { Database } from '../src/db/pool';
 import {
@@ -170,4 +172,57 @@ test('a database error during the check propagates (fail-closed)', async () => {
   };
 
   await assert.rejects(() => assertRuntimeRoleIsRestricted(db), /connection refused/);
+});
+
+test('production Compose keeps privileged database credentials out of the API service', async () => {
+  const compose = await readFile(
+    path.resolve(__dirname, '..', '..', 'docker-compose.production.yml'),
+    'utf8',
+  );
+  const backendBlock = compose.match(/^ {2}backend:\n([\s\S]*?)(?=^ {2}migrate:)/m)?.[1];
+  const migrateBlock = compose.match(/^ {2}migrate:\n([\s\S]*?)(?=^ {2}frontend:)/m)?.[1];
+
+  assert.ok(backendBlock, 'backend service must exist');
+  assert.ok(migrateBlock, 'one-shot migrate service must exist');
+  assert.match(backendBlock, /\.\/\.env\.production/);
+  assert.doesNotMatch(
+    backendBlock,
+    /MIGRATIONS_DATABASE_URL|MAINTENANCE_DATABASE_URL|\.env\.migrations|\.env\.maintenance/,
+  );
+  assert.match(migrateBlock, /\.\/\.env\.migrations/);
+
+  const productionEnv = await readFile(
+    path.resolve(__dirname, '..', '..', '.env.production.example'),
+    'utf8',
+  );
+  assert.doesNotMatch(productionEnv, /MIGRATIONS_DATABASE_URL|MAINTENANCE_DATABASE_URL/);
+});
+
+test('bootstrap SQL uses valid, balanced dollar-quoted DO blocks', async () => {
+  const files = [
+    'db/bootstrap/01_roles.sql',
+    'db/bootstrap/02_grants.sql',
+    'db/bootstrap/03_migration_tracking.sql',
+  ];
+
+  for (const file of files) {
+    const sql = await readFile(path.resolve(__dirname, '..', file), 'utf8');
+    assert.doesNotMatch(
+      sql,
+      /^\s*DO\s+\$(?!\$|[A-Za-z_][A-Za-z0-9_]*\$)/m,
+      `${file} contains a malformed DO dollar-quote delimiter`,
+    );
+
+    const blocks = [...sql.matchAll(/^\s*DO\s+(\$\$|\$[A-Za-z_][A-Za-z0-9_]*\$)/gm)];
+    for (const block of blocks) {
+      const delimiter = block[1];
+      assert.ok(delimiter);
+      const openingEnd = (block.index ?? 0) + block[0].length;
+      assert.notEqual(
+        sql.indexOf(delimiter, openingEnd),
+        -1,
+        `${file} has an unterminated DO block using ${delimiter}`,
+      );
+    }
+  }
 });
