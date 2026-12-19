@@ -17,6 +17,8 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
+!.env.production.example
+!.env.bootstrap.example
 
 # Private keys and certificates
 *.pem
