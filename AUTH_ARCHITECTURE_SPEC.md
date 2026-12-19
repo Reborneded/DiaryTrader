@@ -1,8 +1,8 @@
 # DiaryTrader Authorization Architecture Specification
 
-**Status:** implementation specification with partially implemented backend foundations
+**Status:** implementation specification with implemented authentication foundations and HTTP routes; deployment activation remains pending
 **Scope:** authentication and authorization for the DiaryTrader Telegram Mini App and backend API
-**Implementation state:** migrations 0010-0013 and authentication/session foundations are implemented locally. HTTP authentication routes remain disabled. The status section at the end distinguishes implemented code from pending deployment decisions and unverified integration behavior.
+**Implementation state:** migrations 0010-0014, authentication/session services, PostgreSQL rate limiting, and all five HTTP authentication routes are implemented. The routes are mounted only when validated auth configuration and loaded key material are present. Deployment activation remains pending because production secrets, Telegram WebView cookie compatibility, trusted proxy CIDRs, and operational cleanup are not configured.
 
 ## 1. Purpose and boundaries
 
@@ -17,19 +17,19 @@ The following are existing implementation facts, not target-state claims:
 
 ### Backend
 
-- [backend/src/auth/telegramInitData.ts](backend/src/auth/telegramInitData.ts) exports `verifyInitData()`. It checks the HMAC, hash format, maximum input size, `auth_date` age/future skew, JSON user object, and positive Telegram ID within PostgreSQL BIGINT range. It returns a decimal string for the Telegram ID. It does not currently reject duplicate query parameter names or track initData replay.
-- [backend/src/auth/jwt.ts](backend/src/auth/jwt.ts) implements ES256 signing, verification, and `buildJwks()`. The signer adds `iss`, `aud`, `sub`, `sid`, `jti`, `iat`, `exp`, plus JOSE header `alg` and `kid`. Verification restricts `alg` to ES256 and checks issuer/audience/signature/expiry through `jose`, then explicitly requires string `sub` and `sid`.
+- backend/src/auth/telegramInitData.ts verifies Telegram HMAC/freshness, rejects duplicate decoded query parameters and duplicate top-level user.id properties, and validates Telegram BIGINT identity. telegramIdentity.ts claims and resolves keyed initData replay records transactionally.
+- backend/src/auth/jwt.ts implements ES256 signing, verification, and buildJwks(). Verification restricts alg to ES256, checks issuer/audience/signature/expiry, validates UUID claims and integer timestamps, and enforces a maximum five-minute lifetime.
 - [backend/src/auth/tokens.ts](backend/src/auth/tokens.ts) generates 256-bit base64url refresh tokens and provides SHA-256 digest and constant-time buffer comparison helpers.
-- [backend/src/auth/successorCrypto.ts](backend/src/auth/successorCrypto.ts) encrypts/decrypts refresh successors with AES-256-GCM, a random nonce, and AAD binding session ID, old token ID, and key ID. It does not implement database rotation, locking, family revocation, or the 15-second decision logic.
-- [backend/src/auth/keys.ts](backend/src/auth/keys.ts) loads and validates JWT, successor, and probe key material, including key IDs and matching JWT key pairs.
+- backend/src/auth/successorCrypto.ts provides AES-256-GCM successor encryption. backend/src/auth/sessionService.ts implements transactional rotation, deterministic lock order, the 15-second retry window, family revocation, and logout.
+- backend/src/auth/keys.ts loads and validates JWT, successor, login escrow, initData fingerprint, CSRF signing, rate-limit HMAC, probe, and RLS-context key material, including key IDs and matching JWT key pairs.
 - [backend/src/auth/probe.ts](backend/src/auth/probe.ts) signs/verifies a cookie probe. Its module documentation says the probe has no authentication power and only detects cookie transport.
 - [backend/src/auth/constants.ts](backend/src/auth/constants.ts) defines a 5-minute access token TTL, 5-minute initData max age, 1-minute future skew, 30-day refresh/idle limits, 90-day absolute session lifetime, a 15-second rotation retry window, cookie names/path, and 16 KiB auth JSON limit. Constants do not themselves enforce HTTP behavior.
-- [backend/src/config/env.ts](backend/src/config/env.ts) parses optional auth configuration, JWT/successor keys, probe key, and `ALLOWED_ORIGINS`; it exports `assertAuthConfigured()`.
-- [backend/src/index.ts](backend/src/index.ts) calls `loadConfig()` and `assertRuntimeRoleIsRestricted()` before listening. It does not call `assertAuthConfigured()` or load auth keys at startup.
-- [backend/src/http/routes/index.ts](backend/src/http/routes/index.ts) registers health routes and test-only routes. There are no auth, refresh, logout, or JWKS routes.
-- [backend/src/app.ts](backend/src/app.ts), [backend/src/http/server.ts](backend/src/http/server.ts), and [backend/src/http/middlewares/errorHandler.ts](backend/src/http/middlewares/errorHandler.ts) provide a small native `node:http` application, router dispatch, and generic internal-error responses. Cookie, Origin, CSRF, body-limit, security-header, and authentication middleware are not present.
+- backend/src/config/env.ts validates auth configuration, JWT/successor/escrow/fingerprint/CSRF/rate-limit/probe/RLS keys, AUTH_COOKIE_SAME_SITE, trusted proxy CIDRs, and ALLOWED_ORIGINS; it exports assertAuthConfigured().
+- backend/src/index.ts calls loadConfig(), requires auth configuration in production, loads auth keys when configured, and calls assertRuntimeRoleIsRestricted() before listening.
+- backend/src/http/routes/index.ts registers health routes and mounts CSRF, Telegram login, refresh, logout, and JWKS routes only when validated auth configuration and loaded keys are present.
+- backend/src/app.ts, backend/src/http/server.ts, backend/src/http/authSecurity.ts, and the error handler provide native node:http routing, strict cookie/header/body parsing, exact Origin and CSRF checks, auth response headers, cookie issuance/clearing, and safe error responses.
 - [backend/src/db/pool.ts](backend/src/db/pool.ts) creates a `pg` runtime pool and exposes it through `Database`. [backend/src/db/guards.ts](backend/src/db/guards.ts) fails startup unless the runtime is `app_api`, has no administrative attributes/membership, and owns no application tables.
-- [backend/src/db/migrate.ts](backend/src/db/migrate.ts) applies `.up.sql`/`.down.sql` files using the migrations connection and transactions. It does not visibly serialize concurrent migration-runner processes.
+- backend/src/db/migrate.ts applies migrations with advisory locking, canonical migration-history validation, and fail-safe transaction handling.
 
 ### PostgreSQL
 
@@ -44,7 +44,7 @@ The following are existing implementation facts, not target-state claims:
 - [src/hooks/useTrades.ts](src/hooks/useTrades.ts) stores trades in browser `localStorage`; its comments explicitly say there is no server synchronization.
 - [src/App.tsx](src/App.tsx), [src/main.tsx](src/main.tsx), and the component tree do not currently wire an authentication provider/API client.
 - Root [package.json](package.json) contains the React/Vite frontend dependencies. [backend/package.json](backend/package.json) already includes `pg` and `jose`, Node.js `crypto`, and `node:test`-compatible scripts. This target design does not require an additional npm dependency.
-- Existing backend tests are [backend/tests/config.test.ts](backend/tests/config.test.ts), [backend/tests/errors.test.ts](backend/tests/errors.test.ts), [backend/tests/health.test.ts](backend/tests/health.test.ts), [backend/tests/migrate.test.ts](backend/tests/migrate.test.ts), and [backend/tests/roles.test.ts](backend/tests/roles.test.ts). Auth, cookie, RLS, and concurrent refresh behavior are not currently covered.
+- Backend tests cover auth crypto and HTTP boundaries, migrations, RLS, Telegram identity, session lifecycle, rate limiting, and the complete HTTP auth lifecycle against a real PostgreSQL database.
 
 ## 3. Overall target architecture
 
@@ -56,16 +56,15 @@ The following are existing implementation facts, not target-state claims:
 6. `app_owner` is migration-only; `app_api` is backend runtime only. User data is protected with `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY`.
 7. Existing crypto primitives remain the basis of implementation. Any change to their formats requires a concrete test or threat-model gap.
 
-Suggested future route names, subject to API versioning approval:
+Current backend HTTP routes:
 
 - `POST /api/v1/auth/telegram`
 - `GET /api/v1/auth/csrf`
 - `POST /api/v1/auth/refresh`
 - `POST /api/v1/auth/logout`
-- `POST /api/v1/auth/logout-by-refresh` (fallback when access JWT is expired)
-- `GET /api/v1/.well-known/jwks.json` (or an agreed API-prefixed JWKS path)
+- GET /api/v1/auth/jwks
 
-The paths above are proposals, not existing routes.
+The current backend routes are GET /api/v1/auth/csrf, POST /api/v1/auth/telegram, POST /api/v1/auth/refresh, POST /api/v1/auth/logout (Bearer or refresh+binding fallback), and GET /api/v1/auth/jwks.
 
 ## 4. Telegram login flow
 
@@ -338,7 +337,7 @@ Security headers should include appropriate `X-Content-Type-Options`, a suitable
 
 The anonymous bootstrap token and session-bound CSRF token use the dedicated CSRF signing key with distinct domain separation. The per-session nonce is not the refresh-binding value and is not included in recovery escrow. Re-issuance is deterministic only for the same active session; it does not recover an expired/revoked session.
 
-Secret-purpose separation: the session binding value and login recovery secret are independently random per-session/per-login values whose hashes are stored; neither is an encryption key. The initData fingerprint HMAC key, login escrow AEAD key, refresh-successor AES key, CSRF signing secret, Telegram bot token, JWT private keys, and cookie-probe key have distinct purposes and must not be reused across those purposes. The current `AuthConfig`/`AuthKeys` has JWT, successor, and probe material, but does not yet configure fingerprint, login-escrow, or CSRF keys; these are proposed new secrets requiring provisioning, rotation, and retention rules before implementation.
+Secret-purpose separation: the session binding value and login recovery secret are independently random per-session/per-login values whose hashes are stored; neither is an encryption key. The initData fingerprint HMAC key, login escrow AEAD key, refresh-successor AES key, CSRF signing secret, Telegram bot token, JWT private keys, rate-limit HMAC key, RLS-context key, and cookie-probe key have distinct purposes and must not be reused across those purposes. AuthConfig/AuthKeys validate and load these separate key sets; persistent production provisioning, rotation, and retention rules remain deployment tasks.
 
 ### Scenario 1: same-origin reverse proxy
 
@@ -352,7 +351,7 @@ Preferred deployment when operationally available: serve frontend and API on one
 
 ### Scenario 2: frontend and API on different origins
 
-- Configure an exact allowlist of frontend origins (scheme, host, port); no wildcard with credentials. Existing `ALLOWED_ORIGINS` parsing is a starting point, but is not yet applied by middleware.
+- Configure an exact allowlist of frontend origins (scheme, host, port); no wildcard with credentials. ALLOWED_ORIGINS is validated and enforced by the auth HTTP handlers.
 - Return the exact validated origin, `Access-Control-Allow-Credentials: true` only if required, `Vary: Origin`, and a narrow method/header list. Never reflect arbitrary origins.
 - For credentialed cross-origin auth/CSRF requests, return the CSRF token in JSON and use `credentials: include`; JavaScript cannot read a cookie belonging to a different origin. Do not expose refresh or binding cookie values to JavaScript.
 - Frontend requests use credentials only for refresh/logout and the login flow if needed. Access JWT remains in Authorization header.
@@ -389,18 +388,18 @@ Confirm public frontend/API scheme, hostnames, ports, same-origin/same-site/cros
 
 ## 11. Logout and session revocation
 
-Support two explicit ways to revoke only the caller's current session:
+One logout endpoint supports two explicit ways to revoke only the caller's current session:
 
 - `POST /api/v1/auth/logout`: requires a valid access JWT. Derive `sid` and `sub` only from the verified JWT, lock that session, and verify its owner. Never accept a session ID from request body/query as authority.
-- `POST /api/v1/auth/logout-by-refresh`: fallback that does **not** require a valid access JWT. Require the refresh cookie, session-bound binding cookie, exact Origin, and CSRF proof. Hash the refresh token, use a non-locking digest lookup to discover the candidate session, then lock/revalidate session and token rows and compare the binding digest. Derive the target session exclusively from the database row matching the presented refresh digest; never accept a client session ID.
+- `POST /api/v1/auth/logout`: fallback that does **not** require a valid access JWT. Require the refresh cookie, session-bound binding cookie, exact Origin, and CSRF proof. Hash the refresh token, use a non-locking digest lookup to discover the candidate session, then lock/revalidate session and token rows and compare the binding digest. Derive the target session exclusively from the database row matching the presented refresh digest; never accept a client session ID.
 
-Both routes use the common lock order in §6: session row → refresh-token rows in stable ID order → recovery/replay rows in stable ID order. For an active session, verify session/token are within policy and, on the refresh fallback, verify the binding digest and `binding_expires_at` before changing state. Revoke the session and all its refresh descendants, invalidate/erase login recovery escrow, clear the stored binding digest, write a sanitized audit event, and commit atomically. Only after commit send cookie-expiration headers for refresh, binding, probe, and CSRF cookies with exactly matching Path/Domain/SameSite scope. The frontend erases its in-memory access JWT.
+Both logout authentication paths use the common lock order in §6: session row → refresh-token rows in stable ID order → recovery/replay rows in stable ID order. For an active session, verify session/token are within policy and, on the refresh fallback, verify the binding digest and `binding_expires_at` before changing state. Revoke the session and all its refresh descendants, invalidate/erase login recovery escrow, clear the stored binding digest, write a sanitized audit event, and commit atomically. Only after commit send cookie-expiration headers for refresh, binding, probe, and CSRF cookies with exactly matching Path/Domain/SameSite scope. The frontend erases its in-memory access JWT.
 
-Origin and CSRF are required on both browser routes. Do not treat the custom Authorization header as a reason to ignore the configured browser Origin policy. If both access JWT and refresh credentials are supplied, they must resolve to the same session; otherwise reject without revoking either session.
+Origin and CSRF are required on both credential paths on this browser route. Do not treat the custom Authorization header as a reason to ignore the configured browser Origin policy. If both access JWT and refresh credentials are supplied, they must resolve to the same session; otherwise reject without revoking either session.
 
 Logout is idempotent. If the supplied valid credential maps to a session that is already revoked, make no state change, return the same generic success shape, and clear cookies. If no valid credential identifies a session, or an active session's binding proof fails, do not revoke anything; return a generic authentication error with no token/session existence details. The client may clear its local in-memory token, but the server must not claim that an unidentified session was revoked. Do not allow arbitrary session revocation by a supplied `sid`.
 
-The refresh-fallback route is what permits logout after `exp` has elapsed while the refresh session remains active. If both access JWT and refresh/binding credentials are unavailable or invalid, the backend cannot safely identify which session to revoke; reauthentication or natural expiry is required.
+The refresh+binding fallback path is what permits logout after `exp` has elapsed while the refresh session remains active. If both access JWT and refresh/binding credentials are unavailable or invalid, the backend cannot safely identify which session to revoke; reauthentication or natural expiry is required.
 
 ### JWT revocation policy proposal
 
@@ -427,7 +426,7 @@ Bucket identifiers are HMAC-SHA-256 digests using an independent 32-byte RATE_LI
 
 A bounded cleanup_expired(batch_size) function is owner-only and uses FOR UPDATE SKIP LOCKED; no runtime cleanup privilege is granted. The operational cleanup schedule remains to be configured.
 
-Nginx limit_req may be added as defense in depth, but backend enforcement is mandatory. Do not use a process-local Map as the authoritative multi-instance limiter. Policy thresholds/windows and retention are stored in the owner-managed policy table, not selected by app_api; no production policy values are seeded by migration 0013. Endpoint wiring, the HTTP 429/Retry-After contract, trusted proxy CIDRs and operational cleanup remain pending.
+Nginx limit_req may be added as defense in depth, but backend enforcement is mandatory. Do not use a process-local Map as the authoritative multi-instance limiter. Policy thresholds/windows and retention are stored in the owner-managed policy table, not selected by app_api; no production policy values are seeded by migration 0013. All five auth HTTP routes call the PostgreSQL limiter and the HTTP 429/Retry-After contract is implemented; production trusted proxy CIDRs and operational cleanup remain pending.
 
 ## 13. Audit logging
 
@@ -505,7 +504,7 @@ Use the existing Node.js test stack where practical. The current backend `test` 
 | 7 | Add unit/HTTP/PostgreSQL/RLS/concurrency/security tests and operational runbooks | Stages 2–6 |
 | 8 | Integrate frontend auth state/API calls; stop using display identity as account authority; plan local-trade migration separately | Stages 4–7 |
 
-Existing stack is sufficient: Node.js `crypto`, native `node:http`, `pg`, `jose`, and `node:test`. PostgreSQL integration tests require an isolated test database; this document does not establish that one is configured. A shared rate limiter may use the existing PostgreSQL dependency or deployment ingress; do not add a new cache package before confirming need.
+Existing stack is sufficient: Node.js `crypto`, native `node:http`, `pg`, `jose`, and `node:test`. PostgreSQL integration tests require a dedicated isolated test database; a local PostgreSQL 16 test container is configured and the full integration suite passes. A shared rate limiter may use the existing PostgreSQL dependency or deployment ingress; do not add a new cache package before confirming need.
 
 ### Mermaid: Telegram login
 
@@ -580,7 +579,7 @@ sequenceDiagram
         UI->>API: POST /auth/logout (access JWT + Origin/CSRF)
         API->>API: Verify JWT; derive sid/sub from claims
     else Access JWT expired
-        UI->>API: POST /auth/logout-by-refresh (refresh + binding + CSRF)
+        UI->>API: POST /auth/logout (refresh + binding + CSRF)
         API->>API: Derive candidate sid only from refresh digest
     end
     API->>DB: BEGIN; lock session -> token rows -> replay rows
@@ -606,7 +605,7 @@ The following require explicit confirmation or deployment evidence:
 4. **Refresh duplicate policy:** proposed 15-second maximum, same session-bound binding cookie; request ID is for correlation/single-flight, not authentication. Outside the window, revoke the one session family. Confirm residual risk and browser coordination strategy.
 5. **Refresh theft response:** confirm whether reuse revokes only the affected session (recommended default) or all sessions for that user.
 6. **Access revocation SLA:** proposed local JWT validation for ordinary endpoints, with maximum five-minute post-revoke access; database session check for refresh/logout/high-risk operations. Confirm whether any ordinary endpoint requires immediate revocation.
-7. **Logout API shape:** two routes are specified: access-JWT logout and refresh+binding fallback for expired access JWT. Confirm route naming and whether both must require the same CSRF proof.
+7. **Logout API shape:** one POST /api/v1/auth/logout route accepts a verified access JWT or, when that token is expired/unusable, falls back only to a valid refresh+binding cookie pair. Both paths require exact Origin and CSRF proof.
 8. **Deployment topology:** provide production and preview frontend/API origins, reverse proxy/TLS topology, trusted proxy configuration, and whether same-origin proxy is available.
 9. **Cookie behavior:** verify supported Telegram clients/WebViews, observed Origin and cookie transport, third-party-cookie behavior, and CSP/frame requirements before choosing SameSite, Domain, and missing-Origin policy.
 10. **Rate-limit placement and thresholds:** the authoritative limiter is selected as PostgreSQL-backed shared counters in the backend. The current repository has no configured ingress rate-limit policy, and same-origin reverse-proxy topology alone does not prove that every backend path is centrally protected. Nginx `limit_req` may be added as an outer defense, but it does not replace backend enforcement. Store only keyed hashes of identifiers, isolate limiter storage from user tables/RLS, expose only a narrow atomic counter function to `app_api`, and define bounded cleanup. Initial policies are provisioned by migration 0014: CSRF bootstrap 60/minute/IP; Telegram login 30/5 minutes/IP plus 5/15 minutes/verified Telegram identity; refresh 60/minute/IP plus 10/5 minutes/refresh credential; logout 30/minute/IP plus 10/5 minutes/session; JWKS 120/minute/IP. Counter retention is 24 hours. These are conservative starting values, not measured production capacity limits; monitor legitimate-user impact and tune before launch. The HTTP adapter hashes identifiers before PostgreSQL, resolves client IP only from the socket unless the immediate peer matches an explicitly configured trusted-proxy CIDR, and fails closed on database errors. 429 responses use {"code":"RATE_LIMITED","message":"Too many requests"} with Retry-After in seconds and Cache-Control: no-store. Production trusted-proxy CIDRs and a bounded cleanup schedule remain deployment tasks. Never trust `X-Forwarded-For` unless the immediate peer is in an explicitly configured trusted-proxy range; otherwise use the socket peer address.
@@ -625,11 +624,11 @@ The following require explicit confirmation or deployment evidence:
 | Refresh retry window | 15 seconds maximum; binding cookie is required; request ID is correlation only | Confirmed 2026-12-19; implemented and integration-tested |
 | Reuse detection | After retry window, revoke only the affected session family; audit safely; no automatic account-wide revoke | Confirmed 2026-12-19; implemented and integration-tested |
 | Access token revocation | 5-minute JWT; local verification for ordinary APIs, DB session check for refresh/logout/high-risk paths | Confirmed 2026-12-19; JWT lifetime/claims enforced; middleware wiring pending |
-| Logout fallback | Separate access-JWT and refresh+binding logout routes; never accept caller-supplied session ID | Confirmed for specification |
+| Logout fallback | Verified access-JWT logout with refresh+binding fallback after access expiry; never accept caller-supplied session ID | Implemented and covered by HTTP route tests; expired-token fallback still requires a dedicated edge-case integration test |
 | Deployment topology | Same-origin HTTPS reverse proxy; frontend and API share one public origin | Confirmed 2026-12-19; concrete host/proxy details pending |
 | SameSite | Explicitly configured only after Telegram WebView behavior is verified | Pending; AUTH_COOKIE_SAME_SITE is required and has no default |
 | RLS bootstrap | Narrow column grants + per-row bootstrap RLS using server-set verified Telegram ID; then transaction-local user context | Confirmed for specification; custom-GUC trust boundary requires acceptance |
-| CSRF lifecycle | Anonymous bootstrap; session-bound token on login/recovery; stable across refresh; reissue via safe GET; invalidate on revoke/expiry | Crypto and HTTP boundary helpers implemented; routes, key provisioning and WebView/Origin verification pending |
+| CSRF lifecycle | Anonymous bootstrap; session-bound token on login/recovery; stable across refresh; reissue via safe GET; invalidate on revoke/expiry | Implemented and exercised through HTTP/PostgreSQL integration; WebView compatibility and production key provisioning pending |
 | Audit logging | Minimal critical audit rows in the state transaction plus sanitized operational logs; no outbox | Proposed; retention and operator access require confirmation |
 | Rate limiting | PostgreSQL-backed shared counters; endpoint-specific IP and credential/identity policies; standard 429 + Retry-After | Initial policy values provisioned in migration 0014; production proxy CIDRs and cleanup schedule pending |
 
@@ -641,13 +640,13 @@ The following require explicit confirmation or deployment evidence:
 - Client identifiers must be keyed hashes with a dedicated rate-limit key. Forwarded client IP is trusted only when the immediate socket peer matches an explicitly configured trusted-proxy CIDR; otherwise use the socket peer address.
 - Migration 0014 provisions initial policies (24-hour counter retention): CSRF 60/min/IP; login 30/5min/IP and 5/15min/verified Telegram identity; refresh 60/min/IP and 10/5min/refresh credential; logout 30/min/IP and 10/5min/session; JWKS 120/min/IP. These are conservative starting values and require operational monitoring/tuning before public launch.
 - HTTP adapter rateLimitHttp.ts resolves socket/proxy address, hashes identifiers with the dedicated key, and calls the shared PostgreSQL function. Database errors fail closed. 429 response contract: {"code":"RATE_LIMITED","message":"Too many requests"}, Retry-After: <seconds>, and Cache-Control: no-store.
-- Actual production trusted-proxy CIDRs and cleanup scheduling remain unset. Auth routes do not yet call the adapter; do not treat the routes or end-to-end authentication as active.
+- Actual production trusted-proxy CIDRs and cleanup scheduling remain unset. All wired auth routes call the PostgreSQL-backed adapter; production authentication is not active until deployment prerequisites are completed.
 
 ## 18. Implementation status (2026-12-19)
 
 ### Implemented locally
 
-- Migrations 0010-0012 are applied after 0001-0009. Migration 0010 adds sessions, refresh_tokens, auth_initdata_replays and append-only auth_audit_events with ENABLE + FORCE RLS and narrow app_api grants.
+- Migrations 0010-0014 are applied after 0001-0009. Migration 0010 adds sessions, refresh_tokens, auth_initdata_replays and append-only auth_audit_events with ENABLE + FORCE RLS and narrow app_api grants.
 - Migration 0011 adds explicit maintenance RLS policies for app_owner only. app_owner remains NOBYPASSRLS; app_api receives no maintenance policy.
 - Migration 0012 adds three narrow app_owner-owned SECURITY DEFINER lookup functions: access JWT user/session identity, refresh-token plus binding-cookie identity, and login-recovery proof identity. PUBLIC EXECUTE is revoked and app_api receives exact EXECUTE grants only.
 - Backend modules implement keyed initData fingerprints, independent 256-bit refresh-binding values, AES-256-GCM login recovery escrow for both initial cookies, anonymous and session-bound signed CSRF tokens, identity-context wrappers, session creation, refresh rotation, bounded retry recovery, session-family replay revocation and logout.
@@ -658,14 +657,14 @@ The following require explicit confirmation or deployment evidence:
 - backend/src/auth/rateLimiter.ts implements policy-scoped HMAC bucket identifiers and the narrow PostgreSQL call. backend/src/lib/clientAddress.ts validates IPv4/IPv6 CIDRs, normalizes IP addresses and ignores forwarded headers unless the immediate peer is trusted.
 - Authentication configuration now requires a separate 32-byte rate-limit HMAC key whenever the auth configuration is enabled. Trusted proxy CIDRs are validated and default to an empty list.
 
-### Not yet activated
+### Deployment activation pending
 
 - Auth HTTP routes are wired into the production router when validated auth configuration and loaded key material are present. The routes implement CSRF bootstrap, Telegram login/recovery, refresh rotation, access-token or refresh-cookie logout, and public JWKS. They are not active when authentication configuration is absent; the current local runtime has not been provisioned with production auth secrets.
 - No production Telegram bot token or persistent auth secrets have been provisioned. Do not paste secrets into chat; configure them locally through approved secret storage.
 - AUTH_COOKIE_SAME_SITE is an explicit required setting with no default. Do not choose it until cookie and Origin behavior is tested in supported Telegram WebViews.
-- Migrations 0013-0014 are applied to the local development database. Migration 0014 provisions eight initial auth policies with 24-hour counter retention. The database concurrency/privilege integration test is present but was skipped because a dedicated isolated PostgreSQL test database is not configured in this environment.
+- Migrations 0013-0014 are applied to the local development database. Migration 0014 provisions eight initial auth policies with 24-hour counter retention. The database concurrency/privilege integration tests and HTTP route integration test were run against the dedicated isolated PostgreSQL 16 database; the complete suite passed with no skipped tests.
 - backend/src/http/rateLimitHttp.ts provides IP and identity/credential enforcement adapters; rateLimitPolicies.ts centralizes policy keys. All wired auth routes invoke the applicable PostgreSQL-backed IP and identity/credential policies before expensive or state-changing work. The error handler emits the standard 429 JSON body, Retry-After and Cache-Control: no-store. Unit tests cover socket-peer trust, trusted proxy forwarding, ambiguous headers, fail-closed DB behavior and 429 headers.
-- Auth route handlers do not yet invoke the adapter. Actual production proxy CIDRs and cleanup scheduling remain pending; auth routes remain disabled until integrated and tested.
+- Auth route handlers invoke the PostgreSQL-backed adapter. Actual production proxy CIDRs and cleanup scheduling remain pending; route activation still requires the deployment prerequisites above.
 - Missing-Origin remains rejected by default. Any Telegram client exception requires evidence and a narrowly scoped compatibility test.
 - The local database is non-production. No business tables or permanent tenant policies have been created.
 
@@ -679,7 +678,19 @@ The following require explicit confirmation or deployment evidence:
 - POST /api/v1/auth/logout supports either a verified Bearer access token or the refresh+binding cookie fallback. If the access JWT is expired or otherwise unusable, the route may fall back only when both independent refresh/binding cookies are present and valid. It derives the session identity from the trusted lookup path, applies IP and session policies, verifies CSRF, revokes only that session family, and clears auth cookies.
 - GET /api/v1/auth/jwks returns only configured public JWKs and applies the JWKS/IP policy.
 - Cache-Control: no-store, Pragma: no-cache, and Vary: Origin are set for auth route responses. Exact Origin allowlisting remains mandatory on CSRF bootstrap and state-changing routes.
-- Added HTTP route tests for anonymous CSRF bootstrap, public-only JWKS output, rejected Origin, incomplete refresh-cookie handling, and invalid Bearer token handling. These are unit-level boundary tests, not substitutes for PostgreSQL HTTP integration tests.
-- Verification after route wiring: npm run typecheck, npm run lint, and npm test pass (186 passed, 0 failed, 5 PostgreSQL integration tests skipped because an isolated test database is not configured). npm run build and live route integration still need final verification.
-- No migration, database data, Docker volume, or production secret was changed in this route-wiring step.
-- Remaining launch blockers: provision persistent Telegram/auth keys locally through approved secret storage; choose and validate AUTH_COOKIE_SAME_SITE against supported Telegram clients; configure production trusted proxy CIDRs; add bounded rate-counter cleanup; and run isolated PostgreSQL-backed HTTP integration/concurrency tests before enabling auth for users.
+- Added HTTP unit tests for anonymous CSRF bootstrap, public-only JWKS output, rejected Origin, incomplete refresh-cookie handling, and invalid Bearer token handling. Added backend/tests/authRoutes.integration.test.ts, which starts the real HTTP server against PostgreSQL and exercises CSRF bootstrap, Telegram login, lost-response recovery, session-aware CSRF reissue, refresh rotation, JWKS, cookie attributes, Bearer logout, and refresh+binding fallback logout.
+- Verification with the isolated PostgreSQL 16 database enabled: npm run typecheck, npm run lint, npm test, and npm run build all pass. Full suite: 192 passed, 0 failed, 0 skipped. The new HTTP integration test verifies all five mounted routes and database-backed session state.
+- No production secret or existing development database/volume was changed. A separate local test container diarytrader-auth-test-db on host port 5433 and volume diarytrader-auth-test-db-data were created; migrations 0001-0014 are applied there. Test-created users, sessions, refresh rows, replay/audit records, rate-limit counters, and RLS keys were cleaned up and verified absent.
+- Remaining launch blockers: provision persistent Telegram/auth keys locally through approved secret storage; choose and validate AUTH_COOKIE_SAME_SITE against supported Telegram clients; configure production trusted proxy CIDRs; add and schedule bounded rate-counter cleanup; and add dedicated concurrent HTTP refresh/replay tests before enabling auth for users.
+
+
+## 19. Isolated PostgreSQL HTTP integration verification (2026-12-19)
+
+- PostgreSQL security tests are opt-in. Set RUN_POSTGRES_SECURITY_TESTS=1, TEST_DATABASE_URL to a dedicated database login as app_api, and TEST_MIGRATIONS_DATABASE_URL to the same test database login as app_owner. The two URLs must be different roles and must never point to a development or production database.
+- The isolated database must be PostgreSQL 16 with the restricted app_owner and app_api roles, the same database/schema grants as backend/db/bootstrap, and migrations 0001-0014 applied through the normal migration runner. Do not reuse the db_data volume from backend/docker-compose.yml.
+- backend/tests/authRoutes.integration.test.ts starts the actual native HTTP server on an ephemeral loopback port and uses a real PostgreSQL runtime pool. It tests anonymous CSRF bootstrap, signed Telegram initData login, proof-bound lost-response recovery, re-issuing the session CSRF token without replacing refresh credentials, refresh rotation, public-only JWKS, cookie attributes, and both Bearer and refresh+binding logout paths with persisted session-family revocation.
+- The integration test removes its generated user, session, refresh-token, replay, audit, rate-limit, and RLS-key records in finally. The isolated database should remain free of test data after the suite.
+- Run npm test from backend with the three environment variables above to execute both unit and PostgreSQL integration tests. Without them, the PostgreSQL integration tests are reported as skipped by design.
+- Verified locally using a dedicated PostgreSQL 16 container diarytrader-auth-test-db on 127.0.0.1:5433, with a separate Docker volume diarytrader-auth-test-db-data. All 14 migrations are applied. Post-test verification found 0 users, sessions, refresh tokens, replay rows, audit rows, rate-limit counters, or RLS context keys.
+- Full verification result: 192 tests passed, 0 failed, 0 skipped; typecheck, lint, and build passed. Existing development backend/database containers remained healthy and the original diarytrader-dev_db_data volume remained present and untouched.
+- This verifies the current HTTP/session flow against PostgreSQL in a controlled local environment. It does not establish Telegram WebView compatibility, production secret provisioning, production proxy trust, concurrent HTTP refresh/replay behavior, or production readiness.
