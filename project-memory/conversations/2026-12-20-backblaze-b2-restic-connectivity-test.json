@@ -2,7 +2,7 @@
   "conversation_number": 157,
   "status": "visible_messages_recorded",
   "conversation_id": "chat-2026-12-20-backblaze-b2-restic-connectivity-test",
-  "title": "Проверка Backblaze B2 и Restic для резервных копий DiaryTrader",
+  "title": "Проверка Backblaze B2 и подготовка резервного копирования DiaryTrader",
   "messages": [
     {
       "sequence": 1,
@@ -51,7 +51,71 @@
       "timestamp": "2026-12-20",
       "original_timestamp_known": false,
       "content": "Проверка технологии завершена. Реальные PostgreSQL/Garage backups, retention, quota guard, schedule, Garage metadata snapshot/restore и production automation ещё не настроены. Production база, Garage, Nginx и Remnawave не изменялись. Тестовый Restic repository и локальный тестовый пароль оставлены для последующей проверки; production backup не запускался."
+    },
+    {
+      "sequence": 7,
+      "save_number": 124,
+      "role": "user",
+      "timestamp": "2026-12-20",
+      "original_timestamp_known": true,
+      "content": "Продолжай"
+    },
+    {
+      "sequence": 8,
+      "save_number": 124,
+      "role": "assistant",
+      "timestamp": "2026-12-20",
+      "original_timestamp_known": false,
+      "content": "Продолжена подготовка реальной off-site backup системы. Определён двухэтапный процесс: подготовка и тестирование скриптов отдельно от production, затем подключение production PostgreSQL и Garage после отдельного согласования."
+    },
+    {
+      "sequence": 9,
+      "save_number": 124,
+      "role": "assistant",
+      "timestamp": "2026-12-20",
+      "original_timestamp_known": false,
+      "content": "На локальном ПК создан disposable Garage v2.6.0. Команда /garage meta snapshot успешно создала metadata snapshot. После чистой остановки metadata/data named volumes скопированы в новые volumes; второй Garage instance запущен из копий и сообщил исходный node ID как healthy. В тестовом Garage не было пользовательских объектов, поэтому это проверка metadata и volume restore mechanics, а не полного object-data restore."
+    },
+    {
+      "sequence": 10,
+      "save_number": 124,
+      "role": "assistant",
+      "timestamp": "2026-12-20",
+      "original_timestamp_known": false,
+      "content": "На локальном ПК проведён отдельный тест PostgreSQL 16: pg_dump -Fc создан, восстановлен через pg_restore в новый disposable контейнер; контрольная строка совпала. Временные контейнеры, volumes и staging-файлы удалены."
+    },
+    {
+      "sequence": 11,
+      "save_number": 124,
+      "role": "assistant",
+      "timestamp": "2026-12-20",
+      "original_timestamp_known": false,
+      "content": "B2 S3 ListObjectVersions работает. Bucket diarytrader-backup содержал 11 object versions, 5 delete markers и 3,002 bytes stored; safety ceiling установлен на 8 GiB. Read-only lifecycle query вернул NO_LIFECYCLE_RULES. Проверка ёмкости считает все версии, включая скрытые."
+    },
+    {
+      "sequence": 12,
+      "save_number": 124,
+      "role": "assistant",
+      "timestamp": "2026-12-20",
+      "original_timestamp_known": false,
+      "content": "В репозиторий добавлены deploy/backup/README.md, check_b2_usage.py, b2-lifecycle-policy.example.xml и backup.sh. Backup runner предусматривает проверку B2 quota/lifecycle, остановку только DiaryTrader backend, Garage metadata snapshot, PostgreSQL dump и globals, чистую остановку Garage, Restic backup/check/retention и восстановление backend/Garage. Он требует production repo/password и настроенное lifecycle правило, но не установлен на VPS и не запускался на production."
+    },
+    {
+      "sequence": 13,
+      "save_number": 124,
+      "role": "assistant",
+      "timestamp": "2026-12-20",
+      "original_timestamp_known": false,
+      "content": "backup.sh прошёл bash -n и --help на VPS; Python usage checker прошёл py_compile. Дополнительно BusyBox sh -n подтвердил shell syntax. Временные копии скриптов на VPS удалены."
+    },
+    {
+      "sequence": 14,
+      "save_number": 124,
+      "role": "assistant",
+      "timestamp": "2026-12-20",
+      "original_timestamp_known": false,
+      "content": "На VPS нет DiaryTrader containers и volumes; production Garage config в /opt/diarytrader отсутствует. Production stack пока не развернут. Production PostgreSQL/Garage backups не выполнялись; Docker, DB, Nginx и Remnawave не изменялись. Lifecycle rule не применялось, schedule не создавалось."
     }
   ],
-  "notes": "Проверен только технический цикл B2 + Restic на тестовом файле. Следующий этап требует отдельной разработки безопасного backup/restore процесса для PostgreSQL и Garage, проверки лимита B2 и retention. Не заявлять, что production backup настроен."
+  "notes": "Проверены B2 + Restic connectivity, upload/download, encrypted test snapshot, integrity check и restore. Дополнительно проверены Garage metadata snapshot + restore of empty metadata/data volumes и PostgreSQL 16 logical dump/restore на disposable локальных ресурсах. Подготовлены backup runbook, B2 usage guard, lifecycle policy example и backup runner; runner прошёл syntax/help checks, но не исполнялся на production. B2 lifecycle сейчас не настроен, а runner fail-closed до появления prefix-scoped lifecycle rules. Следующий шаг требует явного разрешения пользователя на правило prefix restic/: noncurrent versions expire after 1 day, incomplete multipart uploads abort after 3 days, orphan delete markers removed. Production stack пока не развёрнут."
 }

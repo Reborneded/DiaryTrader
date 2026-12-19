@@ -855,8 +855,12 @@
         "Backblaze B2 bucket access and isolated object upload/download/delete test passed",
         "Restic 0.16.4 installed on VPS; encrypted test repository initialized in dedicated prefix",
         "Restic backup, integrity check and restore passed; byte-for-byte comparison successful",
-        "Test password remains root-only on VPS; no credentials printed or committed",
-        "Production PostgreSQL and Garage backup automation, retention, quota guard and schedule remain unconfigured"
+        "Garage v2.6.0 metadata snapshot and stopped-volume copy restore validated in a disposable local lab; lab had no objects",
+        "PostgreSQL 16 pg_dump -Fc and pg_restore validated in a disposable local lab",
+        "B2 ListObjectVersions reports all versions, including hidden ones; usage checker reports 3,002 bytes and 8 GiB safety headroom",
+        "No B2 lifecycle rules currently exist; example prefix-scoped policy prepared but not applied",
+        "Backup runbook, quota checker, lifecycle XML example and production backup runner added; runner passed syntax/help checks only",
+        "No DiaryTrader production containers or volumes exist on VPS; no production backups, schedule, or live changes"
       ],
       "status": "visible_messages_recorded"
     }
