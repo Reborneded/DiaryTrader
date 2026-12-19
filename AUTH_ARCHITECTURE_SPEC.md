@@ -660,11 +660,26 @@ The following require explicit confirmation or deployment evidence:
 
 ### Not yet activated
 
-- Auth HTTP routes are not yet wired into the router. No live Telegram login, refresh, logout or JWKS endpoint is available yet.
+- Auth HTTP routes are wired into the production router when validated auth configuration and loaded key material are present. The routes implement CSRF bootstrap, Telegram login/recovery, refresh rotation, access-token or refresh-cookie logout, and public JWKS. They are not active when authentication configuration is absent; the current local runtime has not been provisioned with production auth secrets.
 - No production Telegram bot token or persistent auth secrets have been provisioned. Do not paste secrets into chat; configure them locally through approved secret storage.
 - AUTH_COOKIE_SAME_SITE is an explicit required setting with no default. Do not choose it until cookie and Origin behavior is tested in supported Telegram WebViews.
 - Migrations 0013-0014 are applied to the local development database. Migration 0014 provisions eight initial auth policies with 24-hour counter retention. The database concurrency/privilege integration test is present but was skipped because a dedicated isolated PostgreSQL test database is not configured in this environment.
-- backend/src/http/rateLimitHttp.ts provides IP and identity/credential enforcement adapters; rateLimitPolicies.ts centralizes policy keys. The error handler emits the standard 429 JSON body, Retry-After and Cache-Control: no-store. Unit tests cover socket-peer trust, trusted proxy forwarding, ambiguous headers, fail-closed DB behavior and 429 headers.
+- backend/src/http/rateLimitHttp.ts provides IP and identity/credential enforcement adapters; rateLimitPolicies.ts centralizes policy keys. All wired auth routes invoke the applicable PostgreSQL-backed IP and identity/credential policies before expensive or state-changing work. The error handler emits the standard 429 JSON body, Retry-After and Cache-Control: no-store. Unit tests cover socket-peer trust, trusted proxy forwarding, ambiguous headers, fail-closed DB behavior and 429 headers.
 - Auth route handlers do not yet invoke the adapter. Actual production proxy CIDRs and cleanup scheduling remain pending; auth routes remain disabled until integrated and tested.
 - Missing-Origin remains rejected by default. Any Telegram client exception requires evidence and a narrowly scoped compatibility test.
 - The local database is non-production. No business tables or permanent tenant policies have been created.
+
+
+### HTTP auth route wiring (2026-12-19)
+
+- GET /api/v1/auth/csrf enforces exact Origin and the CSRF/IP policy. With no refresh/binding cookies it issues an anonymous signed double-submit token. With a complete active refresh/binding pair it re-derives the existing session CSRF token from the session nonce and reissues the readable CSRF cookie without replacing the active session proof. A partial refresh-cookie pair is rejected and does not overwrite the CSRF cookie.
+- POST /api/v1/auth/telegram enforces exact Origin, IP and verified Telegram identity limits; accepts only the strict flat JSON fields initData, idempotencyKey, and recoverySecret; verifies Telegram initData; claims/recovers the keyed fingerprint through the existing transaction-bound identity flow; and returns a five-minute ES256 access token plus host-only refresh, binding and CSRF cookies.
+- Login's first-use path requires a valid anonymous CSRF pair. The proof-bound lost-response recovery path accepts either the original anonymous proof or the already-issued session-bound proof, matching the response-loss cases.
+- POST /api/v1/auth/refresh requires both independent HttpOnly refresh/binding cookies and the session CSRF double-submit pair, applies IP and credential policies, rotates/retries through the existing session service, and returns a fresh access token and cookies.
+- POST /api/v1/auth/logout supports either a verified Bearer access token or the refresh+binding cookie fallback. If the access JWT is expired or otherwise unusable, the route may fall back only when both independent refresh/binding cookies are present and valid. It derives the session identity from the trusted lookup path, applies IP and session policies, verifies CSRF, revokes only that session family, and clears auth cookies.
+- GET /api/v1/auth/jwks returns only configured public JWKs and applies the JWKS/IP policy.
+- Cache-Control: no-store, Pragma: no-cache, and Vary: Origin are set for auth route responses. Exact Origin allowlisting remains mandatory on CSRF bootstrap and state-changing routes.
+- Added HTTP route tests for anonymous CSRF bootstrap, public-only JWKS output, rejected Origin, incomplete refresh-cookie handling, and invalid Bearer token handling. These are unit-level boundary tests, not substitutes for PostgreSQL HTTP integration tests.
+- Verification after route wiring: npm run typecheck, npm run lint, and npm test pass (186 passed, 0 failed, 5 PostgreSQL integration tests skipped because an isolated test database is not configured). npm run build and live route integration still need final verification.
+- No migration, database data, Docker volume, or production secret was changed in this route-wiring step.
+- Remaining launch blockers: provision persistent Telegram/auth keys locally through approved secret storage; choose and validate AUTH_COOKIE_SAME_SITE against supported Telegram clients; configure production trusted proxy CIDRs; add bounded rate-counter cleanup; and run isolated PostgreSQL-backed HTTP integration/concurrency tests before enabling auth for users.

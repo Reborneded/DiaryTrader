@@ -465,7 +465,7 @@ export async function recoverInitialSession(
   fingerprint: string,
   idempotencyKeyHash: Buffer,
   recoverySecretHash: Buffer,
-  csrfMode: 'anonymous' | 'session',
+  csrfMode: 'anonymous' | 'session' | 'either',
   csrfCookie: string | undefined,
   csrfHeader: string | undefined,
 ): Promise<CreatedSession> {
@@ -525,15 +525,18 @@ export async function recoverInitialSession(
     throw new SessionAuthError();
   }
 
+  const sessionCsrfValid = verifySessionCsrfPair(
+    keys,
+    identity.sessionId,
+    session.csrf_nonce as Buffer,
+    csrfCookie,
+    csrfHeader,
+  );
   const csrfValid = csrfMode === 'anonymous'
     ? verifyAnonymousCsrfPair(keys, csrfCookie, csrfHeader)
-    : verifySessionCsrfPair(
-      keys,
-      identity.sessionId,
-      session.csrf_nonce as Buffer,
-      csrfCookie,
-      csrfHeader,
-    );
+    : csrfMode === 'session'
+      ? sessionCsrfValid
+      : sessionCsrfValid || verifyAnonymousCsrfPair(keys, csrfCookie, csrfHeader);
   if (!csrfValid) throw new SessionCsrfError();
 
   const credentials = decryptLoginEscrow(

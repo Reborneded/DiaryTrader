@@ -294,6 +294,23 @@ export function setAuthResponseHeaders(res: ServerResponse): void {
   res.setHeader('Vary', 'Origin');
 }
 
+export function setCsrfCookie(
+  res: ServerResponse,
+  config: AuthConfig,
+  production: boolean,
+  csrfToken: string,
+  expiresAt: Date,
+): void {
+  res.setHeader('Set-Cookie', cookieString(
+    CSRF_COOKIE_NAME,
+    csrfToken,
+    config,
+    production,
+    false,
+    expiresAt,
+  ));
+}
+
 export function setAnonymousCsrfCookie(
   res: ServerResponse,
   config: AuthConfig,
