@@ -1,6 +1,7 @@
 # Install as /etc/nginx/sites-available/dt.reborned.ru only after:
 # 1) the dt.reborned.ru certificate exists;
-# 2) the frontend and backend answer on 127.0.0.1:3100 and :3101.
+# 2) the backend and frontend containers have fixed addresses on the
+#    isolated diarytrader_internal bridge (172.31.0.10 and .11).
 # This file is intentionally separate from Reborned's existing server blocks.
 
 server {
@@ -25,7 +26,7 @@ server {
     add_header Referrer-Policy strict-origin-when-cross-origin always;
 
     location /api/ {
-        proxy_pass http://127.0.0.1:3101;
+        proxy_pass http://172.31.0.10:3001;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -37,7 +38,7 @@ server {
     }
 
     location / {
-        proxy_pass http://127.0.0.1:3100;
+        proxy_pass http://172.31.0.11:8080;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;

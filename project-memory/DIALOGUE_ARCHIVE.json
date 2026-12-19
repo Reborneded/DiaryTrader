@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Сохранены сообщения, относящиеся к проекту DiaryTrader. Удалены посторонние обсуждения настройки личных аккаунтов и сторонних AI-инструментов, не содержащие проектных решений или результатов разработки. Исходная нумерация диалогов сохранена; последовательность сообщений внутри изменённых диалогов перенумерована."
   },
-  "save_count": 108,
+  "save_count": 109,
   "conversations": [
     {
       "conversation_number": 1,
@@ -3507,6 +3507,55 @@
         }
       ],
       "notes": "?? ?? ? iOS Telegram Mini App ??? ??? ???????? ?????? SameSite=Lax, Strict ? None; Secure ??????? ?????? same-origin cookie roundtrip; HttpOnly cookie ???? ???????? ???????? ? ?? ????? JavaScript. ??? ???????????? ????????????????? HttpOnly/Secure ? ??????????? ????????, ?? ?? ?????????? ??????????? ????????? ???????. ? /opt/diarytrader/.env.production ??????????? AUTH_COOKIE_SAME_SITE=Lax. ?????????? ???? Telegram-???? ????????????? ? type=commands. ????????? HTTPS cookie-test vhost, ???? ????? ? ??????? ???????. nginx -t ???????, nginx ????????????. Production Compose ?? ?????????; TRUSTED_PROXY_CIDRS ???????? ?????????? ?? ????????? ???????????? proxy peer. Remnawave ?? ????????????."
+    },
+    {
+      "conversation_number": 143,
+      "status": "visible_messages_recorded",
+      "conversation_id": "chat-2026-12-19-diarytrader-docker-proxy-peer-fix",
+      "title": "DiaryTrader Docker network and trusted proxy peer configuration",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 109,
+          "role": "user",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "?????"
+        },
+        {
+          "sequence": 2,
+          "save_number": 109,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Diagnosed that the internal Docker bridge does not publish container ports to the host. Chosen design: host Nginx connects directly to fixed container IPs on the isolated bridge."
+        },
+        {
+          "sequence": 3,
+          "save_number": 109,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "Production Compose updated: backend 172.31.0.10:3001, frontend 172.31.0.11:8080. Published ports removed. Nginx template points directly to those internal addresses."
+        },
+        {
+          "sequence": 4,
+          "save_number": 109,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "A temporary Node probe assigned the planned backend IP 172.31.0.10 and observed socket peer 172.31.0.1. Production TRUSTED_PROXY_CIDRS set to 172.31.0.1/32. This must be rechecked against the actual backend request after app/Nginx startup."
+        },
+        {
+          "sequence": 5,
+          "save_number": 109,
+          "role": "assistant",
+          "timestamp": "2026-12-19",
+          "original_timestamp_known": false,
+          "content": "AUTH_COOKIE_SAME_SITE=Lax retained. DEPLOYMENT_PRODUCTION.md and .env.production.example updated. Local and remote Docker Compose config validation passed. Production Compose and Nginx template synchronized to /opt/diarytrader. DiaryTrader containers were not started; Remnawave was not touched."
+        }
+      ],
+      "notes": "Fixed the Docker network design: internal bridge does not publish ports, so host Nginx connects to fixed container IPs. Backend 172.31.0.10:3001; frontend 172.31.0.11:8080. Node probe observed socket peer 172.31.0.1, so production TRUSTED_PROXY_CIDRS is 172.31.0.1/32. Reconfirm after real backend and Nginx startup. Local and remote Compose validation passed; deployment files synced, but app containers remain stopped. Public launch remains blocked pending backend journal sync/CRUD and RLS integration tests."
     }
   ]
 }

@@ -637,6 +637,20 @@
         "Production stack ?? ??????????; TRUSTED_PROXY_CIDRS ??????? ????????? backend proxy peer"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-diarytrader-docker-proxy-peer-fix",
+      "title": "DiaryTrader Docker network and trusted proxy peer configuration",
+      "file": "conversations/2026-12-19-diarytrader-docker-proxy-peer-fix.json",
+      "date": "2026-12-19",
+      "topics": [
+        "internal Docker bridge and unpublished ports",
+        "fixed backend/frontend container IPs",
+        "measured proxy peer 172.31.0.1/32",
+        "SameSite=Lax",
+        "local and production Compose validation; no containers started"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }

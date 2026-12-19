@@ -45,10 +45,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:3101:3001"
     networks:
-      - diarytrader_internal
+      diarytrader_internal:
+        ipv4_address: 172.31.0.10
     healthcheck:
       test:
         - CMD
@@ -114,10 +113,9 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:3100:8080"
     networks:
-      - diarytrader_internal
+      diarytrader_internal:
+        ipv4_address: 172.31.0.11
     mem_limit: 128m
     cpus: 0.25
     security_opt:

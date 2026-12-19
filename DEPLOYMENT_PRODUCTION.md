@@ -6,7 +6,9 @@ This deployment is deliberately isolated from Reborned/Remnawave:
 - Docker project name: `diarytrader`
 - Docker network: `diarytrader_internal` (created on the VPS as a dedicated internal bridge, subnet `172.31.0.0/24`, gateway `172.31.0.1`; Compose ownership labels match project `diarytrader`).
 - PostgreSQL volume: `diarytrader_postgres_data`
-- Host loopback ports only: frontend `127.0.0.1:3100`, API `127.0.0.1:3101`
+- No published container ports. Host Nginx connects directly to fixed container
+  addresses on the isolated bridge: API 172.31.0.10:3001, frontend
+  172.31.0.11:8080.
 - No public database port and no additional UFW rule.
 - Do not use the Remnawave PostgreSQL instance, Redis/Valkey, network, volumes,
   containers, or Compose project.
@@ -67,8 +69,9 @@ receive only `app_api` credentials.
 
 ## First deployment sequence (operator-reviewed)
 
-1. Verify free host ports 3100 and 3101, Docker capacity, and current resource
-   usage. Verify that no existing Reborned container or network will be changed.
+1. Verify Docker capacity and current resource usage. Confirm that fixed
+   addresses 172.31.0.10 and 172.31.0.11 are unused on the dedicated bridge.
+   Verify that no existing Reborned container or network will be changed.
 2. Copy the repository to a dedicated path such as `/opt/diarytrader` and
    select this deployment branch. Keep the existing Reborned deployment
    directory separate.
@@ -113,7 +116,7 @@ receive only `app_api` credentials.
     `dt.reborned.ru` has been issued and `certbot renew --cert-name dt.reborned.ru
     --dry-run` succeeded; the existing `certbot.timer` is active. The temporary
     HTTP-only ACME site is intentionally still installed because frontend and
-    backend are not yet listening on `127.0.0.1:3100` and `127.0.0.1:3101`.
+    backend are not yet running at their fixed bridge addresses.
     Replace only this temporary site with
     `deploy/nginx-dt.reborned.ru.conf.example` after both services pass health
     checks; run `nginx -t` and reload Nginx. Never replace or edit existing
@@ -131,19 +134,24 @@ receive only `app_api` credentials.
   `172.31.0.1`; it has been created on the VPS and verified as `internal: true`,
   with Compose ownership labels for project `diarytrader`. It currently has no
   attached containers.
-- After the backend and the `dt.reborned.ru` Nginx vhost are deployed, inspect
-  the peer address actually observed by the backend for requests forwarded by
-  host Nginx. Only then set `TRUSTED_PROXY_CIDRS` to that exact peer CIDR. Do not
-  assume the bridge gateway is the proxy peer. The Nginx template overwrites
-  `X-Forwarded-For` with one client IP.
+- The internal Docker bridge does not publish container ports to the host,
+  even when a ports binding is restricted to loopback. A disposable probe
+  confirmed that the host can connect directly to a container IP on this
+  bridge; the container observed the host-side peer as 172.31.0.1. Production
+  backend and frontend therefore use fixed bridge IPs, with no published ports.
+- A disposable Node probe assigned the planned backend IP 172.31.0.10 and
+  received socket peer 172.31.0.1 from the host. TRUSTED_PROXY_CIDRS is set
+  to that exact /32. Verify the peer again on the first real backend request;
+  if it differs, replace the CIDR with the observed address. The Nginx
+  template overwrites X-Forwarded-For with one client IP.
 - The dedicated Let's Encrypt certificate for `dt.reborned.ru` is installed
   and its renewal dry-run succeeded. The HTTP-only ACME vhost remains active
   until both production app services are listening; HTTPS proxy activation is
   deliberately deferred to avoid returning 502 responses before deployment.
-- The frontend now runs a signed, short-lived HttpOnly cookie round-trip
-  probe before Telegram login. Verify its result and the selected `SameSite`
-  policy in real Telegram Android/iOS WebViews; the template intentionally
-  leaves the policy unresolved until those tests are complete.
+- The frontend runs a signed, short-lived HttpOnly cookie round-trip probe
+  before Telegram login. Same-origin cookie round-trips passed on desktop and
+  Telegram iOS Mini App WebView for Lax, Strict, and None; Secure.
+  AUTH_COOKIE_SAME_SITE=Lax is selected. Android WebView has not been tested.
 - After migrations, run the one-shot `provision-rls-key` profile. It inserts
   the exact RLS context key configured in `.env.production` into
   `app_private.rls_context_keys` under the `app_owner` role. The API must not
