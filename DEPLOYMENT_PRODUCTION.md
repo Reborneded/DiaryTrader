@@ -86,8 +86,9 @@ must match the corresponding URLs in `.env.production`.
 
 ## Important items requiring validation before production
 
-- The backend health endpoint is confirmed by the existing health test as
-  `GET /health`; the Compose healthcheck uses this exact route.
+- The backend readiness endpoint is confirmed by the existing health test as
+  `GET /ready`; the Compose healthcheck uses this route so frontend startup
+  waits for a successful database ping.
 - The bootstrap service uses a dedicated utility image with PostgreSQL client
   installed at build time, so the private Docker network does not need outbound
   access. Still review the bootstrap SQL and test the first run before production.
