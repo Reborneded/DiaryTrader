@@ -97,7 +97,7 @@ npm run migrate:down:dist
 | администратор (локально `diarytrader`, в prod — свой) | Первоначальная настройка и обслуживание | Суперпользователь; используется только для bootstrap |
 | `app_owner` | Владелец схемы и таблиц | `LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`; владеет схемой `app` и таблицами; `CREATE` на БД; используется **только** миграциями |
 | `app_api` | Роль backend | `LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`; не владеет таблицами; только `USAGE` на схему и DML на будущие таблицы; не может менять структуру БД |
-| `app_maintenance` | Dedicated cleanup login | Only schema USAGE and EXECUTE on bounded rate-limit cleanup; no direct table or user-data access |
+| `app_maintenance` | Dedicated cleanup login | Only schema USAGE and EXECUTE on bounded rate-limit and expired product-event cleanup; no direct table or user-data access |
 
 ### Раздельные подключения
 
@@ -106,7 +106,7 @@ npm run migrate:down:dist
 | `DATABASE_URL` | `app_api` | runtime backend |
 | `MIGRATIONS_DATABASE_URL` | `app_owner` | только запуск миграций |
 | `ADMIN_DATABASE_URL` | администратор | только bootstrap |
-| `MAINTENANCE_DATABASE_URL` | `app_maintenance` | Separate cleanup command only; never pass to backend |
+| `MAINTENANCE_DATABASE_URL` | `app_maintenance` | Separate rate-limit/product-event cleanup commands only; never pass to backend |
 
 `loadConfig` требует, чтобы `MIGRATIONS_DATABASE_URL` и `ADMIN_DATABASE_URL` (если заданы) **отличались** от `DATABASE_URL`.
 
@@ -203,6 +203,12 @@ psql "$DATABASE_URL" -c "SELECT granted.rolname FROM pg_auth_members m JOIN pg_r
 Migration 0016 changes cleanup_expired to a narrow SECURITY DEFINER function with a fixed search_path, a batch-size limit (1..10000), and FOR UPDATE SKIP LOCKED. Only the dedicated app_maintenance role can execute it; that role has no direct access to policies, counters, or user data.
 
 For manual execution or a separate scheduler, provide MAINTENANCE_DATABASE_URL using app_maintenance and run npm run db:cleanup:rate-limits (or npm run db:cleanup:rate-limits:dist). The command verifies current_user and enforces per-run batch limits. Store this credential only in a secret store and never pass it to the backend container. No scheduler is installed automatically.
+
+#### Product analytics event cleanup
+
+Migration 0017 adds cleanup_expired_product_events with a 90-day retention window, fixed search_path, batch-size validation (1..10000), and FOR UPDATE SKIP LOCKED. Only app_maintenance can execute the function; it has no direct table privileges.
+
+For manual execution or a separate scheduler, set MAINTENANCE_DATABASE_URL and run npm run db:cleanup:product-events (or npm run db:cleanup:product-events:dist). The command verifies current_user and applies bounded batches. No scheduler is installed automatically.
 
 ## Production
 

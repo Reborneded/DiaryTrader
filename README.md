@@ -168,6 +168,7 @@ cp .env.example .env
 | Администратор | Первоначальная настройка базы данных |
 | `app_owner` | Владение объектами БД и выполнение миграций |
 | `app_api` | Runtime-подключение backend с ограниченными правами |
+| `app_maintenance` | Отдельный вход только для ограниченной очистки rate-limit и старых product analytics events |
 
 Runtime-процесс использует `app_api` и проверяет ограничения этой роли перед запуском HTTP-сервера.
 
@@ -181,16 +182,22 @@ Runtime-процесс использует `app_api` и проверяет ог
 
 ## Текущие API endpoints
 
-На текущем этапе backend предоставляет:
+Backend предоставляет health/readiness endpoints, Telegram auth routes и endpoint сбора продуктовых событий. Auth и analytics routes монтируются только при наличии валидной auth-конфигурации.
 
 | Метод | Endpoint | Назначение |
 |---|---|---|
 | GET | `/health` | Проверка работоспособности процесса |
 | GET | `/ready` | Проверка доступности PostgreSQL |
+| GET | `/api/v1/auth/csrf` | Выдача CSRF proof |
+| POST | `/api/v1/auth/telegram` | Telegram login и восстановление начальной сессии |
+| POST | `/api/v1/auth/refresh` | Ротация refresh-сессии |
+| POST | `/api/v1/auth/logout` | Завершение сессии |
+| GET | `/api/v1/auth/jwks` | Публичные JWT-ключи |
+| POST | `/api/v1/analytics/events` | Приём app_opened и section_viewed событий |
 
 Тестовый маршрут `/__test__/error` доступен только в тестовом окружении.
 
-Auth-код содержит отдельные криптографические и конфигурационные модули, включая проверку Telegram initData и работу с ключами. Однако HTTP endpoints авторизации, полноценное управление сессиями и API торговых сделок ещё не реализованы.
+Backend source включает Telegram initData verification, HTTP auth endpoints, управление серверными сессиями и базовый endpoint продуктовой аналитики. При этом frontend пока не подключён к серверной авторизации: он всё ещё использует localStorage и временный DEV_FALLBACK_USER вне Telegram. Поэтому пользовательский login flow и отправка app_opened/section_viewed из интерфейса ещё не включены. API торговых сделок и серверное хранение сделок также не реализованы.
 
 ## Текущий статус разработки
 
@@ -204,12 +211,14 @@ Auth-код содержит отдельные криптографически
 | Разделение ролей PostgreSQL | Реализовано |
 | SQL-миграции | Базовая инфраструктура реализована |
 | Проверки runtime-роли | Реализованы |
-| Auth-криптографические модули | Частично реализованы |
-| Telegram server-side authentication | Не завершена |
-| Управление серверными сессиями | Не реализовано |
+| Auth-криптографические модули | Реализованы в backend source |
+| Telegram server-side authentication (backend) | Реализована в backend source; frontend integration и production activation pending |
+| Управление серверными сессиями (backend) | Реализовано в backend source; frontend integration pending |
+| Product analytics event ingestion (backend) | Реализован endpoint и PostgreSQL storage; frontend event sender pending |
+| Admin analytics API и UI | Не реализованы |
 | API торговых сделок | Не реализовано |
 | Серверное хранение сделок | Не реализовано |
-| RLS и бизнес-таблицы | Не реализованы |
+| RLS и бизнес-таблицы сделок | Auth/analytics RLS реализованы; торговые таблицы pending |
 
 ## Архитектурная документация
 

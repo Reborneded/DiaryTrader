@@ -121,6 +121,7 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.refreshIp, ipIdentifier),
     hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.logoutIp, ipIdentifier),
     hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.jwksIp, ipIdentifier),
+    hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.analyticsEventIp, ipIdentifier),
   ];
   let server: ReturnType<typeof createServer> | undefined;
   let ownerConnected = false;
@@ -215,6 +216,113 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
     userId = loginClaims.sub;
     sessionId = loginClaims.sid;
     initialRefreshToken = loginCookies.get('dt_refresh');
+    const loginCsrf = loginCookies.get('dt_csrf');
+    assert.ok(loginCsrf);
+    rateLimitBuckets.push(hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.analyticsEventSession, sessionId));
+    const appOpenedEventId = randomUUID();
+    const appOpenedResponse = await fetch(baseUrl + '/api/v1/analytics/events', {
+      method: 'POST',
+      headers: {
+        Origin: ORIGIN,
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + login.accessToken,
+        Cookie: 'dt_csrf=' + loginCsrf,
+        'X-CSRF-Token': loginCsrf,
+      },
+      body: JSON.stringify({ eventId: appOpenedEventId, eventType: 'app_opened' }),
+    });
+    assert.equal(appOpenedResponse.status, 202, await appOpenedResponse.clone().text());
+    assert.deepEqual(await appOpenedResponse.json(), { accepted: true });
+
+    const sectionEventId = randomUUID();
+    const sectionViewedResponse = await fetch(baseUrl + '/api/v1/analytics/events', {
+      method: 'POST',
+      headers: {
+        Origin: ORIGIN,
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + login.accessToken,
+        Cookie: 'dt_csrf=' + loginCsrf,
+        'X-CSRF-Token': loginCsrf,
+      },
+      body: JSON.stringify({ eventId: sectionEventId, eventType: 'section_viewed', sectionKey: 'journal' }),
+    });
+    assert.equal(sectionViewedResponse.status, 202, await sectionViewedResponse.clone().text());
+    assert.deepEqual(await sectionViewedResponse.json(), { accepted: true });
+
+    const duplicateSectionResponse = await fetch(baseUrl + '/api/v1/analytics/events', {
+      method: 'POST',
+      headers: {
+        Origin: ORIGIN,
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + login.accessToken,
+        Cookie: 'dt_csrf=' + loginCsrf,
+        'X-CSRF-Token': loginCsrf,
+      },
+      body: JSON.stringify({ eventId: sectionEventId, eventType: 'section_viewed', sectionKey: 'journal' }),
+    });
+    assert.equal(duplicateSectionResponse.status, 202);
+    assert.deepEqual(await duplicateSectionResponse.json(), { accepted: false });
+
+    const invalidAnalyticsResponse = await fetch(baseUrl + '/api/v1/analytics/events', {
+      method: 'POST',
+      headers: {
+        Origin: ORIGIN,
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + login.accessToken,
+        Cookie: 'dt_csrf=' + loginCsrf,
+        'X-CSRF-Token': loginCsrf,
+      },
+      body: JSON.stringify({ eventId: randomUUID(), eventType: 'session_started' }),
+    });
+    assert.equal(invalidAnalyticsResponse.status, 400);
+
+    const injectedTimestampResponse = await fetch(baseUrl + '/api/v1/analytics/events', {
+      method: 'POST',
+      headers: {
+        Origin: ORIGIN,
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + login.accessToken,
+        Cookie: 'dt_csrf=' + loginCsrf,
+        'X-CSRF-Token': loginCsrf,
+      },
+      body: JSON.stringify({ eventId: randomUUID(), eventType: 'app_opened', occurredAt: new Date().toISOString() }),
+    });
+    assert.equal(injectedTimestampResponse.status, 400);
+
+    const storedProductEvents = await owner.query<{ event_type: string; section_key: string | null; occurred_at: Date; schema_version: number }>(
+      'SELECT event_type, section_key, occurred_at, schema_version FROM app.product_events WHERE actor_user_id = $1::uuid ORDER BY event_type, section_key NULLS FIRST',
+      [userId],
+    );
+    assert.deepEqual(storedProductEvents.rows.map(({ event_type, section_key }) => ({ event_type, section_key })), [
+      { event_type: 'app_opened', section_key: null },
+      { event_type: 'section_viewed', section_key: 'journal' },
+      { event_type: 'session_started', section_key: null },
+    ]);
+    assert.ok(storedProductEvents.rows.every((row) => row.occurred_at instanceof Date && row.schema_version === 1));
+    await assert.rejects(
+      pool.query('SELECT event_id FROM app.product_events LIMIT 1'),
+      (error: unknown) => (error as { code?: string }).code === '42501',
+    );
+    const eventPermissions = await owner.query<{ event_id_insert: boolean; occurred_at_insert: boolean; schema_version_insert: boolean; api_can_select: boolean; api_can_cleanup: boolean; maintenance_can_cleanup: boolean; maintenance_can_delete: boolean }>(
+      "SELECT " +
+      "has_column_privilege('app_api', 'app.product_events', 'event_id', 'INSERT') AS event_id_insert, " +
+      "has_column_privilege('app_api', 'app.product_events', 'occurred_at', 'INSERT') AS occurred_at_insert, " +
+      "has_column_privilege('app_api', 'app.product_events', 'schema_version', 'INSERT') AS schema_version_insert, " +
+      "has_table_privilege('app_api', 'app.product_events', 'SELECT') AS api_can_select, " +
+      "has_function_privilege('app_api', 'app.cleanup_expired_product_events(integer)', 'EXECUTE') AS api_can_cleanup, " +
+      "has_function_privilege('app_maintenance', 'app.cleanup_expired_product_events(integer)', 'EXECUTE') AS maintenance_can_cleanup, " +
+      "has_table_privilege('app_maintenance', 'app.product_events', 'DELETE') AS maintenance_can_delete",
+    );
+    assert.deepEqual(eventPermissions.rows[0], {
+      event_id_insert: true,
+      occurred_at_insert: false,
+      schema_version_insert: false,
+      api_can_select: false,
+      api_can_cleanup: false,
+      maintenance_can_cleanup: true,
+      maintenance_can_delete: false,
+    });
+
     rateLimitBuckets.push(
       hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.loginIdentity, 'telegram:' + telegramUserId),
       hashRateLimitIdentifier(authKeys.rateLimitHmacKey, RATE_LIMIT_POLICIES.refreshCredential, initialRefreshToken as string),
@@ -472,6 +580,7 @@ test('HTTP auth routes complete CSRF, Telegram login/recovery, refresh, JWKS and
         userId = discovered.rows[0]?.id;
       }
       if (userId !== undefined) {
+        await owner.query('DELETE FROM app.product_events WHERE actor_user_id = $1::uuid', [userId]).catch(() => undefined);
         await owner.query(
           'DELETE FROM app.auth_audit_events WHERE actor_user_id = $1::uuid OR session_id IN (SELECT id FROM app.sessions WHERE user_id = $1::uuid)',
           [userId],

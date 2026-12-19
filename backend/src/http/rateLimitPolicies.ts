@@ -11,6 +11,8 @@ export const RATE_LIMIT_POLICIES = {
   logoutIp: 'auth.logout.ip',
   logoutSession: 'auth.logout.session',
   jwksIp: 'auth.jwks.ip',
+  analyticsEventIp: 'analytics.event.ip',
+  analyticsEventSession: 'analytics.event.session',
 } as const;
 
 export type RateLimitPolicyKey =

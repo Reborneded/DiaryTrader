@@ -6,6 +6,7 @@
  * identity/session services; this module does not implement a second auth path.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import type { RouteHandler } from './index';
 import type { AppDependencies } from '../../app';
 import { ACCESS_TOKEN_TTL_SECONDS, CSRF_HEADER_NAME, INIT_DATA_MAX_AGE_SECONDS } from '../../auth/constants';
@@ -204,7 +205,13 @@ export const authRoutes: RouteHandler = async (
         if (!verifyAnonymousCsrfPair(keys, cookies.csrfToken, csrfHeader)) {
           throw new AuthHttpError(403, 'CSRF_INVALID', 'Request verification failed');
         }
-        return { credentials: await createInitialSession(client, keys, userId, fingerprint), userId };
+        const credentials = await createInitialSession(client, keys, userId, fingerprint);
+        await client.query(
+          "INSERT INTO app.product_events (event_id, event_type, actor_user_id, session_id) " +
+          "VALUES ($1::uuid, 'session_started', $2::uuid, $3::uuid)",
+          [randomUUID(), userId, credentials.sessionId],
+        );
+        return { credentials, userId };
       },
       async (client, identity) => ({
         credentials: await recoverInitialSession(
