@@ -8,7 +8,7 @@
     "timezone": "Asia/Yekaterinburg",
     "note": "Сохранены сообщения, относящиеся к проекту DiaryTrader. Удалены посторонние обсуждения настройки личных аккаунтов и сторонних AI-инструментов, не содержащие проектных решений или результатов разработки. Исходная нумерация диалогов сохранена; последовательность сообщений внутри изменённых диалогов перенумерована."
   },
-  "save_count": 105,
+  "save_count": 106,
   "conversations": [
     {
       "conversation_number": 1,
@@ -3400,6 +3400,47 @@
         }
       ],
       "notes": "Свежая read-only проверка VPS: доступно около 2,1 GiB RAM, 17 GiB диска; пять контейнеров Remnawave работают; сеть diarytrader_internal internal=true, subnet 172.31.0.0/24, endpoints=0. Сертификат dt.reborned.ru действителен до 2027-03-19, certbot.timer active. Production env templates требуют Telegram bot token, раздельные роли и ключи; AUTH_COOKIE_SAME_SITE ожидает Telegram Android/iOS WebView тестов. Production app пока не запущен; журнал сделок ещё хранится в localStorage, поэтому публичный запуск преждевременен."
+    },
+    {
+      "conversation_number": 140,
+      "status": "visible_messages_recorded",
+      "conversation_id": "2026-12-20-diarytrader-vps-sync-and-dialogue-archive",
+      "title": "Синхронизация production-файлов DiaryTrader и восстановление архива диалогов",
+      "messages": [
+        {
+          "sequence": 1,
+          "save_number": 106,
+          "role": "user",
+          "timestamp": "2026-12-20",
+          "original_timestamp_known": false,
+          "content": "Действуй. Но ты забыл сохранять диалоги на GitHub..."
+        },
+        {
+          "sequence": 2,
+          "save_number": 106,
+          "role": "assistant",
+          "timestamp": "2026-12-20",
+          "original_timestamp_known": false,
+          "content": "Восстановил правило: проектные диалоги сохраняются в project-memory на main, производственные изменения - в production-deploy. Последний зарегистрированный диалог #139; текущий получает #140."
+        },
+        {
+          "sequence": 3,
+          "save_number": 106,
+          "role": "assistant",
+          "timestamp": "2026-12-20",
+          "original_timestamp_known": false,
+          "content": "Проверена локальная ветка production-deploy: чистое дерево, HEAD 153dc90f666f50d5e7a2c132d4794032c5290a49. Создан git archive tracked-файлов размером 2,590,720 байт. Архив содержит .env.example-шаблоны, реальные .env в него не включены."
+        },
+        {
+          "sequence": 4,
+          "save_number": 106,
+          "role": "assistant",
+          "timestamp": "2026-12-20",
+          "original_timestamp_known": false,
+          "content": "На VPS существует /opt/diarytrader с секретными env-файлами. Для синхронизации запланировано сначала создать защищённую резервную копию текущей директории, затем передать и проверить архив. Команда на резервное копирование и передачу показана в Desktop Commander review panel и ожидает одобрения. До выполнения файловая синхронизация не состоялась."
+        }
+      ],
+      "notes": "Подготовлен локальный архив ветки production-deploy; реальные секретные .env исключены. Резервное копирование текущей директории VPS и передача архива ожидают разрешения Desktop Commander. Стек не запускался, production-состояние не менялось."
     }
   ]
 }
