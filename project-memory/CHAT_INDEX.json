@@ -461,6 +461,21 @@
         "Следующий шаг требует разрешённого канала удалённого доступа; план аудита включает порты, Docker-сети, Nginx, сертификаты, ресурсы и renewal script"
       ],
       "status": "visible_messages_recorded"
+    },
+    {
+      "id": "chat-2026-12-19-vps-readonly-audit",
+      "title": "Read-only аудит VPS перед размещением DiaryTrader",
+      "file": "conversations/2026-12-19-vps-readonly-audit.json",
+      "date": "2026-12-19",
+      "topics": [
+        "Read-only VPS audit: Ubuntu 24.04, 2 CPU, 3.8 GiB RAM, 17 GiB free disk",
+        "Five Remnawave containers remain running; no changes made",
+        "dt.reborned.ru DNS resolves to VPS but no Nginx vhost or TLS certificate exists",
+        "Existing Certbot uses webroot and certbot.timer; legacy standalone scripts are inactive and contain a broken path reference",
+        "DiaryTrader production Docker network has no fixed subnet; trusted proxy gateway must be made deterministic",
+        "Docker live resource check is awaiting user approval; VPS remains unchanged"
+      ],
+      "status": "visible_messages_recorded"
     }
   ]
 }
